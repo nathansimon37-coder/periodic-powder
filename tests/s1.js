@@ -1,6 +1,6 @@
 // 2.5: magnets, neutrons against shields, plasma, steam, water conservation, bomb over sand, menus, zoom
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let bad=0;const ok=(n,v,x='')=>{console.log(v?'ok  ':'FAIL',n,x);if(!v)bad++;};
-const pg=async()=>{const p=await b.newPage({viewport:{width:1280,height:800}});p.setDefaultTimeout(9000);p.on('pageerror',e=>ok('no page error',false,e.message+e.stack.split('\n')[1]));await p.goto('file://'+__dirname+'/../game/index.html');await p.waitForFunction('window.game');await p.evaluate(()=>{game.pause(true);game.wipe();});return p};
+const pg=async()=>{const p=await b.newPage({viewport:{width:1280,height:800}});p.setDefaultTimeout(9000);p.on('pageerror',e=>ok('no page error',false,e.message+e.stack.split('\n')[1]));await p.goto('file://'+__dirname+'/../game/index.html?size=100000');await p.waitForFunction('window.game');await p.evaluate(()=>{game.pause(true);game.wipe();});return p};
 const jobs=[
 async()=>{const p=await pg();const r=await p.evaluate(()=>{const g=game,o={};
   g.rect(.3,.5,.5,.56,'MAGN',{f:1});g.rect(.3,.62,.5,.66,'Fe');g.rect(.6,.5,.8,.56,'MAGN',{f:1});g.rect(.6,.62,.8,.66,'Cu');for(let i=0;i<260;i++)g.step();

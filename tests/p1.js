@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
-const pg=async()=>{const p=await b.newPage({viewport:{width:1280,height:800}});p.on('pageerror',e=>console.log('ERR',e.message,e.stack.split('\n')[1]));await p.goto('file://'+__dirname+'/../game/index.html');await p.waitForFunction('window.game');await p.evaluate(()=>{game.pause(true);game.wipe();
+const pg=async()=>{const p=await b.newPage({viewport:{width:1280,height:800}});p.on('pageerror',e=>console.log('ERR',e.message,e.stack.split('\n')[1]));await p.goto('file://'+__dirname+'/../game/index.html?size=100000');await p.waitForFunction('window.game');await p.evaluate(()=>{game.pause(true);game.wipe();
  window.surf=x=>{const s=game.s;for(let y=0;y<s.H;y++){const i=y*s.W+x;if(s.T[i]===game.I.H2O&&s.T[i+s.W]===game.I.H2O)return y;}return -1};});return p};
 const jobs=[
 async()=>{const p=await pg();const r=await p.evaluate(()=>{const g=game,W=g.s.W,o=[];g.rect(0,.6,1,1,'H2O');for(let i=0;i<30;i++)g.step();const base=surf(W/2|0),n0=g.count().H2O;g.rect(.45,.05,.55,.2,'Fe',{c:1});

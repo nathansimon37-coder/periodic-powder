@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
 (async()=>{const mode=process.argv[2];const b=await chromium.launch({args:mode==='nogl'?['--disable-gpu','--disable-webgl','--disable-3d-apis']:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1280,height:800}});let err=0;p.on('pageerror',e=>{err++;console.log('ERR',e.message)});p.on('console',m=>/unavail/.test(m.text())&&console.log('LOG',m.text().slice(0,300)));
-await p.goto('file://'+__dirname+'/../game/index.html');await p.waitForFunction('window.game');await p.evaluate(()=>{game.pause(true);game.wipe()});
+await p.goto('file://'+__dirname+'/../game/index.html?size=100000');await p.waitForFunction('window.game');await p.evaluate(()=>{game.pause(true);game.wipe()});
 const at=async(fx,fy)=>{const r=await p.locator('canvas').first().boundingBox();return [r.x+r.width*fx,r.y+r.height*fy]};
 if(mode==='nogl'){await p.evaluate(()=>game.setLook(3));ok(await p.evaluate(()=>document.querySelector('#look').value==='0'&&!game.gl),'no graphics card: falls back to Standard');}
 if(mode==='nogl'||mode==='hole'){

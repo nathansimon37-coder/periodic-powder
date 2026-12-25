@@ -9,7 +9,7 @@ const holds=k=>2.2*Math.exp((k-293)/14.4);
 const airy=()=>atm>.05&&atm<20;
 spec('H2O',(i,x,y,s)=>{
   if(s===3){const c=CI[i];if(RP[c]<.5&&airy()&&R()<.12&&emptyNb(x,y)>=0){T[i]=VAPR;L[i]=0;return true;}return;}
-  if(s===2&&y&&!T[i-W]&&R()<.0035&&airy()){const c=CI[i-W],h=holds(K[i]);if(HU[c]<h&&R()<(1-HU[c]/h)*Math.min(4,.35*Math.exp((K[i]-293)/22))){const k=K[i];put(i,VAPR,k);swap(i,i-W);return true;}}});
+  if(s===2&&y&&!T[i-W]&&R()<.0035*LZ&&airy()){const c=CI[i-W],h=holds(K[i]);if(HU[c]<h&&R()<(1-HU[c]/h)*Math.min(4,.35*Math.exp((K[i]-293)/22))){const k=K[i];put(i,VAPR,k);swap(i,i-W);return true;}}});
 // outdoors, moisture mixes through the lower and middle air rather than shooting straight to the top
 const mix=(i,x,y)=>{if(!env.sky||flowing||K[i]>AMB[y]+15)return false;if(R()<.5)return true;const h=y/Hh-.3-.09*Math.sin(x*.043+tick*.0005)-.06*Math.sin(x*.097-tick*.0003),up=Math.max(-.45,Math.min(.45,h*2)),r=R();let a=x,b=y;if(r<.5)a+=R()<.5?-1:1;else b+=R()<.5+up?-1:1;if(a<0)a=W-1;else if(a>=W)a=0;const j=b*W+a;if(b>=0&&b<Hh&&!T[j])swap(i,j);return true;};
 spec('VAPR',(i,x,y)=>{if(R()>.3)return mix(i,x,y);const h=HU[CI[i]]||1,n=holds(K[i]);
@@ -31,9 +31,9 @@ spec('PLAS',(i,x,y)=>{K[i]*=.988;if(K[i]<3600){const a=A[i];if(a){T[i]=a;A[i]=0;
   const n=nb(x,y);if(n>=0&&T[n]&&T[n]!==PLAS&&CO[T[n]]>0){K[n]+=(K[i]-K[n])*.02*Math.min(1.6,2.4/capAt(T[n],K[n],CI[n]));if(CD[T[n]]&&!C[n]&&R()<.02)C[n]=4;}
   if(R()<.004)shoot(x,y,3,1.5);});
 spec('SOIL',(i,x,y)=>{if(K[i]>420){if(L[i]>0){const n=emptyNb(x,y);if(n>=0){L[i]--;put(n,VAPR,K[i]);}}return;}
-  const n=nb(x,y);if(n<0)return;if(T[n]===WATER&&L[i]<3&&stateOf(WATER,K[n],n)===2&&R()<.05){put(n,0,K[n]);L[i]++;}
-  else if(T[n]===SOIL&&L[i]>L[n]+1&&R()<.1){L[i]--;L[n]++;}
-  else if(!T[n]&&L[i]>0&&R()<.0002){L[i]--;put(n,VAPR,K[i]);}});
+  const n=nb(x,y);if(n<0)return;if(T[n]===WATER&&L[i]<3&&stateOf(WATER,K[n],n)===2&&R()<.05*LZ){put(n,0,K[n]);L[i]++;}
+  else if(T[n]===SOIL&&L[i]>L[n]+1&&R()<.1*LZ){L[i]--;L[n]++;}
+  else if(!T[n]&&L[i]>0&&R()<.0002*LZ){L[i]--;put(n,VAPR,K[i]);}});
 // a seed on damp soil sends up a stem; the water it drinks leaves again through the leaves
 spec('SEED',(i,x,y)=>{if(K[i]>420){put(i,I.ASH);return true;}if(K[i]<276||L[i]>70||R()>.02)return;
   let s=-1;for(let q=0;q<4;q++){const n=nb(x,y);if(n>=0&&T[n]===SOIL&&L[n]>0){s=n;break;}}if(s<0)return;F[i]=1;
@@ -45,7 +45,7 @@ spec('SEED',(i,x,y)=>{if(K[i]>420){put(i,I.ASH);return true;}if(K[i]<276||L[i]>7
   if(L[i]>5){const h=y-b,at=R()*h*.85|0,s=R()<.5?-1:1,n=Math.min(7,2+(h-at)*.16)|0;let a0=-1;for(let q=x-4;q<=x+4;q++)if(q>=0&&q<W&&T[(b+at)*W+q]===I.PLANT)a0=q;if(a0>=0)for(let q=1;q<=n;q++){const e=a0+s*q,g=b+at-(q>n*.6?(n*.6-(q-n*.6))|0:q*.6|0);if(e<1||e>=W-1||g<1||T[g*W+e]&&T[g*W+e]!==VAPR)break;const k=g*W+e;if(T[k]===VAPR)break;put(k,I.PLANT,K[i]);F[k]=1;}}});
 
 // wood and plants keep their own fire going: a burning cell stays hot, flames into open air and dries out its neighbours until they catch
-const smoulder=(ig,eat,push)=>(i,x,y)=>{if(K[i]<ig||!env.ox||!AIRM)return;let air=-1;
+const smoulder=(ig,eat,push)=>(i,x,y)=>{if(K[i]<ig||!env.ox||!AIRM)return;wake(i);warm(i);let air=-1;
   for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a,t=T[n];if(t===WATER&&K[n]<373){K[i]-=70;K[n]+=8;return;}if(!t||t===FIRE||t===SMOK||t===VAPR)air=n;}
   if(air<0){if(R()<.04)K[i]+=20;return;}
   K[i]=Math.min(1150,K[i]+70);if(!T[air]&&R()<.09){put(air,FIRE,1250);A[air]=I.WOOD;}
@@ -100,7 +100,7 @@ function magnets(){
 // once per step: count moisture, blow the wind, shine the sun, build up charge
 function weather(){
   if(tick%30===0)ambient();
-  if(tick%4===2){HU.fill(0);CU.fill(0);for(let i=0;i<NC;i++){const t=T[i];if(t===VAPR)HU[CI[i]]++;else if(t===CLOUD)CU[CI[i]]++;}
+  if(tick%4===2){for(let c=0;c<HU.length;c++)if(RUN[CT[c]])HU[c]=CU[c]=0;for(let t0=0;t0<NT;t0++){if(!RUN[t0])continue;const x0=(t0%TW)<<4,y0=(t0/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++){const t=T[i];if(t===VAPR)HU[CI[i]]++;else if(t===CLOUD)CU[CI[i]]++;}}
     for(let a=0;a<PW;a++){let s=0,low=-1;for(let b=0;b<PH2;b++)if(CU[b*PW+a]>4){s+=CU[b*PW+a];low=b;}QC[a]=Math.max(0,QC[a]+(s>30?Math.min(160,s-30)*.00017:-.006));if(QC[a]>1&&R()<.05){for(let z=Math.max(0,a-9);z<Math.min(PW,a+10);z++)QC[z]*=.15;zap(a*4+(R()*4|0),Math.min(Hh-2,low*4+3));}}
     if(plumes.length&&R()<.05){const p=plumes[0];if(p.r>40&&p.age>40&&p.age<p.life*.7)zap(Math.max(0,Math.min(W-1,p.x+(R()-.5)*p.R*2|0)),Math.max(1,p.y|0),p.r|0);}}
   wind=env.sky?.13*Math.sin(tick/1100)+.05*Math.sin(tick/310):0;

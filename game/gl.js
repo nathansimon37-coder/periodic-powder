@@ -33,9 +33,9 @@ function initGL(){glTried=true;try{const c=document.createElement('canvas'),g=c.
 function renderGL(gasOn){ // returns a canvas holding the finished picture, or null when the plain renderer should be used
   if(!glx&&!glTried)initGL();if(!glx)return null;const {c,g,U,t,pp,fb}=glx,s=Math.min(1,1500/Math.max(cv.width,cv.height)),w=Math.round(cv.width*s),h=Math.round(cv.height*s);
   if(glx.w!==w||glx.h!==h){c.width=glx.w=w;c.height=glx.h=h;for(let q=0;q<2;q++){g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,pp[q]);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);g.bindFramebuffer(g.FRAMEBUFFER,fb[q]);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,pp[q],0);}}
-  if(!glx.mask||glx.mask.length!==NC)glx.mask=new Uint8Array(NC);const m=glx.mask;for(let i=0;i<NC;i++){const q=T[i];m[i]=!q||q===FIRE?0:stateOf(q,K[i],i)===3?0:255;}
+  const m=mask;
   g.pixelStorei(g.UNPACK_ALIGNMENT,1);const up=(n,W1,H1,f,d)=>{g.activeTexture(g.TEXTURE0+n);g.bindTexture(g.TEXTURE_2D,t[n]);g.texImage2D(g.TEXTURE_2D,0,f,W1,H1,0,f,g.UNSIGNED_BYTE,d);};
-  up(0,W,Hh,g.RGBA,new Uint8Array(img.data.buffer));up(1,GW,GH,g.RGBA,new Uint8Array(glow.data.buffer));up(2,W,Hh,g.LUMINANCE,m);if(gasOn)up(4,SW,SH,g.RGBA,new Uint8Array(gasI.data.buffer));g.uniform1f(U.gasOn,gasOn?1:0);g.uniform4f(U.cam,view.x,view.y,W/view.z,Hh/view.z);
+  up(0,W,Hh,g.RGBA,new Uint8Array(img.data.buffer));up(1,GW,GH,g.RGBA,new Uint8Array(glow.data.buffer));up(2,W,Hh,g.LUMINANCE,m);if(gasOn){glx.gb=glx.gb&&glx.gb.length===SW*SH*4?glx.gb:new Uint8Array(SW*SH*4);glx.gb.fill(0);const [x0,y0,x1,y1]=gasBox;for(let y=y0;y<y1;y++)glx.gb.set(gasI.data.subarray((y*SW+x0)*4,(y*SW+x1)*4),(y*SW+x0)*4);up(4,SW,SH,g.RGBA,glx.gb);}g.uniform1f(U.gasOn,gasOn?1:0);g.uniform4f(U.cam,view.x,view.y,W/view.z,Hh/view.z);
   g.viewport(0,0,w,h);g.uniform2f(U.grid,W,Hh);g.uniform1f(U.time,calm?0:performance.now()/1000%1000);g.uniform1i(U.mode,look);
   const hs=[...holeList].sort((a,b)=>b.h-a.h).slice(0,8),hv=new Float32Array(32);hs.forEach((q,i)=>hv.set([q.x+.5,q.y+.5,q.h+.5,0],i*4));g.uniform1i(U.nh,hs.length);g.uniform4fv(U.holes,hv);
   g.activeTexture(g.TEXTURE3);

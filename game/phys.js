@@ -92,6 +92,7 @@ function waves(){
         if(R0)for(let z=x*LM;z<x*LM+LM;z++)if(R0.top[z]>=0&&R0.top[z]-6<=last&&R0.bot[z]>=top-6){r.v[q]=R0.v[z];r.ac[q]=R0.ac[z];break;}
         l++;}top=-1;dep=0;gap=0;};
     for(let y=0;y<Hh&&l<LM;y++){const i=Y(y)*W+x,t=T[i];
+      if(!LQ[(Y(y)>>4)*TW+(x>>4)]){close();const g=Y(y);y+=grav>0?15-(g&15):g&15;if(y>=Hh-1)break;const j=Y(y)*W+x;prevSolid=T[j]>0&&(F[j]>0||stateOf(T[j],K[j],j)===1);continue;}
       if(t&&!F[i]){const s=stateOf(t,K[i],i);
         if(s===2){if(top<0){if(prevSolid){last=y;continue;}top=y;}dep++;last=y;gap=0;continue;}
         if(s===1){if(top<0)prevSolid=true;continue;}}
@@ -132,19 +133,23 @@ function waves(){
 function field(){for(let c=0;c<AP.length;c++){const P=Math.max(atm*.1,atm+AP[c]+RP[c]);PT[c]=P;LP[c]=P===atm?LPA:Math.log(P);}}
 const strain=(x,y)=>{const a=x>>2,b=y>>2;let m=RP[b*PW+a];for(let d=0;d<4;d++){const p=a+DX[d],q=b+DY[d];if(p>=0&&q>=0&&p<PW&&q<PH2)m=Math.max(m,RP[q*PW+p]);}return m;};
 // closed containers: gas inside obeys P = nT/V, so heating or boiling builds pressure until something gives
+let SEEN=new Uint8Array(0),VV,VS2,FS2; // squares looked at since the last count, and each coarse cell's free room and gas
 function vessels(){
-  const n=PW*PH2,lab=new Int32Array(n),old=RP.slice(),sum=[0],vol=[0],size=[0];let l=0;
-  for(let s=0;s<n;s++){if(BLK[s]||lab[s])continue;l++;sum[l]=vol[l]=size[l]=0;const st=[s];lab[s]=l;
-    while(st.length){const c=st.pop(),a=c%PW,b=c/PW|0;size[l]++;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){vol[l]++;sum[l]+=K[i]/env.K*atm;}else if(stateOf(t,K[i],i)===3){vol[l]++;sum[l]+=BL[t]<env.K?K[i]/env.K*atm:K[i]/300*45;}}
-      if(a&&!BLK[c-1]&&!lab[c-1]){lab[c-1]=l;st.push(c-1);}if(a<PW-1&&!BLK[c+1]&&!lab[c+1]){lab[c+1]=l;st.push(c+1);}if(b&&!BLK[c-PW]&&!lab[c-PW]){lab[c-PW]=l;st.push(c-PW);}if(b<PH2-1&&!BLK[c+PW]&&!lab[c+PW]){lab[c+PW]=l;st.push(c+PW);}}}
+  const n=PW*PH2,lab=new Int32Array(n),old=RP,sum=[0],vol=[0],size=[0];let l=0;RP=new Float32Array(n);
+  for(let c=0;c<n;c++){if(BLK[c]||!SEEN[CT[c]])continue;const a=c%PW,b=c/PW|0;let v=0,s=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){v++;s+=K[i]/env.K*atm;}else if(stateOf(t,K[i],i)===3){v++;s+=BL[t]<env.K?K[i]/env.K*atm:K[i]/300*45;}}VV[c]=v;VS2[c]=s;}
+  for(let s=0;s<n;s++){if(BLK[s]||lab[s])continue;l++;let sm=0,vl=0,sz=0,p=0;FS2[p++]=s;lab[s]=l;
+    while(p){const c=FS2[--p],a=c%PW;sz++;sm+=VS2[c];vl+=VV[c];
+      if(a&&!BLK[c-1]&&!lab[c-1]){lab[c-1]=l;FS2[p++]=c-1;}if(a<PW-1&&!BLK[c+1]&&!lab[c+1]){lab[c+1]=l;FS2[p++]=c+1;}if(c>=PW&&!BLK[c-PW]&&!lab[c-PW]){lab[c-PW]=l;FS2[p++]=c-PW;}if(c<n-PW&&!BLK[c+PW]&&!lab[c+PW]){lab[c+PW]=l;FS2[p++]=c+PW;}}
+    sum[l]=sm;vol[l]=vl;size[l]=sz;}
   let main=1;for(let q=2;q<=l;q++)if(size[q]>size[main])main=q;regions=l-1;
   for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*.9,Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;}}
   if(regions)for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let m=0;if(a&&!BLK[c-1])m=Math.max(m,RP[c-1]);if(a<PW-1&&!BLK[c+1])m=Math.max(m,RP[c+1]);if(c>=PW&&!BLK[c-PW])m=Math.max(m,RP[c-PW]);if(c<n-PW&&!BLK[c+PW])m=Math.max(m,RP[c+PW]);RP[c]=m;}
 }
 function air(){
-  const n=PW*PH2;if(!AIRM){AP.fill(0);AU.fill(0);AV.fill(0);RP.fill(0);field();return;}
-  if(tick%4===1){for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){let c=0,v=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x;if(F[i]){c++;if(T[i]===VIB)v++;}}BLK[b*PW+a]=c>=4?1:0;}}
-  if(tick%4===1)vessels();
+  const n=PW*PH2;if(SEEN.length!==NT||VV.length!==n){SEEN=new Uint8Array(NT).fill(1);VV=new Float32Array(n);VS2=new Float32Array(n);FS2=new Int32Array(n);}for(let t=0;t<NT;t++)if(RUN[t]||HRUN[t])SEEN[t]=1;
+  if(!AIRM){AP.fill(0);AU.fill(0);AV.fill(0);RP.fill(0);field();return;}
+  if(tick%4===1){for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){if(!SEEN[CT[b*PW+a]])continue;let c=0,v=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x;if(F[i]){c++;if(T[i]===VIB)v++;}}BLK[b*PW+a]=c>=4?1:0;}}
+  if(tick%4===1){vessels();SEEN.fill(0);}
   let any=false;for(let c=0;c<n;c++)if(AP[c]>.01||AP[c]<-.01){any=true;break;}if(!any){AU.fill(0);AV.fill(0);field();return;}
   for(let sub=0;sub<2;sub++){
     for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){
@@ -240,7 +245,7 @@ function stress(b,l,kick){
   // share the weight between the supports so that they balance it
   let mx=0;for(const p of sup)mx+=p.px-x0;mx/=sup.length;let sq=0;for(const p of sup)sq+=(p.px-x0-mx)**2;const off=tx/tot-mx;let sum=0;
   for(const p of sup){p.q=Math.max(0,1/sup.length+(sq>.5?off*(p.px-x0-mx)/sq:0));sum+=p.q;}
-  for(const p of sup){p.q*=tot/(sum||1);add2(Math.round(p.px),Math.round(p.py)*grav,-p.q);if(p.o)p.o.next.push([p.gx,p.gy,p.q/g]);}
+  for(const p of sup){p.q*=tot/(sum||1);add2(Math.round(p.px),Math.round(p.py)*grav,-p.q);if(p.o){if(p.o.nextT!==tick&&p.o.nextT!==tick-1)p.o.next=[];p.o.nextT=tick;p.o.next.push([p.gx,p.gy,p.q/g]);}}
   let best=0,axis=0,at=0,turn=1;
   let N=0,Mx=0;for(let y=0;y<nr-1;y++){N+=r.w[y];Mx+=r.wx[y];const k=r.n[y];if(!k)continue;const xc=r.s[y]/k,J=r.ss[y]-k*xc*xc+k/12,bend=abs(Mx-N*xc)*((r.hi[y]-r.lo[y])/2+.5)/J,sg=N/k,u=Math.max((sg+bend)/(r.sc[y]/k),(bend-sg)/(r.st[y]/k));r.u[y]=u;if(u>best&&y>0){best=u;axis=0;at=y+y0;turn=Mx-N*xc;}}
   let V=0,Mm=0;for(let x=0;x<nc-1;x++){V+=q.w[x];const k=q.n[x];if(k){const yc=q.s[x]/k,J=q.ss[x]-k*yc*yc+k/12,u=abs(Mm+V*.5)*((q.hi[x]-q.lo[x])/2+.5)/J/(q.st[x]/k);q.u[x]=u;if(u>best&&x>0){best=u;axis=1;at=x+x0;turn=Mm+V*.5;}}Mm+=V;}
@@ -287,7 +292,7 @@ function redraw(b){
   const vac=[];for(const g of b.draw)if(MK[g]===old){vac.push(g);MK[g]=0;}
   const fluid=[];for(const g of cov)if(T[g])fluid.push([T[g],K[g],L[g],C[g],A[g],stateOf(T[g],K[g],g)===2,loose(g)?g:-1]);
   for(const g of vac){T[g]=0;F[g]=0;B[g]=0;C[g]=0;L[g]=0;VX[g]=VY[g]=0;K[g]=env.K;}
-  for(let z=0;z<gs.length;z++){const g=gs[z],i=is[z];T[g]=b.t[i];A[g]=b.a[i];K[g]=b.k[i];L[g]=b.l[i];C[g]=b.c[i];F[g]=2;B[g]=b.id;VX[g]=VY[g]=0;S[g]=stamp;}
+  for(let z=0;z<gs.length;z++){const g=gs[z],i=is[z];T[g]=b.t[i];A[g]=b.a[i];K[g]=b.k[i];L[g]=b.l[i];C[g]=b.c[i];F[g]=2;B[g]=b.id;VX[g]=VY[g]=0;S[g]=stamp;wake(g);}for(const g of vac)wake(g);
   b.draw=gs;b.di=is;
   // water and gas that was in the way: into the space left behind if that is under water, otherwise up beside the piece
   const sub=[],dry=[];for(const g of vac)(sideWater(g)?sub:dry).push(g);let wet=0;const v=b.vy;
@@ -310,13 +315,14 @@ let pressing=false;
 function chunks(){
   pressing=!!AIRM&&(regions>0||AP.some(v=>v>.05||v<-.05));
   if(MK.length!==NC){MK=new Int32Array(NC);SV=new Float32Array(NC);mkN=0;}
-  for(let i=0;i<NC;i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&id===held||id&&bod.has(id))continue;const n=freshB();build(flood(i,id,n),n);}
-  for(const b of [...bod.values()]){ // damage: melted, burnt or blasted cells leave the piece
+  let seen=0;for(let t=0;t<NT;t++){if(!RUN[t])continue;const x0=(t%TW)<<4,y0=(t/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&(id===seen||id===held))continue;if(id&&bod.has(id)){seen=id;continue;}const n=freshB();build(flood(i,id,n),n);}}
+  const all=[...bod.values()];for(const b of all){b.nap=b.still>24&&(tick+b.id)%6!==0&&!pressing;}
+  for(const b of all){ if(b.nap)continue; // damage: melted, burnt or blasted cells leave the piece
     let hurt=false;for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(T[g]&&F[g]===2&&B[g]===b.id){if(b.t[b.di[q]]!==T[g])b.t[b.di[q]]=T[g];}else if(b.on[b.di[q]]){b.on[b.di[q]]=0;hurt=true;}}
     if(hurt){pull2(b);if(b.on.every(v=>!v)){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);}else{for(let q=0;q<b.draw.length;q++)if(!b.on[b.di[q]]&&F[b.draw[q]]===2&&B[b.draw[q]]===b.id){T[b.draw[q]]=0;F[b.draw[q]]=0;}separate(b);}}
   }
   for(const b of [...bod.values()]){
-    if(!bod.has(b.id))continue;b.age++;b.load=b.next;b.next=[];if(b.cool)b.cool--;
+    if(!bod.has(b.id))continue;b.age++;if(b.nap&&b.still>24)continue;b.load=b.nextT>=tick-1?b.next:[];b.next=[];if(b.cool)b.cool--;
     // water holding it up, air pushing it, loose material piled on it
     const rows=new Map();let pu=0,pv=0,pt=0,mu=0,mv=0,mt=0,fuel=false,vib=-1,lo=W,hi=0;const heavy=(tick+b.id)%6===0,tops=heavy?[]:null;
     for(const g of b.draw){const x=g%W,y=g/W|0;if(x<lo)lo=x;if(x>hi)hi=x;if(T[g]===VIB)vib=g;else if(T[g]===I.FUEL)fuel=true;let w=0;if(x&&F[g-1]!==2&&liquid(g-1))w=DN[T[g-1]];else if(x<W-1&&F[g+1]!==2&&liquid(g+1))w=DN[T[g+1]];
