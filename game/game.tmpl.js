@@ -314,9 +314,9 @@ function launchShots(){
   for(const [q,[e,ex,ey]] of lit){const x=ex/e,y=ey/e,far=40+Math.sqrt(e/7)*6;let held=0;const hit=new Map(),N=72;
     for(let a=0;a<N;a++){const g=(a+.5)/N*6.283,dx=Math.cos(g),dy=Math.sin(g);for(let d=1;d<far;d++){const X=x+dx*d|0,Y=y+dy*d|0;if(X<0||Y<0||X>=W||Y>=Hh){if(Y>=Hh)held++;break;}const j=Y*W+X,t=T[j];if(!t||EX[t]||PH[t]===3)continue;if(F[j]===1){held++;break;}if(F[j]===2){held++;const b=bod.get(B[j]);if(b){const o=hit.get(b);if(o){o[0]+=dx;o[1]+=dy;}else hit.set(b,[dx,dy]);}break;}}}
     const c=held/N,part=c>.5?Math.pow((c-.5)*2,1.5):0;if(!part||!hit.size)continue;let sum=0;for(const v of hit.values())sum+=Math.hypot(v[0],v[1]);if(sum<1)continue;
-    for(const [b,v] of hit){if(part>.3&&b.bt===tick){b.vx=b.bx;b.vy=b.by;b.bt=-1;} // shut in, the trapped energy is the whole push
-      const m=Math.hypot(v[0],v[1]);if(m<.5)continue;const ux=v[0]/m,uy=v[1]/m,u=b.vx*ux+b.vy*uy,n=Math.min(9,Math.sqrt(Math.max(0,u)**2+2*52*e*part*(m/sum)/b.m));if(n>u){b.vx+=(n-u)*ux;b.vy+=(n-u)*uy;}b.still=0;b.nap=false;}
-    if(part>.3)for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)over.delete(q+a*4096+b); // spent on the shot
+    for(const [b,v] of hit){if(part>.03&&b.bt===tick){b.vx=b.bx;b.vy=b.by;b.bt=-1;} // shut in, the trapped energy is the whole push
+      const m=Math.hypot(v[0],v[1]);if(m<.5)continue;const ux=v[0]/m,uy=v[1]/m,u=b.vx*ux+b.vy*uy,n=Math.min(9,Math.sqrt(Math.max(0,u)**2+2*95*e*part*(m/sum)/b.m));if(n>u){b.vx+=(n-u)*ux;b.vy+=(n-u)*uy;}b.still=0;b.nap=false;}
+    if(part>.03)for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)over.delete(q+a*4096+b); // spent on the shot
   }lit.clear();}
 function detonate(i,t){const r=EX[t][1];if(MJ[t]){const e=MJ[t][0]*DN[t],x=i%W,y=i/W|0,q=(y>>5)*4096+(x>>5),o=lit.get(q);if(o){o[0]+=e;o[1]+=e*x;o[2]+=e*y;}else lit.set(q,[e,e*x,e*y]);} if(t===id('RED')){put(i,HOLE,3);L[i]=500;rings.push({x:i%W,y:i/W|0,r:16,l:1,cold:1});return;}
   put(i,FIRE,2600); boom(i,r,t===id('NAQ')?6000:3000);}
