@@ -17,7 +17,7 @@ mat('FIRE','Fire','ff8a2a',.0003,0,0,{phase:3,mass:9,sym:'Fi'},'Spreads to anyth
 mat('H2O','Water','3f86e8',1,273.15,373.15,{sym:'H₂O',mass:18,cd:.35},'Freezes, boils, conducts a little, and splits into hydrogen and oxygen when sparked.');
 mat('SALT','Salt','f3f1ec',2.16,1074,1738,{sym:'NaCl'},'Dissolves in water to make brine.');
 mat('BRINE','Brine','5fa0d8',1.1,252,381,{sym:'Br+',mass:18,cd:.9},'Salt water. Conducts far better than fresh water.');
-mat('SAND','Sand','dcc48a',1.6,1986,3223,{sym:'SiO₂'},'Melt it and it cools into glass.');
+mat('SAND','Sand','dcc48a',1.6,1986,3223,{sym:'SiO₂'},'Melt it and it cools into glass. Damp, the grains cling together in lumps and steep walls; dry or soaked, they run.');
 mat('GLASS','Glass','a9d8dc',2.5,1700,3223,{sym:'Gl',block:1},'Survives every acid here except hydrofluoric.');
 mat('STONE','Stone','7c7772',2.7,1500,3200,{sym:'St'},'Pour it as a liquid for lava.');
 mat('RUST','Rust','a8502a',5.24,1812,3687,{sym:'Fe₂O₃'},'Mix with aluminium and heat for thermite.');
@@ -92,7 +92,7 @@ ex('CLOUD','Cloud','f4f7fc',.001,0,0,{phase:3,mass:29.05,sym:'Cl~'},'Tiny floati
 ex('SMOK','Smoke','5a5650',.001,0,0,{phase:3,mass:28.8,sym:'Sm~'},'Soot and dust in hot air. Rises while it is warm, then thins out.');
 ex('PLAS','Plasma','b48cff',.0004,0,0,{phase:3,mass:9,cd:1,sym:'Pl*'},'Gas so hot its electrons come loose. Conducts, melts nearly anything, and bends towards magnets. Any gas above about 9,000 °C becomes plasma.');
 ex('MAGN','Neodymium magnet','a9b1bd',7.5,1400,3300,{cd:.7,block:1,sym:'N S'},'Neodymium, iron and boron. Pulls iron, steel, cobalt and nickel. Place two as Chunk: opposite poles snap together, equal ones push apart. No pull above 312 °C, until it cools.');
-ex('SOIL','Soil','5a3d28',1.3,1500,3200,{sym:'So'},'Soaks up water and lets it out slowly. Seeds grow in it when it is damp.');
+ex('SOIL','Soil','5a3d28',1.3,1500,3200,{sym:'So'},'Soaks up water and lets it out slowly. Damp, it holds together in lumps; soaked, even solid soil turns to mud. Seeds grow in it when it is damp.');
 ex('SEED','Seed','c8a860',1.2,9e9,9e9,{phase:1,sym:'Se~'},'Put it on damp soil above 3 °C and it grows.');
 const ML=f32(),BL=f32(),DN=f32(),MS=f32(),PH=u8(),CO=f32(),CD=f32(),RD=f32(),IG=f32(),HT=f32(),BR=f32(),PR=u8(),FIX=u8(),HARD=u8(),SOFT=u8(),FIS=f32(),ABS=f32(),SUPER=u8(),METAL=u8(),NOBLE=u8(),SELF=u8();
 const EX=[],GLOW=[],FC=[],SP=[];
@@ -261,9 +261,9 @@ function tiles(){TW=Math.ceil(W/16);TH=Math.ceil(Hh/16);NT=TW*TH;AW=new Uint8Arr
 function spreadTo(on,run){for(let b=0,t=0;b<TH;b++)for(let a=0;a<TW;a++,t++){let v=on[t];if(!v){const l=a>0,r=a<TW-1;if(l&&on[t-1]||r&&on[t+1])v=1;else if(b>0&&(on[t-TW]||l&&on[t-TW-1]||r&&on[t-TW+1]))v=1;else if(b<TH-1&&(on[t+TW]||l&&on[t+TW-1]||r&&on[t+TW+1]))v=1;}run[t]=v?1:(tick+t*5)%8===0?2:0;}for(let t=0;t<NT;t++)if(on[t])on[t]--;}
 let W=0,Hh=0,NC=0,T,K,L,C,F,A,S,VX,VY,B,WET,PW,PH2,AP,AU,AV,BLK,imp;
 let runs=null,nextB=1,held=0,jit=0;const bod=new Map(); // bod: rigid chunks by id
-const alloc = (w,h) => { W=w;Hh=h;NC=w*h;T=new Uint8Array(NC);K=new Float32Array(NC).fill(env.K);L=new Float32Array(NC);C=new Uint8Array(NC);F=new Uint8Array(NC);A=new Uint8Array(NC);S=new Uint8Array(NC);VX=new Float32Array(NC);VY=new Float32Array(NC);B=new Uint16Array(NC);WET=new Uint8Array(NC);PW=Math.ceil(w/4);PH2=Math.ceil(h/4);AP=new Float32Array(PW*PH2);AU=new Float32Array(PW*PH2);AV=new Float32Array(PW*PH2);BLK=new Uint8Array(PW*PH2);imp=new Float32Array(w);LP=new Float32Array(PW*PH2).fill(LPA);PT=new Float32Array(PW*PH2).fill(atm);RP=new Float32Array(PW*PH2);PMP=new Float32Array(PW*PH2);SHUT=new Uint8Array(PW*PH2);pumped=false;CI=new Int32Array(NC);for(let i=0;i<NC;i++)CI[i]=((i/w|0)>>2)*PW+(i%w>>2);runs=null;bod.clear();tiles();coarse(); };
+const alloc = (w,h) => { W=w;Hh=h;NC=w*h;T=new Uint8Array(NC);K=new Float32Array(NC).fill(env.K);L=new Float32Array(NC);C=new Uint8Array(NC);F=new Uint8Array(NC);A=new Uint8Array(NC);S=new Uint8Array(NC);VX=new Float32Array(NC);VY=new Float32Array(NC);B=new Uint16Array(NC);WET=new Uint8Array(NC);PW=Math.ceil(w/4);PH2=Math.ceil(h/4);AP=new Float32Array(PW*PH2);AU=new Float32Array(PW*PH2);AV=new Float32Array(PW*PH2);BLK=new Uint8Array(PW*PH2);imp=new Float32Array(w);LP=new Float32Array(PW*PH2).fill(LPA);PT=new Float32Array(PW*PH2).fill(atm);RP=new Float32Array(PW*PH2);MELT=new Uint8Array(NC);PMP=new Float32Array(PW*PH2);SHUT=new Uint8Array(PW*PH2);pumped=false;CI=new Int32Array(NC);for(let i=0;i<NC;i++)CI[i]=((i/w|0)>>2)*PW+(i%w>>2);runs=null;bod.clear();tiles();coarse(); };
 const ENVS=[['Lab bench, 20 °C',293,AIR,1,1],['Pluto, −229 °C',44,28,0,1,1e-5],['Mars, −63 °C',210,44,0,1,.006],['Venus, 464 °C',737,44,0,1,92],['Deep space, −270 °C',3,0,0,0,1e-6],['Surface of the Sun',5772,1.3,0,1,.001],['Outdoors, warm day',294,AIR,1,1,1,28],['Outdoors, cold day',277,AIR,1,1,1,22]].map(([n,K,m,ox,g,p=1,lapse=0])=>({n,K,m,ox,g,p,lapse,sky:lapse>0}));
-let PMP,SHUT,pumped=false,atm=1,LPA=0,AIRM=AIR,AMB=null,LP=null,PT,CI,RP,regions=0;
+let PMP,SHUT,MELT,pumped=false,atm=1,LPA=0,AIRM=AIR,AMB=null,LP=null,PT,CI,RP,regions=0;
 let env=ENVS[0], grav=1, sealed=true, speed=1, paused=false, tick=0, stamp=0, dir=1, booms=0, fissions=0, shake=0, vent=0;
 let parts=[], rings=[];
 const O=id('O'),FIRE=id('FIRE'),WATER=id('H2O'),HOLE=id('HOLE'),WALL=id('WALL'),VIB=id('VIB'),ANTI=id('ANTI'),DARK=id('DARK'),DILI=id('DILI');
@@ -275,8 +275,8 @@ const stateOf=(t,k,j)=>{if(PH[t])return PH[t];const c=j===undefined?-1:CI[j];if(
 const setAtm=v=>{atm=Math.max(1e-6,v);LPA=Math.log(atm);AIRM=atm>1e-5?(env.m||AIR):0;if(LP){LP.fill(LPA);PT.fill(atm);}};
 const thick=()=>atm>50?50:atm<.05?.05:atm;
 const density=(t,k,s)=>t===0?AIRM*.0122/k*thick():s===3?MS[t]*.0122/k*thick():DN[t];
-const put=(i,t,k)=>{if(WETT[t])LQ[CT[CI[i]]]=1;wake(i);if(k!==undefined&&(k>K[i]+3||k<K[i]-3))warm(i);if(!T[i]||!t)VX[i]=VY[i]=0;T[i]=t;L[i]=0;C[i]=0;A[i]=0;if(k!==undefined)K[i]=k;F[i]=FIX[t]||(F[i]===2&&t&&stateOf(t,K[i],i)===1?2:0);if(t===FIRE)L[i]=12+R()*22;if(t===HOLE)L[i]=480;if(t===id('ENER'))L[i]=250;};
-const swap=(i,j)=>{let v;const ti=CT[CI[i]],tj=CT[CI[j]];AW[ti]=AW[tj]=30;if(WETT[T[i]]||WETT[T[j]])LQ[ti]=LQ[tj]=1;v=K[i]-K[j];if(v>4||v<-4)HA[ti]=HA[tj]=12;v=T[i];T[i]=T[j];T[j]=v;v=K[i];K[i]=K[j];K[j]=v;v=L[i];L[i]=L[j];L[j]=v;v=C[i];C[i]=C[j];C[j]=v;v=F[i];F[i]=F[j];F[j]=v;v=A[i];A[i]=A[j];A[j]=v;v=VX[i];VX[i]=VX[j];VX[j]=v;v=VY[i];VY[i]=VY[j];VY[j]=v;S[j]=stamp;};
+const put=(i,t,k)=>{if(WETT[t])LQ[CT[CI[i]]]=1;wake(i);if(k!==undefined&&(k>K[i]+3||k<K[i]-3))warm(i);if(!T[i]||!t)VX[i]=VY[i]=0;T[i]=t;MELT[i]=0;L[i]=0;C[i]=0;A[i]=0;if(k!==undefined)K[i]=k;F[i]=FIX[t]||(F[i]===2&&t&&stateOf(t,K[i],i)===1?2:0);if(t===FIRE)L[i]=12+R()*22;if(t===HOLE)L[i]=480;if(t===id('ENER'))L[i]=250;};
+const swap=(i,j)=>{let v;const ti=CT[CI[i]],tj=CT[CI[j]];AW[ti]=AW[tj]=30;if(WETT[T[i]]||WETT[T[j]])LQ[ti]=LQ[tj]=1;v=K[i]-K[j];if(v>4||v<-4)HA[ti]=HA[tj]=12;v=T[i];T[i]=T[j];T[j]=v;v=K[i];K[i]=K[j];K[j]=v;v=L[i];L[i]=L[j];L[j]=v;v=C[i];C[i]=C[j];C[j]=v;v=F[i];F[i]=F[j];F[j]=v;v=A[i];A[i]=A[j];A[j]=v;v=MELT[i];MELT[i]=MELT[j];MELT[j]=v;v=VX[i];VX[i]=VX[j];VX[j]=v;v=VY[i];VY[i]=VY[j];VY[j]=v;S[j]=stamp;};
 const DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
 const nb=(x,y)=>{const d=R()*8|0,a=x+DX[d],b=y+DY[d];return a<0||b<0||a>=W||b>=Hh?-1:b*W+a;};
 const cell4=i=>CI[i];
@@ -344,7 +344,11 @@ spec('FIRE',(i,x,y)=>{if(--L[i]<=0){const a=A[i];if((a===I.WOOD||a===I.OIL||a===
   const n=nb(x,y);if(n>=0&&T[n]&&T[n]!==FIRE){if(CO[T[n]]>0&&K[n]<K[i])K[n]+=(K[i]-K[n])*.12*Math.min(1.6,2.4/capAt(T[n],K[n],CI[n]));const u=T[n]>NZ&&FC[A[n]]?A[n]:T[n];if(FC[u])A[i]=u;}});
 spec('FUEL',(i,x,y)=>{if(K[i]>600&&R()<.16){for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a;if(T[n]&&T[n]!==FIRE)continue;put(i,FIRE,2400);A[i]=I.FUEL;if(AIRM||1)AP[CI[n]]=Math.min(240,AP[CI[n]]+26);for(let e=0;e<8;e++){const p=x+DX[e],q=y+DY[e];if(p>=0&&q>=0&&p<W&&q<Hh&&T[q*W+p]===I.FUEL&&R()<.7)K[q*W+p]=900;}return true;}}return true;});
 spec('Po',(i,x,y)=>{if(K[i]>700&&L[i]<3){for(let q=0;q<4;q++){const n=nb(x,y);if(n>=0&&T[n]===I.Be){L[i]++;for(let z=0;z<6;z++)shoot(x,y,0);break;}}}});
-spec('SAND',(i,x,y,s)=>{if(s===2)T[i]=I.GLASS;});
+// one cell of water dampens several grains of sand, as it only fills the gaps between them
+spec('SAND',(i,x,y,s)=>{if(s===2){T[i]=I.GLASS;L[i]=0;return;}if(K[i]>380){if(L[i]>0&&R()<.1){L[i]=Math.max(0,L[i]-1);const n=emptyNb(x,y);if(n>=0&&R()<1/6)put(n,I.VAPR,K[i]);}return;}
+  const n=nb(x,y);if(n<0)return;const u=T[n];if(u===WATER){if(L[i]<=1&&R()<.05*LZ&&stateOf(WATER,K[n],n)===2){put(n,0,K[n]);L[i]+=6;}}
+  else if(u===I.SAND){if(L[i]>L[n]+1&&R()<.3*LZ){L[i]--;L[n]++;}}else if(!u&&L[i]>0&&R()<.0004*LZ){L[i]--;if(R()<1/6)put(n,I.VAPR,K[i]);}
+  if(F[i]&&L[i]>=2&&R()<.02*LZ)F[i]=0;});
 spec('BATT',(i,x,y)=>{if((tick+x)%10===0)for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a>=0&&b>=0&&a<W&&b<Hh){const n=b*W+a;if(CD[T[n]]&&!C[n])C[n]=4;}}return true;});
 spec('ENER',(i,x,y)=>{if(tick%8===0){const n=nb(x,y);if(n>=0&&CD[T[n]]&&!C[n]){C[n]=4;if(--L[i]<=0)put(i,I.GLASS);}}});
 spec('ANTI',(i,x,y)=>{for(let q=0;q<3;q++){const n=nb(x,y);if(n<0)continue;const t=T[n];if(!t||t===ANTI||t===WALL||t===DARK||t===FIRE||t===HOLE)continue;
@@ -402,9 +406,9 @@ function gasFire(i,x,y,t,k,u){ // a gas cell hot enough to burn
   if((u===0||u===FIRE||u===O)&&R()<(u===O?.3:.06)*LZ){for(let q=0;q<3&&near.length;q++){const j=near[R()*near.length|0];if(j!==i&&K[j]<IG[t]+150){K[j]=IG[t]+200;wake(j);warm(j);}}const n=u===FIRE?-1:nb(x,y);out();if(n>=0&&(!T[n]||T[n]===O)){put(n,FIRE,hk);A[n]=t;}return true;} // too rich or too thin: a quiet flame along the edge
   return false;}
 function update(i,x,y){
-  let t=T[i],k=K[i],s=stateOf(t,k,i);if(BUSY[t])AW[CT[CI[i]]]=30;if(s===2)LQ[CT[CI[i]]]=1;
+  let t=T[i],k=K[i],s=stateOf(t,k,i);if(BUSY[t])AW[CT[CI[i]]]=30;if(s===2){LQ[CT[CI[i]]]=1;MELT[i]=1;}else if(MELT[i]){if(s===3||F[i])MELT[i]=0;else if(k<ML[t]*(t===WATER?.997:.9))setting.push(i);}
   if(s!==1&&!FIX[t])F[i]=0;
-  else if(F[i]&&AIRM&&!FIX[t]&&!HARD[t]&&R()<.2&&(t===I.GLASS&&burst(x,y)>14||regions&&strain(x,y)>STR[t][1]/70)){F[i]=0;VX[i]=(R()-.5)*4;VY[i]=(R()-.5)*4;heard(t===I.GLASS?'shatter':'snap',x,y,2,t===I.GLASS?0:t);}
+  else if(F[i]&&AIRM&&!FIX[t]&&!HARD[t]&&R()<.2&&(peak>.6&&burst(x,y)>holdOf(t)*.3&&R()<slam(i,x,y,t)||regions&&strain(x,y)>STR[t][1]/70)){F[i]=0;VX[i]=(R()-.5)*4;VY[i]=(R()-.5)*4;heard(t===I.GLASS?'shatter':'snap',x,y,2,t===I.GLASS?0:t);}
   if(L[i]>0&&NOBLE[t])L[i]--;
   if(s===3&&k>9200&&t!==FIRE&&t!==PLAS&&M[t].tab!=='sf'){T[i]=PLAS;L[i]=A[i];A[i]=t===VAPR||t===CLOUD||t===SMOK?0:t;F[i]=0;return;}
   if(t===I.C&&k>1470&&PT[CI[i]]>500&&R()<.01){T[i]=I.DIAM;return;}
@@ -497,10 +501,11 @@ function particles(){
 let heatCap=new Float32Array(0);
 function step(){
   tick++;jit=R();holesWere=holes||1;holes=0;holeList.length=0;stamp=tick%255+1;dir=-dir;booms=0;fissions=0;
+  peak=0;for(let c=0;c<AP.length;c++){const v=AP[c];if(v>peak)peak=v;else if(-v>peak)peak=-v;}
   spreadTo(AW,RUN);spreadTo(HA,HRUN);for(let t=0;t<NT;t++)if(RUN[t])LQ[t]=0;
   for(let q=0;q<Hh;q++){const y=grav>=0?Hh-1-q:q,row=(y>>4)*TW;for(let u=0;u<TW;u++){const a=dir>0?u:TW-1-u,r=RUN[row+a];if(!r)continue;LZ=r===2?8:1;const x0=a<<4,x1=Math.min(W,x0+16);
     if(dir>0)for(let x=x0,i=y*W+x0;x<x1;x++,i++){if(T[i]&&S[i]!==stamp)update(i,x,y);}else for(let x=x1-1,i=y*W+x;x>=x0;x--,i--)if(T[i]&&S[i]!==stamp)update(i,x,y);}}
-  LZ=1;weather();chunks();waves();press();air();
+  LZ=1;weather();fuse();chunks();waves();press();air();
   sparks();heat();particles();
   if(lit.size)launchShots();
   if(over.size){const l=[...over.values()];over.clear();for(const [e,x,y] of l){const r=Math.min(80,Math.sqrt(e)*.42);const X=Math.round(x/e),Y=Math.round(y/e);if(r>16&&!fuelNear(X,Y,r)){booms=0;boom(Y*W+X,r,3000);}}over.clear();}
@@ -570,7 +575,7 @@ function draw(){
       if(t===FIRE){const c=FC[A[i]]||null,f=Math.min(1,L[i]/18);if(c){r=c[0]*(.4+.6*f);g=c[1]*(.4+.6*f);b=c[2]*(.4+.6*f);}else{r=255*(.5+.5*f);g=70+150*f*f;b=20+70*f*f*f;}er=r*.5;eg=g*.5;eb=b*.5;gas=THIN[FIRE];}
       else if(t){const m=A[i]?colOf(t,A[i]):M[t].col,s=stateOf(t,k,i);
         if(s===3){const c=A[i]&&t===SMOK?m:GC[t]||m,q=t===PLAS||NOBLE[t]&&L[i]>0?1:lit;gas=THIN[t]||.55;r=c[0]*q;g=c[1]*q;b=c[2]*q;if(t===PLAS&&A[i]){const z=GLOW[A[i]]||M[A[i]].col;r=r*.3+z[0]*.7;g=g*.3+z[1]*.7;b=b*.3+z[2]*.7;}}
-        else{let v=s===2?1.02:F[i]?grain(i,x,y,t):.8+.28*HASH[(i*7+t*31)&4095];if(s===2&&y&&!T[i-W])v=1.25;r=m[0]*v;g=m[1]*v;b=m[2]*v;
+        else{lean=0;let v=s===2?1.02:F[i]?grain(i,x,y,t):.8+.28*HASH[(i*7+t*31)&4095];if(s===2&&y&&!T[i-W])v=1.25;r=m[0]*v*(1+lean);g=m[1]*v;b=m[2]*v*(1-lean);
           if(t===WATER&&s===1){r=190*v;g=222*v;b=245*v;} if(t===I.GLASS&&s===1){r=r*.45+b0*.55;g=g*.45+b1*.55;b=b*.45+b2*.55;}}
         const e=EM[t];if(e){const p=.35+.12*Math.sin(tick*.07+x*.3+y*.2);const w=t===HOLE?24:1;er+=e[0]*p*w;eg+=e[1]*p*w;eb+=e[2]*p*w;}
         if(NOBLE[t]&&L[i]>0&&GLOW[t]){const c=GLOW[t],p=Math.min(1,L[i]/12);r+=(c[0]-r)*p;g+=(c[1]-g)*p;b+=(c[2]-b)*p;er+=c[0]*p*.7;eg+=c[1]*p*.7;eb+=c[2]*p*.7;}
@@ -580,7 +585,7 @@ function draw(){
       }else if(k>900){const c=HOTC[Math.min(127,k/60|0)];r+=c[0]*.09;g+=c[1]*.07;b+=c[2]*.06;}
       mask[i]=t&&!gas?255:0;
       if(gas){hot=1;if(seen){if(x<gx0)gx0=x;if(x>gx1)gx1=x;if(y<gy0)gy0=y;if(y>gy1)gy1=y;const q=((y>>1)*SW+(x>>1))*4;GA[q]+=Math.min(255,r)*gas;GA[q+1]+=Math.min(255,g)*gas;GA[q+2]+=Math.min(255,b)*gas;GA[q+3]+=gas;}r=b0;g=b1;b=b2;}
-      else if(t===SOIL&&L[i]>0){const q=1-L[i]*.13;r*=q;g*=q;b*=q;}
+      else if((t===SOIL||t===I.SAND)&&L[i]>0){const q=1-Math.min(3,L[i])*.12;r*=q;g*=q;b*=q;}
       if(t===MAGN&&L[i]&&F[i]){if(L[i]>0){r=r*.65+80;g*=.6;b*=.6;}else{r*=.6;g*=.75;b=b*.65+80;}}
       if(t&&!F[i]&&!gas&&VY[i]*grav>.5&&(PH[t]===2||t===WATER||stateOf(t,k,i)===2)){
         const w=abs(VY[i]),sg=grav>0?-W:W,m=Math.min(16,3+w*3|0);let to=0;for(let q=1,j=i+sg;q<=m&&j>=0&&j<NC;q++,j+=sg)if(T[j]){if(T[j]===t&&!F[j])to=q;break;} // more of the same stream above: close the gap

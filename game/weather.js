@@ -33,8 +33,9 @@ spec('PLAS',(i,x,y)=>{K[i]*=.988;if(K[i]<3600){const a=A[i];if(a){T[i]=a;A[i]=a>
   if(R()<.004)shoot(x,y,3,1.5);});
 spec('SOIL',(i,x,y)=>{if(K[i]>420){if(L[i]>0){const n=emptyNb(x,y);if(n>=0){L[i]--;put(n,VAPR,K[i]);}}return;}
   const n=nb(x,y);if(n<0)return;if(T[n]===WATER&&L[i]<3&&stateOf(WATER,K[n],n)===2&&R()<.05*LZ){put(n,0,K[n]);L[i]++;}
-  else if(T[n]===SOIL&&L[i]>L[n]+1&&R()<.1*LZ){L[i]--;L[n]++;}
-  else if(!T[n]&&L[i]>0&&R()<.0002*LZ){L[i]--;put(n,VAPR,K[i]);}});
+  else if(T[n]===SOIL&&L[i]>L[n]+(L[i]>2?0:1)&&R()<.25*LZ){L[i]--;L[n]++;}
+  else if(!T[n]&&L[i]>0&&R()<.0002*LZ){L[i]--;put(n,VAPR,K[i]);}
+  if(F[i]&&L[i]>=2&&R()<.02*LZ)F[i]=0;}); // soaked through, even firm ground turns to mud
 // a seed on damp soil sends up a stem; the water it drinks leaves again through the leaves
 spec('SEED',(i,x,y)=>{if(K[i]>420){put(i,I.ASH);return true;}if(K[i]<276||L[i]>70||R()>.02)return;
   let s=-1;for(let q=0;q<4;q++){const n=nb(x,y);if(n>=0&&T[n]===SOIL&&L[n]>0){s=n;break;}}if(s<0)return;F[i]=1;
