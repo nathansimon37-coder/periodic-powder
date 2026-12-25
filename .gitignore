@@ -1,0 +1,10 @@
+node_modules/
+dist/
+game/game.js
+app/index.html
+*.zip
+# the private signing key must never be committed
+*key*.pem
+!app/update-key.pub.pem
+*.png
+!app/icon.png

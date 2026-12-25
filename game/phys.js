@@ -1,0 +1,338 @@
+/* ---------- motion: every loose cell carries a velocity ---------- */
+const G=.09, sgn=Math.sign, abs=Math.abs, clampV=v=>v>8?8:v<-8?-8:v;
+const liquid=i=>T[i]>0&&!F[i]&&stateOf(T[i],K[i],i)===2;
+const burst=(x,y)=>{const a=x>>2,b=y>>2;let m=0;for(let d=0;d<4;d++){const p=a+DX[d],q=b+DY[d];if(p>=0&&q>=0&&p<PW&&q<PH2)m=Math.max(m,abs(AP[q*PW+p]));}return m;};
+const passes=(j,den,s)=>{const t=T[j];if(!t)return true;if(F[j])return false;const u=stateOf(t,K[j],j);return u===3||u===2&&DN[t]<den*.98;};
+// something hits a liquid surface: push the water outward and throw some of it up
+function impact(x,y,v,den){
+  imp[x]+=v*Math.min(den,14)*.03;if(abs(v)<1.4)return;
+  for(let q=0;q<2;q++){const d=(R()<.5?-1:1)*(1+(R()*4|0)),a=x+d;if(a<0||a>=W)continue;
+    for(let h=-3;h<4;h++){const b=y+h*grav,j=b*W+a;if(b<1||b>=Hh-1)continue;if(liquid(j)){if(!T[j-W*grav]&&R()<Math.min(.9,den*.12)){VY[j]=-v*(.2+R()*.5);VX[j]=sgn(d)*R()*abs(v)*.4;}break;}}}
+}
+function hit(c,j,t,s,vx,vy,vert){ // cell c, moving at (vx,vy), runs into cell j; returns its new velocity along the blocked axis
+  const v=vert?vy:vx,u=T[j],den=DN[t]>50?20:DN[t],flub=t===I.FLUB||u===I.FLUB;
+  if(u===VIB||t===VIB){const k=u===VIB?j:c;L[k]=Math.min(3000,L[k]+den*v*v*.5);return 0;}
+  const e=flub?1.06:s===2?.05:BNC[t];
+  if(F[j]===2){const b=bod.get(B[j]);if(b){const f=v*den*b.m/(b.m+den),rx=j%W-b.x,ry=(j/W|0)-b.y;if(vert){b.vy+=f/b.m;b.om+=rx*f/b.I;}else{b.vx+=f/b.m;b.om-=ry*f/b.I;}if(abs(f)/b.m>.05)b.still=0;}return -v*e;}
+  if(F[j])return -v*e;
+  const V=vert?VY:VX,rel=v-V[j]; if(rel*v<=0)return v;   // already moving together
+  if(WET[j]&&vert&&v*grav>0){impact(j%W,j/W|0,v,den);return flub?-v:0;}
+  if(abs(rel)<.35)return flub?-v:V[j];
+  const md=DN[u]>50?20:DN[u],f=rel*(1+e)/(den+md);V[j]+=f*den*.92;return v-f*md;
+}
+function move(i,x,y,t,k,s){
+  if(F[i])return;
+  const pc=(y>>2)*PW+(x>>2);
+  if(s===3){ // gas: carried by the air, otherwise buoyancy plus random wandering
+    const u=AU[pc],w=AV[pc],m=abs(u)+abs(w);
+    if(m>.25&&R()<m){const n=Math.min(4,1+(m*1.5|0));let c=i,a=x,b=y;for(let q=0;q<n;q++){const p=a+(R()*m<abs(u)?sgn(u):0),r=b+(R()*m<abs(w)?sgn(w):0),j=r*W+p;if(p<0||r<0||p>=W||r>=Hh||T[j])break;if(j!==c){swap(c,j);c=j;a=p;b=r;}}return;}
+    let g=0;if(grav&&R()<.55){const d=density(t,k,3),a=AIRM?density(0,env.K,3):0;g=d<a*.93?-grav:d>a*1.07?grav:0;}
+    let nx=x,ny=y;if(g){ny+=g;nx+=(R()*3|0)-1;}else{nx+=(R()*3|0)-1;ny+=(R()*3|0)-1;}
+    if(ny<0&&!sealed){T[i]=0;K[i]=env.K;return;}
+    if(nx<0||ny<0||nx>=W||ny>=Hh)return;const j=ny*W+nx,o=T[j];
+    if(!o)swap(i,j);
+    else if(o!==t&&!F[j]&&!FIX[o]){const us=stateOf(o,K[j],j);if(us===3?R()<.5:us===2&&g===-grav&&R()<.7)swap(i,j);}
+    return;
+  }
+  const den=DN[t],light=t===I.UNOB,push=Math.min(.5,.09/(.15+den));
+  let vx=VX[i]+AU[pc]*push,vy=VY[i]+AV[pc]*push+(light?-grav*G*.15:grav*G);
+  const thin=AIRM?(den<.4?.06:.004):0;vx=clampV(vx*(1-thin));vy=clampV(vy*(1-thin));
+  if(grav&&!light&&abs(vx)<.6&&vy*grav<1&&vy*grav>=0){ // resting, or only just starting to fall
+    const yy=y+grav,floor=yy<0||yy>=Hh,j=yy*W+x;
+    if(floor||T[j]&&!canEnter(j,den,s)){
+      if((t===I.FLUB)&&VY[i]*grav>.5){VY[i]=-VY[i];return;}
+      VX[i]=vx*(s===2?.9:.4);VY[i]=0;
+      if(!floor){const u=T[j];if(!F[j]&&stateOf(u,K[j],j)===2&&s===2&&u!==t&&DN[u]<den)return;
+        const d=R()<.5?1:-1;for(const e of [d,-d]){const a=x+e;if(a>=0&&a<W&&canEnter(yy*W+a,den,s)&&(!F[y*W+a]||!F[j])){VX[i]=e*.3;VY[i]=grav*.5;swap(i,yy*W+a);return;}}}
+      if(s===2){
+        const lj=x>0?j-1:j,rj=x<W-1?j+1:j;
+        if(!floor&&WET[i]&&WET[j]&&(WET[lj]||F[lj])&&(WET[rj]||F[rj]))return; // open pool: the wave solver levels it
+        const slow=t===I.STONE||t===I.GLASS||t===I.OIL||t===I.GOO||t===I.CARB;let d=R()<.5?1:-1,c=i;const n=slow?1:4;if(slow&&R()<.6)return;
+        for(let q=1;q<=n;q++){const a=x+d*q;if(a<0||a>=W)break;const m=y*W+a;if(T[m]&&(T[m]===t||!canEnter(m,den,s)))break;swap(c,m);c=m;}}
+      return;}
+  }
+  const ix=Math.trunc(vx+sgn(vx)*jit),iy=Math.trunc(vy+sgn(vy)*jit),n=Math.max(abs(ix),abs(iy));
+  VX[i]=vx;VY[i]=vy;if(!n)return;
+  let c=i,a=x,b=y;
+  for(let q=1;q<=n;q++){
+    const p=x+Math.round(ix*q/n),r=y+Math.round(iy*q/n);
+    if(r<0&&!sealed){T[c]=0;K[c]=env.K;return;}
+    if(p<0||p>=W){vx*=-(t===I.FLUB?1.02:.3);break;}
+    if(r<0||r>=Hh){vy=t===I.FLUB?clampV(-vy*1.06):s===2?0:-vy*BNC[t];vx=(vx+(R()-.5)*abs(vy))*.8;break;}
+    const j=r*W+p;
+    if(!passes(j,den,s)){
+      // which axis is blocked?
+      const jv=r*W+a,jh=b*W+p,vb=r!==b&&!passes(jv,den,s),hb=p!==a&&!passes(jh,den,s);
+      if(vb||!hb){const o=vy,z=vb?jv:j;vy=clampV(hit(c,z,t,s,vx,vy,true));if(abs(o)>1&&!F[z])vx+=(R()-.5)*abs(o)*.5;vx*=s===2?.95:.8;}
+      if(hb)vx=clampV(hit(c,jh,t,s,vx,vy,false));
+      if(vb&&!hb&&p!==a&&!T[jh]){swap(c,jh);c=jh;}
+      break;}
+    const u=T[j],wet=u&&stateOf(u,K[j],j)===2;
+    if(wet){const side=a>0&&liquid(c-1)||a<W-1&&liquid(c+1)||liquid(c-W*grav<0||c-W*grav>=NC?c:c-W*grav);
+      if(!side&&abs(vy)>.6)impact(p,r,vy,den);
+      const f=1-Math.max(.05,.25/(.5+den/3));vx*=f;vy=vy*f-grav*G*DN[u]/den/n;VX[j]+=vx*.05;}
+    swap(c,j);c=j;a=p;b=r;if(wet&&q>=2+abs(vy)*.5)break;
+  }
+  if(abs(vx)<.02)vx=0;VX[c]=vx;VY[c]=vy;
+}
+
+/* ---------- waves: each pool is a row of water columns joined by flow that has momentum ---------- */
+const LM=4; // pools stacked above one another in a single column
+function waves(){
+  WET.fill(0);if(!grav){runs=null;imp.fill(0);return;}
+  const n=W*LM,R0=runs,r={top:new Int16Array(n).fill(-1),bot:new Int16Array(n),dep:new Float32Array(n),v:new Float32Array(n),ac:new Float32Array(n),to:new Int32Array(n).fill(-1),from:new Int32Array(n).fill(-1),damp:new Float32Array(n)};
+  const Y=y=>grav>0?y:Hh-1-y;
+  for(let x=0;x<W;x++){let l=0,top=-1,dep=0,gap=0,last=0,prevSolid=false;
+    const close=()=>{if(top>=0&&dep>=2){const q=x*LM+l;r.top[q]=top;r.bot[q]=last;r.dep[q]=dep;const t=T[Y(top)*W+x];r.damp[q]=t===I.STONE||t===I.GLASS||t===I.GOO||t===I.CARB?.85:t===I.OIL?.985:METAL[t]&&t!==80?.985:.9985;
+        for(let y=top;y<=last;y++){const i=Y(y)*W+x;if(liquid(i))WET[i]=1;}
+        if(R0)for(let z=x*LM;z<x*LM+LM;z++)if(R0.top[z]>=0&&R0.top[z]-6<=last&&R0.bot[z]>=top-6){r.v[q]=R0.v[z];r.ac[q]=R0.ac[z];break;}
+        l++;}top=-1;dep=0;gap=0;};
+    for(let y=0;y<Hh&&l<LM;y++){const i=Y(y)*W+x,t=T[i];
+      if(t&&!F[i]){const s=stateOf(t,K[i],i);
+        if(s===2){if(top<0){if(prevSolid){last=y;continue;}top=y;}dep++;last=y;gap=0;continue;}
+        if(s===1){if(top<0)prevSolid=true;continue;}}
+      if(F[i]){close();prevSolid=true;continue;}
+      if(top>=0){if(dep<=2)close();else if(++gap>2)close();}
+      prevSolid=false;}
+    close();}
+  for(let x=0;x<W-1;x++)for(let a=x*LM;a<x*LM+LM;a++){if(r.top[a]<0)continue;for(let b=(x+1)*LM;b<(x+1)*LM+LM;b++)if(r.top[b]>=0&&r.from[b]<0&&r.top[a]<=r.bot[b]&&r.top[b]<=r.bot[a]){r.to[a]=b;r.from[b]=a;break;}
+    if(r.to[a]<0&&F[Y(r.top[a])*W+x+1]===2||r.to[a]<0&&F[Y(Math.min(Hh-1,r.top[a]+2))*W+x+1]===2){ // a floating chunk is in the way: join the water on its far side
+      const deep=Y(r.bot[a])*W;for(let z=x+1;z<W&&z<x+90;z++){if(!liquid(deep+z))break;const b=z*LM;if(r.top[b]>=0&&r.from[b]<0&&r.top[b]<=r.bot[a]&&F[Y(r.top[b])*W+z]!==2){r.to[a]=b;r.from[b]=a;break;}}}}
+  const lift=q=>-r.top[q]+(r.from[q]>=0?r.ac[r.from[q]]:0)-(r.to[q]>=0?r.ac[q]:0);
+  for(let a=0;a<n;a++){if(r.top[a]<0)continue;const b=r.to[a];if(b<0){r.v[a]=r.ac[a]=0;continue;}
+    const x=a/LM|0,d=Math.max(4,Math.min(r.dep[a],r.dep[b]));let k=(abs(imp[x])-abs(imp[b/LM|0]))/d*1.2;
+    const p=Y(r.top[a]),c=(Math.max(0,p-1)>>2)*PW;k+=(AP[c+(x>>2)]-AP[c+(x+1>>2)])*.012;
+    r.v[a]=Math.max(-.5,Math.min(.5,r.v[a]+k));}
+  imp.fill(0);
+  // viscosity: short ripples die quickly, long waves carry on
+  const sm=new Float32Array(n);for(let a=0;a<n;a++){const l=r.from[a],e=r.to[a];if(r.top[a]<0||e<0)continue;const o=r.v[a],lv=l>=0?r.v[l]:0,rv=r.to[e]>=0?r.v[e]:0;sm[a]=o+(lv+rv-2*o)*.16;}
+  for(let a=0;a<n;a++)r.v[a]=sm[a];
+  const h=new Float32Array(n);
+  for(let sub=0;sub<2;sub++){
+    for(let a=0;a<n;a++)if(r.top[a]>=0)h[a]=lift(a);
+    for(let a=0;a<n;a++){const b=r.to[a];if(b<0||r.top[a]<0)continue;const d=Math.min(26,r.dep[a],r.dep[b]);
+      r.v[a]=(r.v[a]+(h[a]-h[b])*.02)*Math.min(r.damp[a],r.damp[b]);const q=r.v[a]*d;r.ac[a]+=q>1?1:q<-1?-1:q;}
+  }
+  // turn the flow into whole cells: err is how far a column's drawn height is from its true height
+  const err=q=>(r.to[q]>=0?r.ac[q]:0)-(r.from[q]>=0?r.ac[r.from[q]]:0);
+  for(let z=0;z<n*2;z++){const w=z%n,a=(tick+(z/n|0))&1?w:n-1-w,b=r.to[a];if(b<0||r.top[a]<0)continue;
+    for(let q=0;q<2;q++){const e=err(a)-err(b),ac=r.ac[a];const go=ac>1.2||e>1.02&&ac>-.2?1:ac<-1.2||e<-1.02&&ac<.2?-1:0;if(!go)break;
+      const f=go>0?a:b,g=go>0?b:a,s=Y(r.top[f])*W+(f/LM|0),ty=r.top[g]-1,d=Y(ty)*W+(g/LM|0);
+      if(ty<0||r.top[f]>=r.bot[f]||!liquid(s)||F[d]||T[d]&&stateOf(T[d],K[d],d)!==3){r.ac[a]*=.5;r.v[a]*=.5;break;}
+      swap(s,d);WET[s]=0;WET[d]=1;VX[d]=0;VY[d]=0;r.top[f]++;r.top[g]--;r.dep[f]--;r.dep[g]++;r.ac[a]-=go;}
+  }
+  runs=r;
+}
+
+/* ---------- air: pressure waves on a coarse grid ---------- */
+function field(){for(let c=0;c<AP.length;c++){const P=Math.max(atm*.1,atm+AP[c]+RP[c]);PT[c]=P;LP[c]=P===atm?LPA:Math.log(P);}}
+const strain=(x,y)=>{const a=x>>2,b=y>>2;let m=RP[b*PW+a];for(let d=0;d<4;d++){const p=a+DX[d],q=b+DY[d];if(p>=0&&q>=0&&p<PW&&q<PH2)m=Math.max(m,RP[q*PW+p]);}return m;};
+// closed containers: gas inside obeys P = nT/V, so heating or boiling builds pressure until something gives
+function vessels(){
+  const n=PW*PH2,lab=new Int32Array(n),old=RP.slice(),sum=[0],vol=[0],size=[0];let l=0;
+  for(let s=0;s<n;s++){if(BLK[s]||lab[s])continue;l++;sum[l]=vol[l]=size[l]=0;const st=[s];lab[s]=l;
+    while(st.length){const c=st.pop(),a=c%PW,b=c/PW|0;size[l]++;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){vol[l]++;sum[l]+=K[i]/env.K*atm;}else if(stateOf(t,K[i],i)===3){vol[l]++;sum[l]+=BL[t]<env.K?K[i]/env.K*atm:K[i]/300*45;}}
+      if(a&&!BLK[c-1]&&!lab[c-1]){lab[c-1]=l;st.push(c-1);}if(a<PW-1&&!BLK[c+1]&&!lab[c+1]){lab[c+1]=l;st.push(c+1);}if(b&&!BLK[c-PW]&&!lab[c-PW]){lab[c-PW]=l;st.push(c-PW);}if(b<PH2-1&&!BLK[c+PW]&&!lab[c+PW]){lab[c+PW]=l;st.push(c+PW);}}}
+  let main=1;for(let q=2;q<=l;q++)if(size[q]>size[main])main=q;regions=l-1;
+  for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*.9,Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;}}
+  if(regions)for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let m=0;if(a&&!BLK[c-1])m=Math.max(m,RP[c-1]);if(a<PW-1&&!BLK[c+1])m=Math.max(m,RP[c+1]);if(c>=PW&&!BLK[c-PW])m=Math.max(m,RP[c-PW]);if(c<n-PW&&!BLK[c+PW])m=Math.max(m,RP[c+PW]);RP[c]=m;}
+}
+function air(){
+  const n=PW*PH2;if(!AIRM){AP.fill(0);AU.fill(0);AV.fill(0);RP.fill(0);field();return;}
+  if(tick%4===1){for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){let c=0,v=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x;if(F[i]){c++;if(T[i]===VIB)v++;}}BLK[b*PW+a]=c>=4?1:0;}}
+  if(tick%4===1)vessels();
+  let any=false;for(let c=0;c<n;c++)if(AP[c]>.01||AP[c]<-.01){any=true;break;}if(!any){AU.fill(0);AV.fill(0);field();return;}
+  for(let sub=0;sub<2;sub++){
+    for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){
+      AU[c]=a<PW-1&&!BLK[c]&&!BLK[c+1]?(AU[c]+(AP[c]-AP[c+1])*.5)*.985:0;
+      AV[c]=b<PH2-1&&!BLK[c]&&!BLK[c+PW]?(AV[c]+(AP[c]-AP[c+PW])*.5)*.985:0;}
+    for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){AP[c]=(AP[c]-.5*(AU[c]-(a?AU[c-1]:0)+AV[c]-(b?AV[c-PW]:0)))*.982;if(!sealed&&!b)AP[c]=0;}
+  }
+  const o=AP.slice();for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){if(BLK[c])continue;let q=0;if(a&&!BLK[c-1])q+=o[c-1]-o[c];if(a<PW-1&&!BLK[c+1])q+=o[c+1]-o[c];if(b&&!BLK[c-PW])q+=o[c-PW]-o[c];if(b<PH2-1&&!BLK[c+PW])q+=o[c+PW]-o[c];AP[c]=o[c]+q*.1;}
+  field();
+}
+
+/* ---------- chunks: rigid pieces that fall, tip, float, carry load and break ---------- */
+const FRAG=new Set(['GLASS','SALT','ICE9','S','P','I','DILI'].map(k=>I[k]));
+// strength: [compression, tension] in the same units as density x height, so a pillar's own weight counts against it
+const STR=[];{const wide=(q,a,b=a)=>q.split(' ').forEach(k=>{STR[I[k]]=[a,b];});
+  for(const m of M)if(m)STR[m.id]=METAL[m.id]?(EP[m.id]<-2.5?[200,200]:[2600,2600]):[1200,200];
+  wide('W Re Os Ir STEEL STAIN',10000);wide('Ti Mo Ta Nb V Hf',7500);wide('Cr Ni Co U Rh Ru',5200);wide('Fe BRONZE',4600);wide('BRASS Al Cu Zr Pt Pd Mn Mg',3400);wide('Ag Zn',2200);wide('Au',1500);wide('Pb Sn Tl SOLDER Bi AMAL',850);/* checked against measured hardness */wide('Be',5200);wide('Al Mg',2600);wide('Cd Ca Eu Yb',1400);wide('In Ga',300);wide('ALLOY',5000);
+  wide('WOOD',1700);wide('PLANT',500);wide('STONE',5000,900);wide('GLASS',5000,1000);wide('H2O',700,200);wide('SAND RUST ASH',800,120);wide('C',2500,500);wide('MITH UNOB',30000);wide('ADAM VIB BESK',1e9);}
+const strength=(t,k,q)=>{const m=ML[t];return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
+function flood(i,from,to){const st=[i],out=[];B[i]=to;while(st.length){const c=st.pop();out.push(c);const x=c%W;for(const j of [x?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<NC&&F[j]===2&&B[j]===from&&T[j]){B[j]=to;st.push(j);}}return out;}
+const freshB=()=>{do nextB=nextB%65000+1;while(bod.has(nextB)||nextB===held);return nextB;};
+let MK=new Int32Array(0),mkN=0,SV=new Float32Array(0);
+
+// a body keeps its own upright copy of its cells; the grid only shows that copy at the current position and angle
+function build(cells,id){let a=W,b=Hh,c=0,d=0;for(const g of cells){const x=g%W,y=g/W|0;a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);d=Math.max(d,y);}
+  const n=cells.length,o={id,w:c-a+1,h:d-b+1,n,tx:new Int16Array(n),ty:new Int16Array(n),t:new Uint8Array(n),a:new Uint8Array(n),k:new Float32Array(n),l:new Float32Array(n),c:new Uint8Array(n),on:new Uint8Array(n).fill(1),offX:new Float32Array(d-b+1),offY:new Float32Array(c-a+1),sX:new Float32Array(d-b+1),sY:new Float32Array(c-a+1),bent:false,lx:null,ly:null,draw:[...cells],di:cells.map((_,i)=>i),x:0,y:0,th:0,vx:0,vy:0,om:0,m:0,I:0,cx:0,cy:0,load:[],next:[],cool:0,still:0,age:0};
+  cells.forEach((g,i)=>{o.tx[i]=g%W-a;o.ty[i]=(g/W|0)-b;});pull2(o);geom(o);props(o);o.x=a+o.cx;o.y=b+o.cy;bod.set(id,o);return o;}
+function geom(b){const n=b.n;b.lx=new Float32Array(n);b.ly=new Float32Array(n);for(let i=0;i<n;i++){b.lx[i]=b.tx[i]+b.offX[b.ty[i]];b.ly[i]=b.ty[i]+b.offY[b.tx[i]];}}
+function pull2(b){for(let q=0;q<b.draw.length;q++){const g=b.draw[q],i=b.di[q];if(!b.on[i])continue;b.t[i]=T[g];b.a[i]=A[g];b.k[i]=K[g];b.l[i]=L[g];b.c[i]=C[g];}}
+function props(b){ // mass, centre, inertia and outline
+  const G2=new Int32Array(b.w*b.h).fill(-1);let m=0,sx=0,sy=0,n=0;
+  for(let i=0;i<b.n;i++)if(b.on[i]){const w=Math.min(25,DN[b.t[i]]);G2[b.ty[i]*b.w+b.tx[i]]=i;m+=w;sx+=w*b.lx[i];sy+=w*b.ly[i];n++;}
+  const ox=b.cx,oy=b.cy,had=b.m>0;b.G=G2;b.m=Math.max(m,.001);b.cx=sx/b.m;b.cy=sy/b.m;b.live=n;
+  if(had){const c=Math.cos(b.th),s=Math.sin(b.th),dx=b.cx-ox,dy=b.cy-oy,rx=c*dx-s*dy,ry=s*dx+c*dy;b.x+=rx;b.y+=ry;b.vx-=b.om*ry;b.vy+=b.om*rx;}
+  let J=0,rad=1;b.edge=[];
+  for(let i=0;i<b.n;i++)if(b.on[i]){const x=b.tx[i],y=b.ty[i],u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,r=u*u+v*v;J+=Math.min(25,DN[b.t[i]])*(r+.17);if(r>rad)rad=r;
+    const nx=(x===b.w-1||G2[y*b.w+x+1]<0?1:0)-(x===0||G2[y*b.w+x-1]<0?1:0),ny=(y===b.h-1||G2[(y+1)*b.w+x]<0?1:0)-(y===0||G2[(y-1)*b.w+x]<0?1:0);
+    if(nx||ny)b.edge.push(i,nx,ny);}
+  b.I=Math.max(J,b.m*.3);b.rad=Math.sqrt(rad)+1;b.still=0;}
+function part(b,list){ // split some cells of b off as a new body in the same pose
+  const id=freshB(),n=list.length,map=new Int32Array(b.n).fill(-1),o={...b,id,n,on:new Uint8Array(n).fill(1),draw:[],di:[],load:[],next:[],cool:4,still:0,age:0};
+  for(const f of ['offX','offY','sX','sY'])o[f]=b[f].slice();for(const f of ['tx','ty','t','a','k','l','c'])o[f]=new b[f].constructor(n);
+  list.forEach((i,q)=>{map[i]=q;for(const f of ['tx','ty','t','a','k','l','c'])o[f][q]=b[f][i];});
+  for(let q=0;q<b.draw.length;q++){const z=map[b.di[q]];if(z>=0){o.draw.push(b.draw[q]);o.di.push(z);B[b.draw[q]]=id;}}
+  bod.set(id,o);geom(o);props(o);return o;}
+function crumble(b){for(const g of b.draw)if(F[g]===2&&B[g]===b.id){const rx=g%W-b.x,ry=(g/W|0)-b.y;F[g]=0;VX[g]=b.vx-b.om*ry+(R()-.5)*.6;VY[g]=b.vy+b.om*rx;}bod.delete(b.id);}
+function separate(b,side){ // regroup what is still joined; side (optional) marks which half of a crack each cell is on
+  const seen=new Uint8Array(b.n),out=[];
+  for(let s=0;s<b.n;s++){if(!b.on[s]||seen[s])continue;const st=[s],l=[];seen[s]=1;
+    while(st.length){const i=st.pop();l.push(i);const x=b.tx[i],y=b.ty[i];for(let d=0;d<4;d++){const p=x+DX[d],q=y+DY[d];if(p<0||q<0||p>=b.w||q>=b.h)continue;const j=b.G[q*b.w+p];if(j>=0&&b.on[j]&&!seen[j]&&(!side||side[i]===side[j])){seen[j]=1;st.push(j);}}}
+    out.push(l);}
+  if(out.length===1&&!side){if(out[0].length<7){crumble(b);return [];}props(b);return [b];}
+  const made=out.map(l=>part(b,l));bod.delete(b.id);
+  return made.filter(o=>{if(o.live<7||!o.draw.length){crumble(o);return false;}return true;});}
+const solidFor=(x,y,id)=>{if(x<0||y<0||x>=W||y>=Hh)return true;const j=y*W+x;if(!T[j]||F[j]===2&&B[j]===id)return false;return F[j]>0||stateOf(T[j],K[j],j)===1;};
+function touches(b){
+  const c=Math.cos(b.th),s=Math.sin(b.th),e=b.edge,out=[];
+  for(let q=0;q<e.length;q+=3){const u=b.lx[e[q]]-b.cx,v=b.ly[e[q]]-b.cy,px=b.x+c*u-s*v,py=b.y+s*u+c*v,l=e[q+1]&&e[q+2]?.7071:1,ox=(c*e[q+1]-s*e[q+2])*l,oy=(s*e[q+1]+c*e[q+2])*l;
+    const gx=Math.round(px+ox*.55),gy=Math.round(py+oy*.55);if(solidFor(gx,gy,b.id))out.push({px,py,ox,oy,gx,gy});}
+  b.nc=out.length;let l=out;if(out.length>30){l=[];const st=out.length/28;let a=out[0],z=out[0],t=out[0],w=out[0];for(const p of out){if(p.px<a.px)a=p;if(p.px>z.px)z=p;if(p.py<t.py)t=p;if(p.py>w.py)w=p;}for(let q=0;q<28;q++)l.push(out[q*st|0]);l.push(a,z,t,w);l=[...new Set(l)];}
+  for(const p of l){let nx=0,ny=0;for(let dy=-2;dy<3;dy++)for(let dx=-2;dx<3;dx++)if(solidFor(p.gx+dx,p.gy+dy,b.id)){nx-=dx;ny-=dy;}
+    let m=Math.hypot(nx,ny);if(m<1||(nx*p.ox+ny*p.oy)/m>-.2){nx=-p.ox;ny=-p.oy;m=1;}p.nx=nx/m;p.ny=ny/m;p.deep=solidFor(Math.round(p.px),Math.round(p.py),b.id);
+    const j=p.gx>=0&&p.gy>=0&&p.gx<W&&p.gy<Hh?p.gy*W+p.gx:-1;p.j=j;p.o=j>=0&&F[j]===2?bod.get(B[j]):null;p.jn=0;p.jt=0;}
+  return l;}
+function solve(b,l){ // push the contacts apart and apply friction
+  let hitV=0;for(const p of l){p.rx=p.px-b.x;p.ry=p.py-b.y;const o=p.o;p.sx=o?p.px-o.x:0;p.sy=o?p.py-o.y:0;
+    const rn=p.rx*p.ny-p.ry*p.nx,rt=p.rx*p.nx+p.ry*p.ny;let a=1/b.m+rn*rn/b.I,t=1/b.m+rt*rt/b.I;if(o){const q=p.sx*p.ny-p.sy*p.nx,w=p.sx*p.nx+p.sy*p.ny;a+=1/o.m+q*q/o.I;t+=1/o.m+w*w/o.I;}p.kn=1/a;p.kt=1/t;
+    const vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0),vn=vx*p.nx+vy*p.ny;p.bias=vn<-.9?-vn*(p.j>=0&&T[p.j]===VIB?0:T[p.j]===I.FLUB||b.t[0]===I.FLUB?1:BNC[b.t[0]]*.7):0;hitV=Math.max(hitV,-vn);}
+  const push=(p,x,y)=>{b.vx+=x/b.m;b.vy+=y/b.m;b.om+=(p.rx*y-p.ry*x)/b.I;const o=p.o;if(o){o.vx-=x/o.m;o.vy-=y/o.m;o.om-=(p.sx*y-p.sy*x)/o.I;if(Math.hypot(x,y)/o.m>.15)o.still=0;}};
+  for(let it=0;it<8;it++)for(const p of l){const o=p.o,vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0);
+    let j=(p.bias-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.max(0,was+j);j=p.jn-was;push(p,p.nx*j,p.ny*j);
+    const tx=-p.ny,ty=p.nx,vt=(b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0))*tx+(b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0))*ty,cap=.55*p.jn,w=p.jt;p.jt=Math.max(-cap,Math.min(cap,w-vt*p.kt));push(p,tx*(p.jt-w),ty*(p.jt-w));}
+  return hitV;}
+
+/* Stress: cut the piece along every row and every column, and ask what each cut has to carry.
+   Direct load plus bending gives the worst squeeze and the worst pull on that cut; past the material's strength it cracks there. */
+function stress(b,l,kick){
+  const sup=l.filter(p=>p.ny*grav<-.35);if(!sup.length||b.live<24)return false;
+  const c=Math.cos(b.th),s=Math.sin(b.th),n=b.n,X=new Int16Array(n),Y=new Int16Array(n);let x0=1e4,x1=-1e4,y0=1e4,y1=-1e4;
+  for(let i=0;i<n;i++)if(b.on[i]){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,x=X[i]=Math.round(b.x+c*u-s*v),y=Y[i]=Math.round(b.y+s*u+c*v)*grav;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  const nr=y1-y0+1,nc=x1-x0+1,mk=q=>({n:new Float32Array(q),s:new Float64Array(q),ss:new Float64Array(q),lo:new Float32Array(q).fill(1e4),hi:new Float32Array(q).fill(-1e4),sc:new Float64Array(q),st:new Float64Array(q),w:new Float64Array(q),wx:new Float64Array(q),u:new Float32Array(q)}),r=mk(nr),q=mk(nc),g=1+kick;
+  const tally=(o,k,p,t,kk,hd)=>{o.n[k]++;o.s[k]+=p;o.ss[k]+=p*p;if(p<o.lo[k])o.lo[k]=p;if(p>o.hi[k])o.hi[k]=p;o.sc[k]+=strength(t,kk,0)*hd;o.st[k]+=strength(t,kk,1)*hd;};
+  let tot=0,tx=0;const add2=(x,y,w)=>{const a=Math.max(0,Math.min(nr-1,y-y0)),d=Math.max(0,Math.min(nc-1,x-x0));r.w[a]+=w;r.wx[a]+=w*(x-x0);q.w[d]+=w;};
+  const lift=1-Math.min(.95,b.buoy/b.m);
+  for(let i=0;i<n;i++)if(b.on[i]){const x=X[i],y=Y[i],t=b.t[i],w=Math.min(25,DN[t])*g*lift;const hd=1+.9*Math.max(b.sX[b.ty[i]],b.sY[b.tx[i]]);tally(r,y-y0,x-x0,t,b.k[i],hd);tally(q,x-x0,y-y0,t,b.k[i],hd);add2(x,y,w);tot+=w;tx+=w*(x-x0);}
+  for(const [x,y,w] of b.load){add2(x,y*grav,w*g);tot+=w*g;tx+=w*g*(Math.max(x0,Math.min(x1,x))-x0);}
+  // share the weight between the supports so that they balance it
+  let mx=0;for(const p of sup)mx+=p.px-x0;mx/=sup.length;let sq=0;for(const p of sup)sq+=(p.px-x0-mx)**2;const off=tx/tot-mx;let sum=0;
+  for(const p of sup){p.q=Math.max(0,1/sup.length+(sq>.5?off*(p.px-x0-mx)/sq:0));sum+=p.q;}
+  for(const p of sup){p.q*=tot/(sum||1);add2(Math.round(p.px),Math.round(p.py)*grav,-p.q);if(p.o)p.o.next.push([p.gx,p.gy,p.q/g]);}
+  let best=0,axis=0,at=0,turn=1;
+  let N=0,Mx=0;for(let y=0;y<nr-1;y++){N+=r.w[y];Mx+=r.wx[y];const k=r.n[y];if(!k)continue;const xc=r.s[y]/k,J=r.ss[y]-k*xc*xc+k/12,bend=abs(Mx-N*xc)*((r.hi[y]-r.lo[y])/2+.5)/J,sg=N/k,u=Math.max((sg+bend)/(r.sc[y]/k),(bend-sg)/(r.st[y]/k));r.u[y]=u;if(u>best&&y>0){best=u;axis=0;at=y+y0;turn=Mx-N*xc;}}
+  let V=0,Mm=0;for(let x=0;x<nc-1;x++){V+=q.w[x];const k=q.n[x];if(k){const yc=q.s[x]/k,J=q.ss[x]-k*yc*yc+k/12,u=abs(Mm+V*.5)*((q.hi[x]-q.lo[x])/2+.5)/J/(q.st[x]/k);q.u[x]=u;if(u>best&&x>0){best=u;axis=1;at=x+x0;turn=Mm+V*.5;}}Mm+=V;}
+  b.util=best;for(let z=0;z<b.draw.length;z++){const i=b.di[z];if(b.on[i])SV[b.draw[z]]=Math.max(r.u[Y[i]-y0],q.u[X[i]-x0]);}
+  if(best<=1)return false;
+  // ductile material yields first: it bends at the worst cut, hardens as it stretches, and only tears once it runs out of stretch
+  {let D=0,cnt=0,ix=0,iy=0;for(let i=0;i<n;i++)if(b.on[i]&&(axis?X[i]:Y[i])===at){const t=b.t[i],m=ML[t];D+=DUC[t]*(m<8e9&&b.k[i]>m*.5?2:1);ix+=b.tx[i];iy+=b.ty[i];cnt++;}
+    if(cnt){D=best>30?0:D/cnt/100*1.3;const up=abs(c)>=.7071,col=axis?up:!up,i0=Math.round(col?ix/cnt:iy/cnt),st=col?b.sY:b.sX,off=col?b.offY:b.offX,w=off.length;
+      if(st[i0]<D&&w>4){const d=Math.min(.07,.006+(best-1)*.03),f=turn<0?-1:1,sc=up?sgn(c):sgn(s);
+        for(let j=0;j<w;j++){const z=j-i0,mag=Math.sqrt(z*z+9)-3;if(abs(z)<=4)st[j]+=d;if(axis)off[j]+=sc*f*grav*d*.5*mag;else if(z*sc*grav<0)off[j]+=(up?sc:-sc)*f*d*mag;}
+        b.bent=true;geom(b);props(b);b.cool=1;return false;}}}
+  // crack along the worst cut, with a ragged edge and some rubble
+  const side=new Uint8Array(n),rag=[];let z=0;for(let i=0;i<500;i++){z=Math.max(-2,Math.min(2,z+(R()*3|0)-1));rag.push(z);}
+  let up=0,down=0;for(let i=0;i<n;i++)if(b.on[i]){const p=axis?X[i]:Y[i],e=axis?Y[i]-y0:X[i]-x0;side[i]=p>at+rag[e%500]?1:0;side[i]?up++:down++;}
+  if(!up||!down)for(let i=0;i<n;i++)side[i]=(axis?X[i]:Y[i])>at?1:0;
+  for(let k=0;k<b.draw.length;k++){const i=b.di[k];if(!b.on[i])continue;const p=axis?X[i]:Y[i];if(abs(p-at)<=1&&R()<.22){const j=b.draw[k];b.on[i]=0;F[j]=0;VX[j]=b.vx+(R()-.5)*2.4;VY[j]=b.vy-R()*grav;}}
+  shake=Math.min(6,shake+Math.sqrt(b.m)*.02);separate(b,side);return true;}
+
+const sideWater=c=>{const x=c%W,u=c-W*grav;return x>0&&liquid(c-1)||x<W-1&&liquid(c+1)||u>=0&&u<NC&&liquid(u);};
+function surfaceSpot(b,wide){ // an empty cell just above the water beside the body
+  for(let z=0;z<8;z++){const left=R()<.5,x=Math.round(left?b.lo-1-R()*wide:b.hi+1+R()*wide);if(x<0||x>=W)continue;let y=Math.round(b.y),i=y*W+x;if(y<0||y>=Hh)continue;
+    if(T[i]){let g=0;while(y>=0&&y<Hh&&T[y*W+x]&&!F[y*W+x]&&g++<200)y-=grav;if(y<0||y>=Hh||T[y*W+x])continue;}else{let g=0;while(y>=0&&y<Hh&&!T[y*W+x]&&g++<200)y+=grav;y-=grav;if(y<0||y>=Hh)continue;}
+    return y*W+x;}return -1;}
+function redraw(b){
+  pull2(b);const c=Math.cos(b.th),s=Math.sin(b.th),rad=b.rad;mkN+=2;const old=mkN,nw=mkN+1;for(const g of b.draw)if(F[g]===2&&B[g]===b.id)MK[g]=old;
+  const gs=[],is=[],cov=[];b.lo=W;b.hi=0;
+  // tight bounds of the turned rectangle
+  let ax=1e4,bx2=-1e4,ay=1e4,by=-1e4;let u0=0,u1=b.w-1,v0=0,v1=b.h-1;if(b.bent){u0=v0=1e4;u1=v1=-1e4;for(let i=0;i<b.n;i++)if(b.on[i]){const u=b.lx[i],v=b.ly[i];if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v;}}
+  for(const u of [u0-b.cx-.5,u1-b.cx+.5])for(const v of [v0-b.cy-.5,v1-b.cy+.5]){const x=b.x+c*u-s*v,y=b.y+s*u+c*v;ax=Math.min(ax,x);bx2=Math.max(bx2,x);ay=Math.min(ay,y);by=Math.max(by,y);}
+  for(let y=Math.max(0,Math.floor(ay));y<=Math.min(Hh-1,Math.ceil(by));y++)for(let x=Math.max(0,Math.floor(ax));x<=Math.min(W-1,Math.ceil(bx2));x++){
+    const dx=x-b.x,dy=y-b.y,pf=c*dx+s*dy+b.cx,qf=c*dy-s*dx+b.cy;let p=Math.round(pf),q=Math.round(qf);if(b.bent)for(let z=0;z<4;z++){const a=p<0?0:p>=b.w?b.w-1:p;q=Math.round(qf-b.offY[a]);const e=q<0?0:q>=b.h?b.h-1:q;p=Math.round(pf-b.offX[e]);}
+    if(p<0||q<0||p>=b.w||q>=b.h)continue;const i=b.G[q*b.w+p];if(i<0||!b.on[i])continue;const g=y*W+x;
+    if(MK[g]!==old){if(solidFor(x,y,b.id))continue;cov.push(g);}
+    MK[g]=nw;gs.push(g);is.push(i);if(x<b.lo)b.lo=x;if(x>b.hi)b.hi=x;}
+  if(!gs.length){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);return;}
+  const vac=[];for(const g of b.draw)if(MK[g]===old){vac.push(g);MK[g]=0;}
+  const fluid=[];for(const g of cov)if(T[g])fluid.push([T[g],K[g],L[g],C[g],A[g],stateOf(T[g],K[g],g)===2]);
+  for(const g of vac){T[g]=0;F[g]=0;B[g]=0;C[g]=0;L[g]=0;VX[g]=VY[g]=0;K[g]=env.K;}
+  for(let z=0;z<gs.length;z++){const g=gs[z],i=is[z];T[g]=b.t[i];A[g]=b.a[i];K[g]=b.k[i];L[g]=b.l[i];C[g]=b.c[i];F[g]=2;B[g]=b.id;VX[g]=VY[g]=0;S[g]=stamp;}
+  b.draw=gs;b.di=is;
+  // water and gas that was in the way: into the space left behind if that is under water, otherwise up beside the piece
+  const sub=[],dry=[];for(const g of vac)(sideWater(g)?sub:dry).push(g);let wet=0;const v=b.vy;
+  for(const p of fluid){let g=-1,splash=false;if(p[5])wet++;
+    if(sub.length)g=sub.pop();else if(p[5]){g=surfaceSpot(b,6);splash=g>=0;}
+    if(g<0||T[g]){g=-1;while(dry.length&&g<0){const q=dry.pop();if(!T[q])g=q;}}
+    if(g<0){g=surfaceSpot(b,20);if(g>=0&&T[g])g=-1;}
+    if(g<0){let j=cov[0];for(let z=0;z<Hh&&g<0;z++){j-=W*grav;if(j<0||j>=NC)break;if(!T[j])g=j;}}
+    if(g<0){for(let z=0;z<400&&g<0;z++){const j=R()*NC|0;if(!T[j])g=j;}}
+    if(g<0)continue;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];F[g]=0;S[g]=stamp;VX[g]=splash?(g%W<b.x?-1:1)*R()*abs(v)*.5:0;VY[g]=splash&&abs(v)>1.2?-v*(.15+R()*.6):0;}
+  for(const g of sub){if(T[g])continue; // a rising or turning piece must not leave air pockets under water
+    for(let z=0;z<5;z++){const x=Math.round(R()<.5?b.lo-1-R()*9:b.hi+1+R()*9);if(x<0||x>=W)continue;let y=grav>0?0:Hh-1,n=0;while(n<Hh&&!T[y*W+x]){y+=grav;n++;}if(n>=Hh)continue;const j=y*W+x;if(!liquid(j)||(g/W|0)*grav<=y*grav)continue;swap(j,g);VX[g]=VY[g]=0;break;}}
+  if(wet){const z=wet*Math.min(4,abs(v)+abs(b.vx)*.5)*.05;if(b.lo>0)imp[b.lo-1]+=z*.5;if(b.hi<W-1)imp[b.hi+1]+=z*.5;}
+}
+function weld(id){ // a new stroke that touches an older chunk becomes part of it
+  for(let i=0;i<NC;i++)if(F[i]===2&&B[i]===id){const x=i%W;for(const j of [x?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<NC&&F[j]===2&&B[j]!==id&&T[j]){const o=B[j];bod.delete(o);for(let z=0;z<NC;z++)if(F[z]===2&&B[z]===o)B[z]=id;}}}
+// gauge pressure (atm) of the air just outside one face of a chunk cell
+function faceP(x,y,d,id){for(let q=1;q<6;q++){const a=x+DX[d]*q,b=y+DY[d]*q;if(a<0||b<0||a>=W||b>=Hh)return 0;const j=b*W+a;if(F[j]===2&&B[j]===id)return 0;const c=CI[j];if(!BLK[c]){const v=AP[c]+RP[c];return v>.05||v<-.05?v:0;}if(F[j])return 0;}return 0;}
+let pressing=false;
+function chunks(){
+  pressing=!!AIRM&&(regions>0||AP.some(v=>v>.05||v<-.05));
+  if(MK.length!==NC){MK=new Int32Array(NC);SV=new Float32Array(NC);mkN=0;}
+  for(let i=0;i<NC;i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&id===held||id&&bod.has(id))continue;const n=freshB();build(flood(i,id,n),n);}
+  for(const b of [...bod.values()]){ // damage: melted, burnt or blasted cells leave the piece
+    let hurt=false;for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(T[g]&&F[g]===2&&B[g]===b.id){if(b.t[b.di[q]]!==T[g])b.t[b.di[q]]=T[g];}else if(b.on[b.di[q]]){b.on[b.di[q]]=0;hurt=true;}}
+    if(hurt){pull2(b);if(b.on.every(v=>!v)){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);}else{for(let q=0;q<b.draw.length;q++)if(!b.on[b.di[q]]&&F[b.draw[q]]===2&&B[b.draw[q]]===b.id){T[b.draw[q]]=0;F[b.draw[q]]=0;}separate(b);}}
+  }
+  for(const b of [...bod.values()]){
+    if(!bod.has(b.id))continue;b.age++;b.load=b.next;b.next=[];if(b.cool)b.cool--;
+    // water holding it up, air pushing it, loose material piled on it
+    const rows=new Map();let pu=0,pv=0,pt=0,fuel=false,vib=-1,lo=W,hi=0;const heavy=(tick+b.id)%6===0,tops=heavy?[]:null;
+    for(const g of b.draw){const x=g%W,y=g/W|0;if(x<lo)lo=x;if(x>hi)hi=x;if(T[g]===VIB)vib=g;else if(T[g]===I.FUEL)fuel=true;let w=0;if(x&&F[g-1]!==2&&liquid(g-1))w=DN[T[g-1]];else if(x<W-1&&F[g+1]!==2&&liquid(g+1))w=DN[T[g+1]];
+      let q=rows.get(y);if(!q)rows.set(y,q=[0,0,0]);q[0]++;q[2]+=x;if(w)q[1]=w;
+      if(pressing){for(let d=0;d<4;d++){const v=faceP(x,y,d,b.id);if(v){const fx=-DX[d]*v,fy=-DY[d]*v;pu+=fx;pv+=fy;pt+=(x-b.x)*fy-(y-b.y)*fx;}}}
+      if(heavy){const u=g-W*grav;if(u>=0&&u<NC&&T[u]&&!F[u]&&stateOf(T[u],K[u],u)===1){let s=0,j=u,n=0;while(j>=0&&j<NC&&T[j]&&!F[j]&&stateOf(T[j],K[j],j)===1&&n++<80){s+=DN[T[j]];j-=W*grav;}tops.push([x,y,s]);}}}
+    if(heavy)b.pile=tops;b.lo=lo;b.hi=hi;let buoy=0,wetN=0,bt=0;for(const [,q] of rows)if(q[1]){buoy+=q[0]*q[1];wetN+=q[0];bt+=q[0]*q[1]*(q[2]/q[0]-b.x);}
+    b.buoy=buoy;const f=wetN/(b.draw.length||1),all=b.m+buoy*.3;
+    b.vy+=grav*G*(b.m-buoy)/all+pv/all;b.vx+=pu/all;b.om+=(-grav*G*bt+pt)/(b.I*(1+buoy/b.m*.3));
+    const dr=.03*f*Math.min(3,buoy/b.m+.3);b.vx*=1-dr-.002;b.vy*=1-dr-(AIRM?.002:0);b.om*=1-dr*2-.003;
+    if(fuel)b.om=b.om*.7-Math.sin(b.th)*.004; // anything carrying rocket fuel gets a simple guidance system, or it would tumble
+    let l=touches(b),hitV=solve(b,l),soft=false;
+    b.vx=Math.max(-6,Math.min(6,b.vx));b.vy=Math.max(-6,Math.min(6,b.vy));b.om=Math.max(-4/b.rad,Math.min(4/b.rad,b.om));
+    const sp=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad;
+    // at rest only when the centre of mass sits over the supports; otherwise it is slowly starting to tip
+    let s0=1e4,s1=-1e4;for(const p of l)if(p.ny*grav<-.35){if(p.px<s0)s0=p.px;if(p.px>s1)s1=p.px;}
+    const steady=(grav&&b.x>s0+.3&&b.x<s1-.3)||!grav||(l.length>0&&buoy>b.m*.9);
+    if(steady&&l.length&&sp<.2&&hitV<.3&&!wetN){b.vx*=.5;b.vy*=.5;b.om*=.4;}
+    if(l.length&&sp<.05&&steady)b.still++;else b.still=0;
+    if(b.still>8){b.vx=b.vy=b.om=0;}
+    else{const n=Math.min(12,Math.ceil(sp/.8)||1);
+      for(let z=0;z<n;z++){b.x+=b.vx/n;b.y+=b.vy/n;b.th+=b.om/n;const c=touches(b);if(!c.length)continue;l=c;
+        const deep=c.filter(p=>p.deep);if(deep.length){let nx=0,ny=0;for(const p of deep){nx+=p.nx;ny+=p.ny;}const m=Math.hypot(nx,ny);if(m>.1){b.x+=nx/m*.3;b.y+=ny/m*.3;}}
+        hitV=Math.max(hitV,solve(b,c));}
+      redraw(b);if(!bod.has(b.id))continue;}
+    // loose ground gives way under too much weight: grains get squeezed out sideways
+    const press=(b.m-buoy)/((b.nc||0)+1);
+    if(press>450)for(const p of l)if(p.j>=0&&T[p.j]&&!F[p.j]&&p.ny*grav<-.2&&R()<Math.min(.5,press/9000)){const d=R()<.5?-1:1,y=p.gy*W;
+      for(let q=1;q<60;q++){const x=p.gx+d*q;if(x<0||x>=W)break;const j=y+x;if(!T[j]){swap(p.j,j);VX[j]=d*.6;VY[j]=-.4*grav;b.still=0;break;}if(F[j]&&!(F[j]===2&&B[j]===b.id))break;}}
+    // what a knock does
+    if(hitV>.9){const e=b.m*hitV*hitV;for(const p of l){if(p.j<0)continue;if(T[p.j]===VIB){soft=true;L[p.j]=Math.min(3000,L[p.j]+e/l.length*.5);}else if(T[p.j]&&!F[p.j]){VX[p.j]+=(R()-.5)*hitV*1.6;VY[p.j]-=hitV*R()*.4*grav;}}
+      if(vib>=0&&F[vib]===2){L[vib]=Math.min(3000,L[vib]+e*.3);soft=true;}
+      shake=Math.min(6,shake+Math.sqrt(b.m)*hitV*.012);if(AIRM&&l[0]&&l[0].j>=0)AP[cell4(l[0].j)]+=Math.min(10,Math.sqrt(b.m)*hitV*.03);
+      if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}bod.delete(b.id);continue;}}
+    if(l.length&&!b.cool&&(hitV>.9||heavy)){if(b.pile)b.load.push(...b.pile);stress(b,l,soft?0:Math.min(5,Math.max(0,hitV-.3)*1.1));}
+  }
+}

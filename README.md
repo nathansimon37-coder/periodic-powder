@@ -1,0 +1,23 @@
+# Periodic Powder
+
+A falling-sand game with all 118 elements, compounds and sci-fi materials. It runs offline as a Windows program or as a single HTML page.
+
+## Layout
+
+- `game/`: the game's source. `game.tmpl.js` is the core, `phys.js` motion, pressure and solid pieces, `gl.js` the shader looks, `builds.js` the ready-made contraptions.
+- `app/`: the Windows program and its updater.
+- `update/`: what installed copies download. `latest.json` is signed.
+- `tools/`, `tests/`: build scripts and checks.
+
+## Releasing a game update
+
+1. Raise `version` in `app/package.json`.
+2. `python3 tools/build.py`
+3. `node tools/publish.js path/to/private-key.pem`
+4. Commit and push to `main`. Installed copies download it at their next start and use it the start after that.
+
+The private key is not in this repository. New materials must go at the end of the material list, because saves store materials by number.
+
+Changes to `main.js`, `update.js` or Electron need a full download: raise `SHELL` in `app/update.js` as well, then make a new zip with `tools/package.py`.
+
+Fonts: Barlow and Barlow Semi Condensed, SIL Open Font License (`game/fonts/LICENSE`).

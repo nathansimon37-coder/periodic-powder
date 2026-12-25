@@ -1,0 +1,30 @@
+/* ---------- builds: ready-made contraptions, drawn on a small grid and stamped wherever you click ---------- */
+const BUILDS={
+ 'Atomic bomb':[34,52,'A uranium core with a polonium and beryllium neutron starter. Spark or heat the fuse on top: the charge heats the starter and the chain reaction does the rest.',(r,o)=>{
+   o(17,30,16,20,'STEEL',{c:1});r(5,2,29,12,'STEEL',{c:1});r(8,4,26,12,0);o(17,30,13,17,0);
+   o(17,34,12.4,12.4,'U',{f:1});r(6,17,28,22,'Be',{f:1});for(let x=7;x<27;x+=2)r(x,18,x+1,21,'Po',{f:1});r(12,8,22,16,'TNT',{f:1});r(16,0,18,8,'GUN',{f:1});}],
+ 'Dynamite':[18,24,'Three sticks and a fuse. Spark, heat or burn the top.',(r)=>{for(let q=0;q<3;q++)r(q*6,8,q*6+5,24,'TNT',{f:1});r(0,14,17,16,'WOOD',{f:1});r(8,0,10,8,'GUN',{f:1});r(2,7,15,8,'GUN',{f:1});}],
+ 'Blast cap':[34,34,'A steel cup over a pool of nitroglycerin. Heat the inside or spark the fuse at the side and it goes up.',(r)=>{r(0,0,34,4,'STEEL',{c:1});r(0,4,4,34,'STEEL',{c:1});r(30,4,34,34,'STEEL',{c:1});r(4,27,30,34,'NITRO');r(4,24,7,27,'THERM');r(5,22,6,24,'THERM',{K:1300});}],
+ 'Mortar':[22,56,'Fixed steel barrel, a charge and an iron shot. Spark the fuse at the bottom left.',(r)=>{r(3,0,6,56,'STEEL',{f:1});r(18,0,21,56,'STEEL',{f:1});r(3,53,21,56,'STEEL',{f:1});r(6,45,18,53,'TNT',{f:1});r(0,50,6,52,'GUN',{f:1});r(7,33,17,44,'Fe',{c:1});}],
+ 'Rocket':[22,60,'Titanium shell packed with solid fuel that burns upward from the nozzle. Use Spark, Heat or Fire on the tail.',(r)=>{for(let y=0;y<14;y++){const w=.8+y*.6;r(11-w,y,11+w,y+1,'Ti',{c:1});}r(2,14,20,52,'Ti',{c:1});for(let y=52;y<60;y++){const g=(y-52)*.25;r(2-g,y,4-g,y+1,'Ti',{c:1});r(18+g,y,20+g,y+1,'Ti',{c:1});}r(4,18,18,52,'FUEL',{c:1});}],
+ 'Steam bomb':[34,30,'White-hot tungsten sealed in glass with water. No fuse: it goes by itself in about a second.',(r)=>{r(0,0,34,30,'GLASS',{f:1});r(3,3,31,27,0);r(3,15,31,27,'H2O',{K:365});r(9,18,25,24,'W',{K:3300,f:1});}],
+ 'Reactor':[64,56,'Uranium rods in water, held back by hafnium control rods. Erase the control rods and it runs away.',(r)=>{r(0,8,4,56,'STONE',{f:1});r(60,8,64,56,'STONE',{f:1});r(0,52,64,56,'STONE',{f:1});r(4,14,60,52,'H2O');for(let q=0;q<5;q++){r(8+q*11,20,11+q*11,46,'U',{f:1});if(q<4)r(13+q*11,0,17+q*11,50,'Hf',{f:1});}r(30,48,34,50,'Cf',{f:1});}],
+ 'Hydrogen tank':[30,24,'Glass full of hydrogen. Harmless until the glass breaks near a flame.',(r)=>{r(0,0,30,24,'GLASS',{f:1});r(2,2,28,22,'H');}],
+ 'House':[56,46,'Timber walls, glass windows, stone chimney. Burns well.',(r)=>{for(let y=0;y<16;y++)r(28-y*1.75,y+2,28+y*1.75,y+3,'WOOD',{c:1});for(let y=5;y<16;y++)r(28-y*1.75+5,y+3,28+y*1.75-5,y+4,0);r(4,18,52,21,'WOOD',{c:1});r(4,21,8,46,'WOOD',{c:1});r(48,21,52,46,'WOOD',{c:1});r(26,21,29,46,'WOOD',{c:1});r(4,27,8,35,'GLASS',{c:1});r(48,27,52,35,'GLASS',{c:1});r(42,0,47,10,'STONE',{c:1});}],
+ 'Tower block':[44,92,'Steel frame with concrete floors. Take out a leg and see what the stress does.',(r)=>{for(let q=0;q<5;q++){const y=q*18;r(0,y,44,y+3,'STEEL',{c:1});r(2,y+3,6,y+18,'STEEL',{c:1});r(38,y+3,42,y+18,'STEEL',{c:1});r(20,y+3,24,y+18,'STEEL',{c:1});}r(0,90,44,92,'STEEL',{c:1});}],
+ 'Bridge':[110,30,'Steel deck on two stone piers.',(r)=>{r(0,6,12,30,'STONE',{f:1});r(98,6,110,30,'STONE',{f:1});r(2,1,108,6,'STEEL',{c:1});}],
+ 'Volcano':[110,64,'A stone cone over a lava chamber with a gas charge at the bottom. Erupts as soon as it is placed.',(r)=>{for(let y=0;y<64;y++){const w=12+y*.67;r(55-w,y,55+w,y+1,'STONE',{f:1});}for(let y=0;y<44;y++){const w=8-y*.06;r(55-w,y,55+w,y+1,y<8?0:'STONE',{K:2500});}r(36,40,74,56,'STONE',{K:2700});r(46,54,64,56,'NITRO',{K:293});}],
+ 'Neon sign':[70,18,'Five noble gases in glass, each with its own battery.',(r)=>{['He','Ne','Ar','Kr','Xe'].forEach((g,q)=>{const x=q*14;r(x,0,x+13,18,'GLASS',{f:1});r(x+2,2,x+11,16,g);r(x,7,x+2,11,'BATT');});}],
+ 'Vibranium shelter':[50,36,'Soaks up blasts, then lets them back out. Put something fragile inside.',(r)=>{r(0,0,50,36,'VIB',{f:1});r(5,5,45,36,0);r(8,26,16,36,'PLANT',{f:1});r(30,24,42,36,'WOOD',{f:1});}]
+};
+let buildSel='';const buildCache={};
+function template(n){if(buildCache[n])return buildCache[n];const [w,h,,f]=BUILDS[n],c=new Array(w*h);
+  const set=(x,y,k,o={})=>{if(x>=0&&y>=0&&x<w&&y<h)c[y*w+x]=k?{t:I[k],f:o.c?2:o.f||M[I[k]].fix?1:0,K:o.K}:null;};
+  f((x0,y0,x1,y1,k,o)=>{for(let y=Math.round(y0);y<Math.round(y1);y++)for(let x=Math.round(x0);x<Math.round(x1);x++)set(x,y,k,o);},
+    (cx,cy,rx,ry,k,o)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2<=1)set(x,y,k,o);});
+  const pv=document.createElement('canvas');pv.width=w;pv.height=h;const g=pv.getContext('2d');for(let i=0;i<w*h;i++)if(c[i]){g.fillStyle=`rgb(${M[c[i].t].col})`;g.fillRect(i%w,i/w|0,1,1);}
+  return buildCache[n]={w,h,c,pv};}
+// the brush size also sets the size of a build
+function buildBox(){const b=template(buildSel),s=Math.min(Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
+  return {b,s,w,h,x:Math.max(0,Math.min(W-w,mouse.x-(w>>1))),y:Math.max(0,Math.min(Hh-h,mouse.y-(h>>1)))};}
+function placeBuild(){const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,env.K);if(!c)continue;put(i,c.t,c.K||env.K);F[i]=c.f;if(c.f===2)B[i]=id;}}
