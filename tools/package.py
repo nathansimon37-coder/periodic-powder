@@ -1,10 +1,14 @@
-"""python3 tools/package.py <official electron win32-x64 zip> <app.asar> <output zip>
-Make app.asar first with: npx @electron/asar pack app app.asar"""
-import sys, zipfile
-src, asar, out = sys.argv[1:]; N = 'Periodic Powder/'
-with zipfile.ZipFile(src) as a, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-    for i in a.infolist():
-        if i.is_dir() or i.filename == 'resources/default_app.asar': continue
-        z.writestr(N + ('Periodic Powder.exe' if i.filename == 'electron.exe' else i.filename), a.read(i))
-    z.write(asar, N + 'resources/app.asar'); z.write('app/READ ME.txt', N + 'READ ME.txt')
+"""Zips the Windows program. First, from the repository folder:
+  python3 tools/build.py
+  npx @electron/packager app "Periodic Powder" --platform=win32 --arch=x64 --electron-version=45.8.2 --icon=app/icon.ico --asar --out=dist
+  python3 tools/package.py "dist/Periodic Powder-win32-x64" Periodic-Powder-Windows.zip"""
+import os, sys, zipfile
+src, out = sys.argv[1:]
+with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+    for r, _, fs in os.walk(src):
+        for f in fs:
+            p = os.path.join(r, f); q = os.path.relpath(p, src)
+            if q.startswith('locales') and f != 'en-US.pak': continue
+            z.write(p, os.path.join('Periodic Powder', q))
+    z.write('app/READ ME.txt', 'Periodic Powder/READ ME.txt')
 print(zipfile.ZipFile(out).testzip() or 'zip ok')
