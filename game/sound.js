@@ -21,7 +21,7 @@ const tally=(k,x,y,v)=>{const q=tl[k];q.v+=v;q.x+=x*v;q.y+=y*v;};
 const drowned=(x,y)=>{x|=0;y|=0;let wet=0,n=0;for(let b=-2;b<3;b++)for(let a=-2;a<3;a++){const p=x+a,q=y+b;if(p<0||q<0||p>=W||q>=Hh)continue;const j=q*W+p;if(F[j])continue;n++;if(liquid(j))wet++;}return n>4&&wet/n>.6;};
 function room(x,y,wasWet){x=Math.max(0,Math.min(W-1,x|0));y=Math.max(0,Math.min(Hh-1,y|0));let soak=0,len=0,met=0,echo=null;const N=20,under=wasWet??drowned(x,y);
   for(let q=0;q<N;q++){const g=(q+.5)/N*6.283,dx=Math.cos(g),dy=Math.sin(g);let d=0,a=1,out=false,own=true;
-    for(d=1;d<900;d++){const p=Math.round(x+dx*d),r=Math.round(y+dy*d);if(p<0||r<0||p>=W||r>=Hh){a=sealed&&!env.sky?.72:1;out=true;break;}const j=r*W+p,t=T[j];if(own&&F[j]===2)continue;own=own&&d<3;if(!t||PH[t]===3)continue;if(d<5&&!F[j])continue;if(!F[j]&&stateOf(t,K[j],j)===3||under&&!F[j])continue;a=SOAK[t]+(F[j]?0:.12);if(a<.09&&(METAL[t]||t===I.STEEL||t===I.STAIN||t===I.GLASS))met++;break;}
+    for(d=1;d<900;d++){const p=Math.round(x+dx*d),r=Math.round(y+dy*d);if(p<0||r<0||p>=W||r>=Hh){a=!env.sky&&!(edges&&beyond(p,r))?.72:1;out=true;break;}const j=r*W+p,t=T[j];if(own&&F[j]===2)continue;own=own&&d<3;if(!t||PH[t]===3)continue;if(d<5&&!F[j])continue;if(!F[j]&&stateOf(t,K[j],j)===3||under&&!F[j])continue;a=SOAK[t]+(F[j]?0:.12);if(a<.09&&(METAL[t]||t===I.STEEL||t===I.STAIN||t===I.GLASS))met++;break;}
     if(a>1)a=1;soak+=a;len+=d;if(!out&&a<.3&&d*CELL>8&&(!echo||d<echo.d))echo={d,g:1-a};}
   soak/=N;len/=N;const rt=Math.min(6,13.8*len*CELL/343/Math.max(.02,-Math.log(1-Math.min(.99,soak))));
   return {rt,back:1-soak,metal:met>N*.4,under,echo,size:len*CELL};}

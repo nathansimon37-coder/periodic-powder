@@ -16,7 +16,7 @@ function flow(){
   const old=fbox;x0=Math.max(0,x0-7);y0=Math.max(0,y0-7);x1=Math.min(P,x1+8);y1=Math.min(Q,y1+8);
   if(old)for(let b=old[1];b<old[3];b++)for(let a=old[0],c=b*P+a;a<old[2];a++,c++)if(a<x0||a>=x1||b<y0||b>=y1)FU[c]=FV[c]=TF[c]=FP[c]=FXN[c]=FYN[c]=0;
   fbox=[x0,y0,x1,y1];flowing=true;
-  const shut=sealed&&!env.sky; // a closed chamber has walls all round, the open air does not
+  const sky=env.sky,sT=!sky&&!(edges&1),sR=!sky&&!(edges&2),sB=!(edges&4),sL=!sky&&!(edges&8); // a closed chamber has walls all round, the open air does not
   for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++)SOL[c]=BLK[c]||VV[c]<5?1:0;
   const at4=(A2,x,y)=>{x=x<x0?x0:x>x1-1?x1-1:x;y=y<y0?y0:y>y1-1?y1-1:y;let a=x|0,b=y|0;if(a>P-2)a=P-2;if(b>Q-2)b=Q-2;const f=x-a,g=y-b,c=b*P+a;return (A2[c]*(1-f)+A2[c+1]*f)*(1-g)+(A2[c+P]*(1-f)+A2[c+P+1]*f)*g;};
   if(SOOT){let left=0;const cc=F1;for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){let v=SOL[c]?0:at4(SOOT,a-((FU[c]+(a?FU[c-1]:0))*.5+(env.sky?wind*(1.4-b/Q):0))*s,b-(FV[c]+(b?FV[c-P]:0))*.5*s);
@@ -36,14 +36,14 @@ function flow(){
   for(let b=y0+1;b<y1-1;b++)for(let a=x0+1,c=b*P+x0+1;a<x1-1;a++,c++)F1[c]=(FV[c+1]-FV[c-1]-FU[c+P]+FU[c-P])*.5;
   for(let b=y0+2;b<y1-2;b++)for(let a=x0+2,c=b*P+x0+2;a<x1-2;a++,c++){const gx=abs(F1[c+1])-abs(F1[c-1]),gy=abs(F1[c+P])-abs(F1[c-P]),m=Math.sqrt(gx*gx+gy*gy);if(m<.004)continue;const v=abs(F1[c])-.15;if(v<=0)continue;const w=(F1[c]>0?v:-v)*.14*dt/m;FU[c]+=gy*w;FV[c]-=gx*w;}
   // walls let nothing through
-  for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c]||a<P-1&&SOL[c+1]||a===P-1&&shut)FU[c]=0;if(SOL[c]||b<Q-1&&SOL[c+P]||b===Q-1)FV[c]=0;}
+  for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c]||a<P-1&&SOL[c+1]||a===P-1&&sR)FU[c]=0;if(SOL[c]||b<Q-1&&SOL[c+P]||b===Q-1&&sB)FV[c]=0;}
   // pressure settles until as much air enters every square as leaves it
   const big=(x1-x0)*(y1-y0),its=big>16000?14:22;
   for(let it=0;it<its;it++){for(let k=0;k<2;k++)for(let b=y0;b<y1;b++)for(let a=x0+((x0+b+k)&1),c=b*P+a;a<x1;a+=2,c+=2){if(SOL[c])continue;let n=0,p=0;
-      if(a>0){if(!SOL[c-1]){n++;p+=FP[c-1];}}else if(!shut)n++;if(a<P-1){if(!SOL[c+1]){n++;p+=FP[c+1];}}else if(!shut)n++;
-      if(b>0){if(!SOL[c-P]){n++;p+=FP[c-P];}}else if(!shut)n++;if(b<Q-1&&!SOL[c+P]){n++;p+=FP[c+P];}
+      if(a>0){if(!SOL[c-1]){n++;p+=FP[c-1];}}else if(!sL)n++;if(a<P-1){if(!SOL[c+1]){n++;p+=FP[c+1];}}else if(!sR)n++;
+      if(b>0){if(!SOL[c-P]){n++;p+=FP[c-P];}}else if(!sT)n++;if(b<Q-1){if(!SOL[c+P]){n++;p+=FP[c+P];}}else if(!sB)n++;
       if(!n)continue;const dv=FU[c]-(a?FU[c-1]:0)+FV[c]-(b?FV[c-P]:0);FP[c]+=((p-dv)/n-FP[c])*1.75;}}
-  for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c])continue;const p=FP[c];if(a<P-1){if(!SOL[c+1])FU[c]-=FP[c+1]-p;}else if(!shut)FU[c]+=p;if(b<Q-1&&!SOL[c+P])FV[c]-=FP[c+P]-p;}
+  for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c])continue;const p=FP[c];if(a<P-1){if(!SOL[c+1])FU[c]-=FP[c+1]-p;}else if(!sR)FU[c]+=p;if(b<Q-1){if(!SOL[c+P])FV[c]-=FP[c+P]-p;}else if(!sB)FV[c]+=p;}
   for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c]){FXN[c]=FYN[c]=0;continue;}const cl=v=>v>8?8:v<-8?-8:v;FXN[c]=cl((FU[c]+(a?FU[c-1]:0))*.5);FYN[c]=cl((FV[c]+(b?FV[c-P]:0))*.5);}
   // a strong wind along loose ground lifts dust
   for(let b=y0;b<y1-1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c]||!SOL[c+P])continue;const v=abs(FXN[c])+abs(FYN[c])*.5;if(v<.55||R()>(v-.55)*.35)continue;const x=Math.min(W-1,a*4+(R()*4|0));
@@ -51,7 +51,7 @@ function flow(){
 }
 const blowy=c=>flowing&&abs(FXN[c])+abs(FYN[c])>.22;
 // a cloud of gas moves with the air around it, slipping between other gas on the way
-function drift(i,x,y,u,w){const dx=Math.floor(u+R()),dy=Math.floor(w+R()),n=Math.max(abs(dx),abs(dy));if(!n)return false;let to=-1;for(let q=1;q<=n;q++){const p=x+Math.round(dx*q/n),r=y+Math.round(dy*q/n);if(p<0||r<0||p>=W||r>=Hh){if(env.sky||!sealed){T[i]=0;K[i]=AMB[y];return true;}break;}const j=r*W+p,t=T[j];if(!t)to=j;else if(F[j]||PH[t]!==3&&stateOf(t,K[j],j)!==3)break;}if(to>=0)swap(i,to);return true;}
+function drift(i,x,y,u,w){const dx=Math.floor(u+R()),dy=Math.floor(w+R()),n=Math.max(abs(dx),abs(dy));if(!n)return false;let to=-1;for(let q=1;q<=n;q++){const p=x+Math.round(dx*q/n),r=y+Math.round(dy*q/n);if(p<0||r<0||p>=W||r>=Hh){if(env.sky||edges&&beyond(p,r)){T[i]=0;K[i]=AMB[y];return true;}break;}const j=r*W+p,t=T[j];if(!t)to=j;else if(F[j]||PH[t]!==3&&stateOf(t,K[j],j)!==3)break;}if(to>=0)swap(i,to);return true;}
 // big blasts are remembered for a while, for the rumble and for lightning in the ash; the marker just floats along with the air
 function blastMark(x,y,r){if(plumes.length>3)plumes.shift();plumes.push({x,y,r,age:0,life:320+r*4});}
 function plume(){flow();for(const p of plumes){p.age++;if(flowing){const c=Math.max(0,Math.min(PH2-1,p.y>>2))*PW+Math.max(0,Math.min(PW-1,p.x>>2));p.x+=FXN[c];p.y+=FYN[c];}}plumes=plumes.filter(p=>p.age<p.life&&p.y>0);}

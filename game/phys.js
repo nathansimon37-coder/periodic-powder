@@ -48,7 +48,7 @@ function move(i,x,y,t,k,s){
     if(m>.25&&R()<m){const n=Math.min(4,1+(m*1.5|0));let c=i,a=x,b=y;for(let q=0;q<n;q++){const p=a+(R()*m<abs(u)?sgn(u):0),r=b+(R()*m<abs(w)?sgn(w):0),j=r*W+p;if(p<0||r<0||p>=W||r>=Hh||T[j])break;if(j!==c){swap(c,j);c=j;a=p;b=r;}}return;}
     let g=0;if(grav&&R()<.55){const d=density(t,k,3),a=AIRM?density(0,AMB[y],3):0;g=d<a*.93?-grav:d>a*1.07?grav:0;}
     let nx=x,ny=y;if(g){ny+=g;nx+=(R()*3|0)-1;}else{nx+=(R()*3|0)-1;ny+=(R()*3|0)-1;}
-    if(ny<0&&!sealed){T[i]=0;K[i]=env.K;return;}
+    if(ny<0&&edges&1){T[i]=0;K[i]=env.K;return;}
     if(nx<0||ny<0||nx>=W||ny>=Hh)return;const j=ny*W+nx,o=T[j];
     if(!o)swap(i,j);
     else if(o!==t&&!F[j]&&!FIX[o]){const us=stateOf(o,K[j],j);if(us===3?R()<.5:us===2&&g===-grav&&R()<.7)swap(i,j);}
@@ -81,7 +81,7 @@ function move(i,x,y,t,k,s){
   let c=i,a=x,b=y;
   for(let q=1;q<=n;q++){
     const p=x+Math.round(ix*q/n),r=y+Math.round(iy*q/n);
-    if(r<0&&!sealed){T[c]=0;K[c]=env.K;return;}
+    if(r<0&&edges&1){T[c]=0;K[c]=env.K;return;}
     if(p<0||p>=W){vx*=-(t===I.FLUB?1.02:.3);break;}
     if(r<0||r>=Hh){vy=t===I.FLUB?clampV(-vy*1.06):s===2?0:-vy*BNC[t];vx=(vx+(R()-.5)*abs(vy))*.8;break;}
     const j=r*W+p;
@@ -167,14 +167,20 @@ function field(){for(let c=0;c<AP.length;c++){const P=Math.max(pumped&&RP[c]<0?M
 const strain=(x,y)=>{const a=x>>2,b=y>>2;let m=abs(RP[b*PW+a]);for(let d=0;d<4;d++){const p=a+DX[d],q=b+DY[d];if(p>=0&&q>=0&&p<PW&&q<PH2)m=Math.max(m,abs(RP[q*PW+p]));}return m;};
 // closed containers: gas inside obeys P = nT/V, so heating or boiling builds pressure until something gives
 let SEEN,VV,VS2,FS2,RP0; // squares looked at since the last count, and each coarse cell's free room and gas
+// open sides: what reaches one is gone. Solid pieces slide out whole and go once nothing of them is left in view
+const beyond=(x,y)=>!(y<0&&!(edges&1)||x>=W&&!(edges&2)||y>=Hh&&!(edges&4)||x<0&&!(edges&8));
+function drain(){const go=(i,y)=>{if(!T[i]||F[i])return;T[i]=0;A[i]=0;L[i]=0;C[i]=0;WET[i]=0;MELT[i]=0;VX[i]=VY[i]=0;K[i]=AMB[y];wake(i);},z=(Hh-1)*W;
+  if(edges&1)for(let x=0;x<W;x++)go(x,0);if(edges&4)for(let x=0;x<W;x++)go(z+x,Hh-1);if(edges&8)for(let y=0;y<Hh;y++)go(y*W,y);if(edges&2)for(let y=0;y<Hh;y++)go(y*W+W-1,y);}
 function vessels(){
   const n=PW*PH2,lab=new Int32Array(n),old=RP.slice(),sum=[0],vol=[0],size=[0];let l=0;RP.fill(0);
   for(let c=0;c<n;c++){if(BLK[c]||!SEEN[CT[c]])continue;const a=c%PW,b=c/PW|0;let v=0,s=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){v++;s+=K[i]/env.K*atm;}else if(stateOf(t,K[i],i)===3){v++;s+=BL[t]<env.K?K[i]/env.K*atm:K[i]/300*45;}}VV[c]=v;VS2[c]=s;}
-  for(let s=0;s<n;s++){if(BLK[s]||lab[s])continue;l++;let sm=0,vl=0,sz=0,p=0;FS2[p++]=s;lab[s]=l;
+  let out=0;if(edges)for(let c=0;c<n;c++){const a=c%PW;if(!BLK[c]&&(edges&1&&c<PW||edges&4&&c>=n-PW||edges&8&&!a||edges&2&&a===PW-1)){lab[c]=1;FS2[out++]=c;}} // whatever is joined to an open side is outside air
+  const led=out>0;
+  for(let s=0;s<n;s++){let p=0;if(out){p=out;out=-1;s=-1;}else if(BLK[s]||lab[s])continue;l++;let sm=0,vl=0,sz=0;if(!p){FS2[p++]=s;lab[s]=l;}else out=0;
     while(p){const c=FS2[--p],a=c%PW;sz++;sm+=VS2[c];vl+=VV[c];
       if(a&&!BLK[c-1]&&!lab[c-1]){lab[c-1]=l;FS2[p++]=c-1;}if(a<PW-1&&!BLK[c+1]&&!lab[c+1]){lab[c+1]=l;FS2[p++]=c+1;}if(c>=PW&&!BLK[c-PW]&&!lab[c-PW]){lab[c-PW]=l;FS2[p++]=c-PW;}if(c<n-PW&&!BLK[c+PW]&&!lab[c+PW]){lab[c+PW]=l;FS2[p++]=c+PW;}}
     sum[l]=sm;vol[l]=vl;size[l]=sz;}
-  let main=1;for(let q=2;q<=l;q++)if(size[q]>size[main])main=q;regions=l-1;
+  let main=1;if(!led)for(let q=2;q<=l;q++)if(size[q]>size[main])main=q;regions=l-1;
   for(let c=0;c<n;c++)SHUT[c]=lab[c]&&lab[c]!==main?1:0;
   if(pumped){const ex=new Float32Array(l+1);for(let c=0;c<n;c++)if(PMP[c]){if(SHUT[c])ex[lab[c]]+=PMP[c];else PMP[c]=0;}pumped=false;
     for(let q=1;q<=l;q++)if(ex[q]){ex[q]=Math.max(ex[q],-sum[q]*.995);sum[q]+=ex[q];if(Math.abs(ex[q])>.01)pumped=true;}for(let c=0;c<n;c++)if(SHUT[c])PMP[c]=ex[lab[c]]/size[lab[c]];}
@@ -191,7 +197,7 @@ function air(){if(rust){tell();RS.air();pumped=NUM[17]>0;regions=NUM[18];return;
     for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){
       AU[c]=a<PW-1&&!BLK[c]&&!BLK[c+1]?(AU[c]+(AP[c]-AP[c+1])*.5)*.985:0;
       AV[c]=b<PH2-1&&!BLK[c]&&!BLK[c+PW]?(AV[c]+(AP[c]-AP[c+PW])*.5)*.985:0;}
-    for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){AP[c]=(AP[c]-.5*(AU[c]-(a?AU[c-1]:0)+AV[c]-(b?AV[c-PW]:0)))*.982;if(!sealed&&!b)AP[c]=0;}
+    for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){AP[c]=(AP[c]-.5*(AU[c]-(a?AU[c-1]:0)+AV[c]-(b?AV[c-PW]:0)))*.982;if(edges){if(edges&1&&!b)AP[c]*=.5;if(edges&4&&b===PH2-1)AP[c]*=.5;if(edges&8&&!a)AP[c]*=.5;if(edges&2&&a===PW-1)AP[c]*=.5;}/* a wave walks out of an open side at its own speed, so none of it comes back */}
   }
   const o=AP.slice();for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){if(BLK[c])continue;let q=0;if(a&&!BLK[c-1])q+=o[c-1]-o[c];if(a<PW-1&&!BLK[c+1])q+=o[c+1]-o[c];if(b&&!BLK[c-PW])q+=o[c-PW]-o[c];if(b<PH2-1&&!BLK[c+PW])q+=o[c+PW]-o[c];AP[c]=o[c]+q*.1;}
   field();
@@ -242,7 +248,7 @@ function separate(b,side){ // regroup what is still joined; side (optional) mark
   if(out.length===1&&!side){if(out[0].length<7){crumble(b);return [];}props(b);return [b];}
   const made=out.map(l=>part(b,l));bod.delete(b.id);
   return made.filter(o=>{if(o.live<7||!o.draw.length){crumble(o);return false;}return true;});}
-const solidFor=(x,y,id)=>{if(x<0||y<0||x>=W||y>=Hh)return true;const j=y*W+x;if(!T[j]||F[j]===2&&B[j]===id)return false;return F[j]>0||stateOf(T[j],K[j],j)===1;};
+const solidFor=(x,y,id)=>{if(x<0||y<0||x>=W||y>=Hh)return!(edges&&beyond(x,y));const j=y*W+x;if(!T[j]||F[j]===2&&B[j]===id)return false;return F[j]>0||stateOf(T[j],K[j],j)===1;};
 // loose ground only holds so much: past its yield load grains are shoved aside and the piece digs in. Deeper ground holds more
 const GRIP=[];for(const m of M)if(m)GRIP[m.id]=Math.max(14,Math.min(130,34*Math.sqrt(m.den/1.5)));GRIP[I.SAND]=36;GRIP[I.SOIL]=26;GRIP[I.ASH]=9;GRIP[I.SEED]=10;GRIP[I.H2O]=13;GRIP[I.PLANT]=9;GRIP[I.FLUB]=200;
 const loose=j=>T[j]>0&&!F[j]&&stateOf(T[j],K[j],j)===1&&!HARD[T[j]];
@@ -378,7 +384,7 @@ function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const 
     if(MK[g]!==old){if(solidFor(x,y,b.id)&&!loose(g)){b.hid++;continue;}cov.push(g);}
     MK[g]=nw;gs.push(g);is.push(i);if(x<b.lo)b.lo=x;if(x>b.hi)b.hi=x;}}
   b.lost=b.live-gs.length;
-  if(!gs.length){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);return;}
+  if(!gs.length){for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;if(edges){T[g]=0;K[g]=AMB[g/W|0];}}bod.delete(b.id);return;}
   if(!core)for(const g of b.draw)if(MK[g]===old){vac.push(g);MK[g]=0;}
   for(const g of cov)if(T[g])fluid.push([T[g],K[g],L[g],C[g],A[g],stateOf(T[g],K[g],g)===2,loose(g)?g:-1,MELT[g]]);
   if(core)RS.stampit(gs.length,vac.length,b.id);else{for(const g of vac){T[g]=0;MELT[g]=0;F[g]=0;B[g]=0;C[g]=0;L[g]=0;VX[g]=VY[g]=0;K[g]=env.K;}

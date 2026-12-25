@@ -39,7 +39,7 @@ fn hit(c: i32, j: i32, t: i32, s: i32, vx: f64, vy: f64, vert: bool, gr: i32) ->
   if vert && s == 1 && v.abs() > 1.6 && den > 1.4 * DN.g(u) && F.g(j) == 0 && T.g(j) > 0 && st(j) == 1 && HARD.g(u) == 0 { VX.add(j, (R() - 0.5) * v.abs() * 1.3); VY.s(j, -v * R() * 0.45); return -v * e * 0.5; }
   let md = if DN.g(u) > 50.0 { 20.0 } else { DN.g(u) }; let f = rel * (1.0 + e) / (den + md); V.add(j, f * den * 0.92); v - f * md }
 fn drift(i: i32, x: i32, y: i32, u: f64, w: f64) -> bool { let dx = (u + R()).floor() as i32; let dy = (w + R()).floor() as i32; let n = dx.abs().max(dy.abs()); if n == 0 { return false; } let (ww, h) = (W(), H()); let mut to = -1; let nf = n as f64;
-  for q in 1..=n { let p = x + round((dx * q) as f64 / nf); let r = y + round((dy * q) as f64 / nf); if p < 0 || r < 0 || p >= ww || r >= h { if vsky() != 0.0 || vsealed() == 0.0 { T.s(i, 0); K.s(i, AMB.g(y)); return true; } break; }
+  for q in 1..=n { let p = x + round((dx * q) as f64 / nf); let r = y + round((dy * q) as f64 / nf); if p < 0 || r < 0 || p >= ww || r >= h { if vsky() != 0.0 || beyond(p, r) { T.s(i, 0); K.s(i, AMB.g(y)); return true; } break; }
     let j = r * ww + p; let t = T.g(j); if t == 0 { to = j; } else if F.g(j) != 0 || PH.g(t) != 3 && st(j) != 3 { break; } } if to >= 0 { swap(i, to); } true }
 #[inline(always)] fn drop3() -> i32 { (R() * 3.0) as i32 - 1 }
 #[no_mangle] pub extern "C" fn mv(i: i32, x: i32, y: i32, t: i32, k: f64, s: i32) { if F.g(i) != 0 { return; } let (w, h) = (W(), H()); let gf = grav(); let gr = gf as i32; let pc = (y >> 2) * PW() + (x >> 2); let hf = h as f64; let flowing = vflowing() != 0.0; let magnetic = vmagnetic() != 0.0;
@@ -50,7 +50,7 @@ fn drift(i: i32, x: i32, y: i32, u: f64, w: f64) -> bool { let dx = (u + R()).fl
     if m > 0.25 && R() < m { let n = 4.min(1 + (m * 1.5) as i32); let (mut c, mut a, mut b) = (i, x, y); for _ in 0..n { let p = a + if R() * m < u.abs() { sgn(u) as i32 } else { 0 }; let r = b + if R() * m < v.abs() { sgn(v) as i32 } else { 0 }; let j = r * w + p; if p < 0 || r < 0 || p >= w || r >= h || T.g(j) != 0 { break; } if j != c { swap(c, j); c = j; a = p; b = r; } } return; }
     let mut g = 0; if gr != 0 && R() < 0.55 { let d = density(t, k, 3); let a = if AIRM() != 0.0 { density(0, AMB.g(y), 3) } else { 0.0 }; g = if d < a * 0.93 { -gr } else if d > a * 1.07 { gr } else { 0 }; }
     let (mut nx, mut ny) = (x, y); if g != 0 { ny += g; nx += drop3(); } else { nx += drop3(); ny += drop3(); }
-    if ny < 0 && vsealed() == 0.0 { T.s(i, 0); K.s(i, envK()); return; } if nx < 0 || ny < 0 || nx >= w || ny >= h { return; } let j = ny * w + nx; let o = T.g(j);
+    if ny < 0 && ajar(1) { T.s(i, 0); K.s(i, envK()); return; } if nx < 0 || ny < 0 || nx >= w || ny >= h { return; } let j = ny * w + nx; let o = T.g(j);
     if o == 0 { swap(i, j); } else if o != t && F.g(j) == 0 && FIX.g(o) == 0 { let us = st(j); if if us == 3 { R() < 0.5 } else { us == 2 && g == -gr && R() < 0.7 } { swap(i, j); } } return; }
   let den = DN.g(t); let light = is(t, vUNOB()); let push = 0.5f64.min(0.09 / (0.15 + den)); let mut vx = VX.g(i) + AU.g(pc) * push; let mut vy = VY.g(i) + AV.g(pc) * push + if light { -gf * G * 0.15 } else { gf * G };
   if flowing && (FXN.g(pc) != 0.0 || FYN.g(pc) != 0.0) { let c = 0.3 / (1.0 + den); let (u, v) = (FXN.g(pc), FYN.g(pc)); if u.abs() + v.abs() > 0.4 { vx += (u - vx) * c; vy += (v - vy) * c; } }
@@ -69,7 +69,7 @@ fn drift(i: i32, x: i32, y: i32, u: f64, w: f64) -> bool { let dx = (u + R()).fl
         let ru = runny(t, k); let d = if R() < 0.5 { 1 } else { -1 }; let mut c = i; let n = if ru > 0.7 { 4 } else { 1 }; if ru <= 0.7 && R() > 0.2 + ru * 0.35 { return; }
         for q in 1..=n { let a = x + d * q; if a < 0 || a >= w { break; } let m = y * w + a; if T.g(m) != 0 && (T.g(m) == t || !canEnter(m, den, s)) { break; } swap(c, m); c = m; } } return; } }
   let ji = jit(); let ix = (vx + sgn(vx) * ji) as i32; let iy = (vy + sgn(vy) * ji) as i32; let n = ix.abs().max(iy.abs()); VX.s(i, vx); VY.s(i, vy); if n == 0 { return; } let (mut c, mut a, mut b) = (i, x, y); let nf = n as f64;
-  for q in 1..=n { let p = x + round((ix * q) as f64 / nf); let r = y + round((iy * q) as f64 / nf); if r < 0 && vsealed() == 0.0 { T.s(c, 0); K.s(c, envK()); return; }
+  for q in 1..=n { let p = x + round((ix * q) as f64 / nf); let r = y + round((iy * q) as f64 / nf); if r < 0 && ajar(1) { T.s(c, 0); K.s(c, envK()); return; }
     if p < 0 || p >= w { vx *= -(if is(t, vFLUB()) { 1.02 } else { 0.3 }); break; } if r < 0 || r >= h { vy = if is(t, vFLUB()) { clampV(-vy * 1.06) } else if s == 2 { 0.0 } else { -vy * BNC.g(t) }; vx = (vx + (R() - 0.5) * vy.abs()) * 0.8; break; }
     let j = r * w + p; if !passes(j, den) { let (jv, jh) = (r * w + a, b * w + p); let vb = r != b && !passes(jv, den); let hb = p != a && !passes(jh, den);
       if vb || !hb { let o = vy; let z = if vb { jv } else { j }; vy = clampV(hit(c, z, t, s, vx, vy, true, gr)); if o.abs() > 1.0 && F.g(z) == 0 && (s != 2 || WET.g(z) != 0) && !(L.g(c) >= 1.0 && L.g(c) < 2.5 && earth(t)) { vx += (R() - 0.5) * o.abs() * 0.5; } vx *= if s == 2 { 0.95 } else { 0.8 }; }

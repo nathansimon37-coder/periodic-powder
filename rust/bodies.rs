@@ -1,6 +1,6 @@
 // solid pieces: the page keeps their list, the core does the work that touches every cell. The piece at hand lies in the D… arrays
 use crate::*;
-#[inline(always)] fn solid(x: i32, y: i32, id: i32) -> bool { let w = W(); if x < 0 || y < 0 || x >= w || y >= H() { return true; } let j = y * w + x; let t = T.g(j); if t == 0 || F.g(j) == 2 && B.g(j) == id { return false; } F.g(j) > 0 || stateOf(t, K.g(j), j) == 1 }
+#[inline(always)] fn solid(x: i32, y: i32, id: i32) -> bool { let w = W(); if x < 0 || y < 0 || x >= w || y >= H() { return !beyond(x, y); } let j = y * w + x; let t = T.g(j); if t == 0 || F.g(j) == 2 && B.g(j) == id { return false; } F.g(j) > 0 || stateOf(t, K.g(j), j) == 1 }
 #[inline(always)] fn loose(j: i32) -> bool { let t = T.g(j); t > 0 && F.g(j) == 0 && HARD.g(t) == 0 && stateOf(t, K.g(j), j) == 1 }
 #[inline(always)] fn liquid(j: i32) -> bool { let t = T.g(j); t > 0 && F.g(j) == 0 && stateOf(t, K.g(j), j) == 2 }
 #[inline(always)] fn rnd(v: f64) -> i32 { (v + 0.5).floor() as i32 }
