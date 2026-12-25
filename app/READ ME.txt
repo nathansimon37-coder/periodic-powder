@@ -1,10 +1,12 @@
 Periodic Powder
 Unzip the whole folder first, then double-click "Periodic Powder.exe".
-Left mouse pours, right mouse erases, middle mouse picks a material, wheel changes brush size.
+All menus are in the bar at the bottom. Hover over anything to read about it, click to choose it, then draw.
+Left mouse pours, right mouse erases, middle click picks a material. Wheel zooms, Ctrl + wheel or [ ] changes brush size.
+Hold Shift or the middle button and drag to move around while zoomed in, or use the arrow keys.
 Powder pours grains. Chunk makes a solid piece that falls, tips and can break; strokes that touch join up. Fixed never moves.
-Space pause, . step, Z undo, E erase, H heat, pressure and stress views, [ ] brush size, F11 fullscreen.
+Space pause, . step, Z undo, E erase, H heat, pressure, stress and magnetism views, Tab opens the menu, F11 fullscreen.
 Pressure slider sets the air pressure of the whole chamber. Sealed containers build up their own pressure when heated and can burst.
-Builds tab: pick a contraption, click to place it. Brush size sets how big it is. The text beside its name says how to set it off.
+Builds menu: pick a contraption, click to place it. Brush size sets how big it is. The text beside its name says how to set it off.
 Black holes and white holes take their size from the brush.
-The look menu beside Views changes the graphics. Standard is the fastest.
+View menu: the graphics look and zoom. World menu: experiments, surroundings, world size, saving. Standard is the fastest.
 The version is in the window title. The game looks for a newer version on GitHub each time it starts, and uses it the next time you open it. It works offline too.

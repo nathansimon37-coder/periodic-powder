@@ -59,7 +59,7 @@ Ba|Barium|137.33|1000|2118|3.51|c8c6a4|e|The green in fireworks.
 La|Lanthanum|138.91|1193|3737|6.16|c5c1b4|l|Soft enough to cut with a knife.
 Ce|Cerium|140.12|1068|3716|6.77|b5b09c|l|The spark in a lighter flint. Burns easily.
 Pr|Praseodymium|140.91|1208|3793|6.77|b8bf94|l|Colours welding goggles to block yellow glare.
-Nd|Neodymium|144.24|1297|3347|7.01|b9afc0|l|Makes the strongest permanent magnets.
+Nd|Neodymium|144.24|1297|3347|7.01|b9afc0|l|Not magnetic alone. Melt it with iron, or pick Neodymium magnet under Compounds, for the strongest magnets.
 Pm|Promethium|145|1315|3273|7.26|a8c4a0|l|Radioactive. Decays to samarium.
 Sm|Samarium|150.36|1345|2067|7.52|c4b99a|l|Swallows neutrons, and makes heat-proof magnets.
 Eu|Europium|151.96|1099|1802|5.26|d6cc9c|l|Glows red in euro banknotes under UV light.
@@ -81,7 +81,7 @@ Pt|Platinum|195.08|2041.4|4098|21.45|d8d7d2|t|Resists everything here except aqu
 Au|Gold|196.97|1337.3|3109|19.3|f2bd2c|t|Never rusts. Only aqua regia or mercury will take it.
 Hg|Mercury|200.59|234.3|629.9|13.53|c7cbd3|t|Liquid metal. Dissolves gold and silver into amalgam.
 Tl|Thallium|204.38|577|1746|11.85|9c9fa6|p|Named after its bright green flame.
-Pb|Lead|207.2|600.6|2022|11.34|63687a|p|Stops gamma rays. The end of many decay chains.
+Pb|Lead|207.2|600.6|2022|11.34|63687a|p|Stops gamma rays. Neutrons only bounce off it: use water, boron or cadmium for those.
 Bi|Bismuth|208.98|544.6|1837|9.78|c9a3a8|p|Neutrons turn it into polonium.
 Po|Polonium|209|527|1235|9.2|9d9a86|p|So radioactive that it heats itself.
 At|Astatine|210|575|610|8.9|5a4a52|h|Under a gram exists in the whole Earth's crust.
