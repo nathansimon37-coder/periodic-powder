@@ -22,6 +22,8 @@ fn grain(i: i32, x: i32, y: i32, t: i32) -> (f64, f64) { if TXOK.g(t) == 0 { uns
           let current = if NOBLE.g(t) != 0 && l > 0.0 { tint(2, t) } else { None };
           if let Some(c) = current { let p = 1f64.min(l / 12.0); r += (c.0 - r) * p; g += (c.1 - g) * p; b += (c.2 - b) * p; er += c.0 * p * 0.7; eg += c.1 * p * 0.7; eb += c.2 * p * 0.7; }
           else if t == fuse && l > 0.0 { r = 255.0; g = 190.0; b = 90.0; er += 170.0; eg += 95.0; eb += 25.0; } else if C.g(i) == 4 { r = 255.0; g = 250.0; b = 170.0; er += 130.0; eg += 120.0; eb += 50.0; }
+          else if t >= vWIRE() as i32 && t <= vWIRE() as i32 + 9 { match t - vWIRE() as i32 { 9 if a != 0 => { r = 255.0; g = 244.0; b = 205.0; er += 210.0; eg += 185.0; eb += 120.0; } 2 => { if l > 0.0 { r = 70.0; g = 210.0; b = 110.0; } else { r = 190.0; g = 70.0; b = 70.0; } }
+            4 => { let h = (if a != 0 { a } else { 1 }) as f64 * 2.4; r = 130.0 + 100.0 * unsafe { sin(h) }; g = 130.0 + 100.0 * unsafe { sin(h + 2.1) }; b = 130.0 + 100.0 * unsafe { sin(h + 4.2) }; } _ => {} } }
           if t == vib && l > 5.0 { let p = 1f64.min(l / 500.0); r += 130.0 * p; g += 40.0 * p; b += 255.0 * p; er += 120.0 * p; eg += 30.0 * p; eb += 230.0 * p; }
           if k > 750.0 && t != vib { let c = hotc(k); let q = if s == 3 { 0.6 } else { 1.0 }; r += c.0 * q; g += c.1 * q; b += c.2 * q; er += c.0 * 0.4 * q; eg += c.1 * 0.4 * q; eb += c.2 * 0.4 * q; } }
         else if k > 900.0 { let c = hotc(k); r += c.0 * 0.09; g += c.1 * 0.07; b += c.2 * 0.06; }

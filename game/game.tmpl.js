@@ -97,6 +97,17 @@ ex('SOIL','Soil','5a3d28',1.3,1500,3200,{sym:'So'},'Soaks up water and lets it o
 ex('SEED','Seed','c8a860',1.2,9e9,9e9,{phase:1,sym:'Se~'},'Put it on damp soil above 3 °C and it grows.');
 ex('FUSE','Slow fuse','b08a5a',1.4,9e9,9e9,{phase:1,block:1,sym:'~*'},'A cord that burns at a steady 10 grains a second, even under water, so its length is your timer. Light it with a spark, fire or heat. It sets off whatever it touches.');
 ex('DCORD','Fast fuse','d8503c',1.5,9e9,9e9,{phase:1,block:1,sym:'~!'},'Detonating cord: goes off almost at once along its whole length. Run it past several charges to set them off together. Light it with a spark, fire, heat or a slow fuse.');
+const el2=(k,n,c,s,f)=>mat(k,n,c,6,9e9,9e9,{phase:1,block:1,sym:s,tab:'wi'},f);
+el2('WIRE','Insulated wire','b8643c','—','Copper in plastic. Carries pulses to other parts only, so it can run through metal, water or explosives. Leave a gap of one grain between two wires. End it with a contact.');
+el2('TERM','Contact','d8dce6','•','The bare end of a wire. Passes pulses to and from metal, water, gas tubes, fuses and explosives.');
+el2('SWCH','Switch','4a5068','/ -','Passes pulses only when it is on. Flip it with the Flip switch tool, or point at it and press F.');
+el2('DELY','Delay','3c78a8','⧗','Holds each pulse back, then hands it on. Set the time in the Wires menu before you place it.');
+el2('WIFI','Wi-Fi','6a58c8','))','A pulse into one comes out of every other one on the same channel, however far away. Set the channel in the Wires menu before you place it.');
+el2('HSEN','Heat sensor','c84a3a','°C','Sends pulses while something that touches it is above, or below, the heat you set.');
+el2('PSEN','Pressure sensor','3aa890','atm','Sends pulses while the air next to it is above, or below, the pressure you set. Works through a thin wall.');
+el2('MSEN','Material sensor','c8a83a','?','Sends pulses while the material you set is within two grains of it, or while it is not.');
+el2('EMAG','Electromagnet','a86a3a','N~S','An iron core in a copper coil. Pulls iron, steel, cobalt and nickel for as long as pulses come in.');
+el2('LAMP','Lamp','e8e4d0','☼','Lights up while pulses come in, and passes them on.');
 const ML=f32(),BL=f32(),DN=f32(),MS=f32(),PH=u8(),CO=f32(),CD=f32(),RD=f32(),IG=f32(),HT=f32(),BR=f32(),PR=u8(),FIX=u8(),HARD=u8(),SOFT=u8(),FIS=f32(),ABS=f32(),SUPER=u8(),METAL=u8(),NOBLE=u8(),SELF=u8();
 const EX=[],GLOW=[],FC=[],SP=[];
 const I = ID;
@@ -270,7 +281,7 @@ let tied=false;function tie(){share();}
 function share(){dress();new Uint8Array(MEMO.buffer,MAP.at.COLF+(U0<<8),(256-U0)<<8).fill(0);new Uint8Array(MEMO.buffer,MAP.at.TXOK+U0,256-U0).fill(0);for(const [k,a] of Object.entries({ML,BL,DN,MS,SB,HCV,LF,LV,WM,WB,BNC,FLO,VSC,CO,PH,FIX,WETT,METAL,HARD,NOBLE,BUSY,IG}))give(k,a);
   const tab=(k,n,f)=>{const a=new Float64Array(MEMO.buffer,MAP.at[k],n);for(let t=0;t<n;t++)a[t]=f(t);};tab('STR1',256,t=>STR[t]?STR[t][1]:0);tab('FERROT',256,t=>FERRO[t]||0);tab('CURIET',256,t=>CURIE[t]||0);tab('RXP',65536,q=>RX[q]?RX[q].p:-1);
   const own=new Uint8Array(MEMO.buffer,MAP.at.OWN,256);for(const m of M)if(m)own[m.id]=SP[m.id]&&![WATER,FIRE,I.SAND,SOIL].includes(m.id)||RD[m.id]>0||HOTK[m.key]||m.id===98||EX[m.id]||m.id>=U0?1:0;
-  Object.entries({28:SMOK,29:SOIL,30:I.SAND,31:I.ASH,32:I.STONE,33:VIB,34:FIRE,35:WATER,36:I.Si,37:I.FLUB,38:I.UNOB,39:PLAS,40:I.GLASS,41:I.C,42:VAPR,52:NZ,53:HOLE,54:FUSE,55:MAGN,56:I.FUEL,57:I.WOOD,58:I.OIL,59:I.PLANT}).forEach(([k,v])=>NUM[k]=v);}
+  Object.entries({28:SMOK,29:SOIL,30:I.SAND,31:I.ASH,32:I.STONE,33:VIB,34:FIRE,35:WATER,36:I.Si,37:I.FLUB,38:I.UNOB,39:PLAS,40:I.GLASS,41:I.C,42:VAPR,52:NZ,53:HOLE,54:FUSE,55:MAGN,56:I.FUEL,57:I.WOOD,58:I.OIL,59:I.PLANT,60:I.WIRE}).forEach(([k,v])=>NUM[k]=v);}
 // tell the core about the single numbers before it works, and read back what it changed
 const tell=()=>{NUM[0]=W;NUM[1]=Hh;NUM[2]=tick;NUM[3]=grav;NUM[4]=edges;NUM[5]=env.sky?1:0;NUM[6]=env.ox?1:0;NUM[7]=env.K;NUM[8]=atm;NUM[9]=LPA;NUM[10]=AIRM;NUM[11]=wind;NUM[12]=dir;NUM[13]=stamp;NUM[14]=jit;NUM[15]=flowing?1:0;NUM[16]=magnetic?1:0;NUM[17]=pumped?1:0;NUM[18]=regions;NUM[19]=peak;NUM[20]=LZ;};
 const alloc = (w,h) => { if(w*h>MAP.maxc)throw Error('world too big');if(!tied){tied=true;tie();} W=w;Hh=h;NC=w*h;T=spot('T',Uint8Array,NC);K=spot('K',Float32Array,NC).fill(env.K);L=spot('L',Float32Array,NC);C=spot('C',Uint8Array,NC);F=spot('F',Uint8Array,NC);A=spot('A',Uint8Array,NC);S=spot('S',Uint8Array,NC);VX=spot('VX',Float32Array,NC);VY=spot('VY',Float32Array,NC);B=spot('B',Uint16Array,NC);WET=spot('WET',Uint8Array,NC);PW=Math.ceil(w/4);PH2=Math.ceil(h/4);AP=spot('AP',Float32Array,PW*PH2);AU=spot('AU',Float32Array,PW*PH2);AV=spot('AV',Float32Array,PW*PH2);BLK=spot('BLK',Uint8Array,PW*PH2);imp=spot('IMP',Float32Array,w);LP=spot('LP',Float32Array,PW*PH2).fill(LPA);PT=spot('PT',Float32Array,PW*PH2).fill(atm);RP=spot('RP',Float32Array,PW*PH2);MELT=spot('MELT',Uint8Array,NC);PMP=spot('PMP',Float32Array,PW*PH2);SHUT=spot('SHUT',Uint8Array,PW*PH2);pumped=false;CI=spot('CI',Int32Array,NC);for(let i=0;i<NC;i++)CI[i]=((i/w|0)>>2)*PW+(i%w>>2);runs=null;bod.clear();tiles();coarse();const n=PW*PH2;SEEN=spot('SEEN',Uint8Array,NT).fill(1);VV=spot('VV',Float32Array,n);VS2=spot('VS2',Float32Array,n);FS2=spot('FS2',Int32Array,n);RP0=spot('RP0',Float32Array,n);heatCap=spot('QH',Float32Array,NC); };
@@ -376,7 +387,7 @@ spec('SAND',(i,x,y,s)=>{if(s===2){T[i]=I.GLASS;L[i]=0;return;}if(K[i]>380){if(L[
   const n=nb(x,y);if(n<0)return;const u=T[n];if(u===WATER){if(L[i]<=1&&R()<.05*LZ&&stateOf(WATER,K[n],n)===2){put(n,0,K[n]);L[i]+=6;}}
   else if(u===I.SAND){if(L[i]>L[n]+1&&R()<.3*LZ){L[i]--;L[n]++;}}else if(!u&&L[i]>0&&R()<.0004*LZ){L[i]--;if(R()<1/6)put(n,I.VAPR,K[i]);}
   if(F[i]&&L[i]>=2&&R()<.02*LZ)F[i]=0;});
-spec('BATT',(i,x,y)=>{if((tick+x)%10===0)for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a>=0&&b>=0&&a<W&&b<Hh){const n=b*W+a;if(CD[T[n]]&&!C[n])C[n]=4;}}return true;});
+spec('BATT',(i,x,y)=>{if((tick+x)%10===0)for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a>=0&&b>=0&&a<W&&b<Hh){const n=b*W+a;if(CD[T[n]]&&!C[n]&&(!FED[T[n]]||feed(i,n)))C[n]=4;}}return true;});
 spec('ENER',(i,x,y)=>{if(tick%8===0){const n=nb(x,y);if(n>=0&&CD[T[n]]&&!C[n]){C[n]=4;if(--L[i]<=0)put(i,I.GLASS);}}});
 spec('ANTI',(i,x,y)=>{for(let q=0;q<3;q++){const n=nb(x,y);if(n<0)continue;const t=T[n];if(!t||t===ANTI||t===WALL||t===DARK||t===FIRE||t===HOLE)continue;
   if(t===DILI){if(R()<.04){T[i]=0;C[n]=4;shoot(x,y,3);}return false;}
@@ -414,6 +425,7 @@ function canEnter(j,den,s){ // may something of this density sink into cell j?
 }
 //MOVE
 //WEATHER
+//WIRES
 //WATER
 //FLOW
 //PARTICLES
@@ -468,20 +480,20 @@ function sparks(){
   const next=[];
   for(const i of q){const t=T[i];C[i]=3;if(!t)continue;const x=i%W,y=i/W|0;wake(i);tally('hum',x,y,1);
     if(!SUPER[t]&&CO[t]>0&&METAL[t])K[i]+=Math.min(14,20/ECD[t])*(t===74?40:1); // poor conductors heat up. Tungsten is drawn as if it were the hair-thin wire of a light bulb
-    if(NOBLE[t])L[i]=16;
+    if(NOBLE[t])L[i]=16;if(t===MAGN)A[i]=14;else if(t===WIFI)calls.add(A[i]||1);
     if((t===WATER||t===I.BRINE)&&R()<.02&&stateOf(t,K[i],i)===2){splitUp(i,t);continue;}
     if(t===VIB&&L[i]>40){const e=Math.min(26,4+Math.sqrt(L[i]));L[i]=0;for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a>=0&&b>=0&&a<W&&b<Hh)L[b*W+a]*=T[b*W+a]===VIB?.2:1;}const m=emptyNb(x,y);if(m>=0)boom(m,e,0);}
     if(t===I.EEZO&&grav){for(let z=0;z<60;z++){const a=x+(R()*41|0)-20,b=y+(R()*41|0)-20,j=b*W+a;if(a<0||a>=W||b<1||b>=Hh-1||!T[j]||F[j])continue;VY[j]=Math.max(-3,VY[j]*grav-.5)*grav;}for(const o of bod.values())if(Math.abs(o.x-x)<26&&Math.abs(o.y-y)<26){o.vy-=.006*grav;o.still=0;}}
     if(EX[t]){detonate(i,t);continue;}
-    for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const j=b*W+a,u=T[j];if(!u)continue;
+    for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const j=b*W+a,u=T[j];if(!u||t===WIRE&&!WP[u]||u===WIRE&&!WP[t]||PART[t]&&t!==TERM&&!CD[u])continue;
       if(u===FUSE||u===DCORD){lightCord(j);continue;}
       if(EX[u]&&u!==I.ENER){K[j]=Math.max(K[j],EX[u][0]+200);continue;}
       if(IG[u]&&!METAL[u]&&u!==I.WOOD&&u!==I.C&&stateOf(u,K[j],j)===3)K[j]=Math.max(K[j],IG[u]+300);
       if(u===I.THERM||u===I.PHLO)K[j]=Math.max(K[j],IG[u]+100);
       if(u===I.GOO)C[j]=4;
-      if((u===14||u===32)?K[j]>280&&R()<K[j]/900:CD[u]&&R()<CD[u])if(!C[j])next.push(j);}
+      if((u===14||u===32)?K[j]>280&&R()<K[j]/900:CD[u]&&R()<CD[u])if(!C[j]&&(!FED[u]||feed(i,j)))next.push(j);}
   }
-  for(const j of next)if(!C[j])C[j]=4;
+  release(next);called(next);for(const j of next)if(!C[j])C[j]=4;
 }
 function heat(){if(rust){tell();RS.heat();return;} // energy flows with conductivity; each cell's temperature moves by energy / heat capacity
   const airC=AIRM?.045:0,AQ=.25;const Q=heatCap;
@@ -568,11 +580,11 @@ const EMIT={ANTI:hex('ff60d8'),HOLE:hex('a050ff'),KRYP:hex('30ff60'),TIB:hex('40
 const EM=[],GC=[];for(const k in EMIT)EM[I[k]]=EMIT[k];for(const k in GASC)GC[I[k]]=GASC[k];
 const ION={Cu:'2e94c8',Fe:'b8862e',Co:'b03a78',Ni:'4fae6a',Cr:'3f8f5a',Mn:'d89aa8',V:'6c5cc0',U:'c4cc30',Au:'e0a428',Pt:'c87a30',Pr:'a8c860',Nd:'b890d0',Ti:'d8d0e0',Mo:'5a6a9a',W:'c8c060',Er:'e0a0b0',Pd:'8a4a30',Rh:'b04050',Ru:'5a3a40',Ir:'3a4038',S:'e0d060',P:'e8e8c8',Pu:'c08a50',Np:'70a878'};
 const OXC={Cu:'2c2826',Cr:'3c8a4c',Co:'34406a',Mn:'3a3230',Ni:'5a8a5c',Pb:'e08a34',U:'4c4a30',V:'c88a28',Cd:'9a5a30',Hg:'c84020',Ag:'3a3634',Bi:'e4d880',W:'e0d44c',Pd:'3a2c28',Ce:'ece4b8',Mo:'c8ccb8'},SUC={Cd:'f0c820',Hg:'c42a22',Zn:'e8e8da',As:'e89a28',Sb:'c8602c',Mn:'d8a890',Ca:'e4e0d4',Na:'e0d8b0',Al:'d0d0c8',Mg:'dcd8cc',Sn:'8a7040'};
-const COLP=[],colOf=(t,a)=>{const m=M[t];if(!a||m.id<=NZ||t>=U0)return m.col;const q=t<<8|a;if(COLP[q])return COLP[q];const k=M[a].key;let c=m.col;
+const COLP=[],colOf=(t,a)=>{const m=M[t];if(!a||m.id<=NZ||t>=U0||t===MAGN||PART[t])return m.col;const q=t<<8|a;if(COLP[q])return COLP[q];const k=M[a].key;let c=m.col;
   if(t===I.ASH&&OXC[k])c=hex(OXC[k]);else if((t===I.SULF||t===I.SELE)&&SUC[k])c=hex(SUC[k]);else if(t===I.IODI&&(k==='Pb'||k==='Hg'))c=hex(k==='Pb'?'f0c418':'d83a20');else if((t===I.FLUO||t===I.CHLO||t===I.BROM||t===I.IODI||t===I.BRINE)&&ION[k]){const o=hex(ION[k]);c=c.map((v,z)=>v*.25+o[z]*.75);}else if(t===I.SMOK)c=c.map((v,z)=>v*.45+M[a].col[z]*.5);else if(t===I.ALLOY||t===I.SOFTAL||t===I.AMAL)c=c.map((v,z)=>v*.4+M[a].col[z]*.6);
   return COLP[q]=c;};
 const ACN={35:'Hydrobromic acid',53:'Hydroiodic acid',16:'Sulfurous acid',15:'Phosphoric acid',200:'Sulfuric acid'};
-const nameOf=i=>{const t=T[i],a=A[i],m=M[t];if(!a||t<=NZ||t===FIRE||t>=U0)return m.name;const p=M[a]?M[a].name:'';
+const nameOf=i=>{const t=T[i],a=A[i],m=M[t];if(PART[t]){const s=partText(t,L[i],a);return s?`${m.name}, ${s}`:m.name;}if(!a||t<=NZ||t===FIRE||t>=U0||t===MAGN)return m.name;const p=M[a]?M[a].name:'';
   if(t===I.ACID)return ACN[a]||m.name;if(t===I.ASH)return p+' oxide';if(t===I.LYE)return p+' hydroxide';if(t===I.BRINE)return p+' salt solution';if(t===I.AMAL)return p+' amalgam';
   if(t===I.ALLOY||t===I.SOFTAL)return `${p} and ${(M[L[i]|0]||{name:'metal'}).name.toLowerCase()} alloy`;return m.tab==='hid'?`${p} ${m.name.toLowerCase()}`:m.name;};
 const HASH=new Float32Array(4096).map(()=>R());
@@ -616,7 +628,7 @@ function draw(){
         const e=EM[t];if(e){const p=.35+.12*Math.sin(tick*.07+x*.3+y*.2);const w=t===HOLE?24:1;er+=e[0]*p*w;eg+=e[1]*p*w;eb+=e[2]*p*w;}
         if(NOBLE[t]&&L[i]>0&&GLOW[t]){const c=GLOW[t],p=Math.min(1,L[i]/12);r+=(c[0]-r)*p;g+=(c[1]-g)*p;b+=(c[2]-b)*p;er+=c[0]*p*.7;eg+=c[1]*p*.7;eb+=c[2]*p*.7;}
         else if(t===FUSE&&L[i]>0){r=255;g=190;b=90;er+=170;eg+=95;eb+=25;}
-        else if(C[i]===4){r=255;g=250;b=170;er+=130;eg+=120;eb+=50;}
+        else if(C[i]===4){r=255;g=250;b=170;er+=130;eg+=120;eb+=50;}else if(t===LAMP){if(A[i]){r=255;g=244;b=205;er+=210;eg+=185;eb+=120;}}else if(t===SWCH){if(L[i]>0){r=70;g=210;b=110;}else{r=190;g=70;b=70;}}else if(t===WIFI){const h=(A[i]||1)*2.4;r=130+100*Math.sin(h);g=130+100*Math.sin(h+2.1);b=130+100*Math.sin(h+4.2);}
         if(t===VIB&&L[i]>5){const p=Math.min(1,L[i]/500);r+=130*p;g+=40*p;b+=255*p;er+=120*p;eg+=30*p;eb+=230*p;}
         if(k>750&&t!==VIB){const c=HOTC[Math.min(127,k/60|0)],q=s===3?.6:1;r+=c[0]*q;g+=c[1]*q;b+=c[2]*q;er+=c[0]*.4*q;eg+=c[1]*.4*q;eb+=c[2]*.4*q;}
       }else if(k>900){const c=HOTC[Math.min(127,k/60|0)];r+=c[0]*.09;g+=c[1]*.07;b+=c[2]*.06;}
@@ -678,16 +690,16 @@ function paint(i,x,y,erase,thin){const t=partOf(sel); // one cell
   if(tool==='hot'){const q=T[i]?Math.min(2.5,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.min(12000,K[i]+(K[i]*.03+25)*q);return;}
   if(tool==='cold'){const q=T[i]?Math.min(2,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.max(1,K[i]-(K[i]*.04+6)*q);return;}
   if(tool==='blow'||tool==='suck'){pump(i,tool==='blow'?1:-1);return;}
-  if(tool==='spark'){if(T[i]===FUSE||T[i]===DCORD)lightCord(i);else if(T[i]===I.FUEL)K[i]=900;else if(CD[T[i]]&&!C[i])C[i]=4;else if(EX[T[i]]||T[i]&&IG[T[i]]&&stateOf(T[i],K[i],i)===3)K[i]=Math.max(K[i],(EX[T[i]]?EX[T[i]][0]:IG[T[i]])+200);return;}
+  if(tool==='spark'){if(T[i]===FUSE||T[i]===DCORD)lightCord(i);else if(T[i]===I.FUEL)K[i]=900;else if(CD[T[i]]&&!C[i]){if(T[i]===WIRE||!FED[T[i]]||feed(i,i))C[i]=4;}else if(EX[T[i]]||T[i]&&IG[T[i]]&&stateOf(T[i],K[i],i)===3)K[i]=Math.max(K[i],(EX[T[i]]?EX[T[i]][0]:IG[T[i]])+200);return;}
   if(PTS[tool]){if(R()<Math.min(1,8/(bw*bh+1))*(bw*bh<9?.25:1)*(bw*bh>200?1:.5))beam(x,y,PTS[tool][1]);return;}
   if(T[i])return;
   const solid=stateOf(t,pourK(t))===1,chunk=solid&&!FIX[t]&&form==='chunk',block=chunk||FIX[t]||solid&&(form==='block'||form==='auto'&&M[t].block);
   if(!block&&thin&&R()>.35)return;
-  put(i,t,pourK(t));if(block)F[i]=1;if(chunk){F[i]=2;B[i]=held;}}
+  put(i,t,pourK(t));if(PART[t])setPart(i);if(block)F[i]=1;if(chunk){F[i]=2;B[i]=held;}}
 const single=()=>!tool&&(sel===HOLE||sel===I.WHITE);
 function dab(cx,cy,erase,full){
   const r=brush,t=sel;
-  if(!erase&&(tool==='build'||tool==='bolt'))return;
+  if(!erase&&(tool==='build'||tool==='bolt'||tool==='flip'))return;
   if(!erase&&(tool==='blow'||tool==='suck'))gust(cx,cy,Math.max(bw,bh),tool==='blow'?1:-1);
   if(!erase&&single()){const i=cy*W+cx;if(cx<0||cy<0||cx>=W||cy>=Hh||T[i]===t)return;for(let y=Math.max(0,cy-r);y<=Math.min(Hh-1,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++)if(T[y*W+x]===t)return;
     const h=Math.max(1,Math.min(30,r));put(i,t,env.K);L[i]=t===HOLE?30*h*h:h;return;}
@@ -709,7 +721,7 @@ const at=e=>{const b=cv.getBoundingClientRect();const wx=(e.clientX-b.left)/b.wi
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch{}at(e);
   if(tray){openTray('');}
   if(e.button===1){mouse.pan=[view.x+mouse.wx,view.y+mouse.wy,false,e.clientX,e.clientY,e.button];return;}
-  mouse.px=mouse.x;mouse.py=mouse.y;snap();held=nextB=nextB%65000+1;bod.delete(held);if(tool==='build'&&e.button===0){held=0;placeBuild();return;}if(tool==='bolt'&&e.button===0){held=0;zap(Math.max(0,Math.min(W-1,mouse.x)),Math.max(0,Math.min(Hh-2,mouse.y)));return;}mouse.down=e.button===2?2:1;mouse.mode='';mouse.sx=mouse.x;mouse.sy=mouse.y;mouse.alt=e.altKey;
+  mouse.px=mouse.x;mouse.py=mouse.y;snap();held=nextB=nextB%65000+1;bod.delete(held);if(tool==='build'&&e.button===0){held=0;placeBuild();return;}if(tool==='flip'&&e.button===0){held=0;if(!flip(mouse.y*W+mouse.x))say('Click on a switch');return;}if(tool==='bolt'&&e.button===0){held=0;zap(Math.max(0,Math.min(W-1,mouse.x)),Math.max(0,Math.min(Hh-2,mouse.y)));return;}mouse.down=e.button===2?2:1;mouse.mode='';mouse.sx=mouse.x;mouse.sy=mouse.y;mouse.alt=e.altKey;
   if(e.shiftKey&&(e.ctrlKey||e.metaKey)){fillFrom(mouse.x,mouse.y,mouse.down===2);mouse.down=0;if(held)weld(held);held=0;}else if(e.shiftKey)mouse.mode='line';else if(e.ctrlKey||e.metaKey)mouse.mode='rect';else stroke();});
 cv.addEventListener('pointermove',e=>{mouse.alt=e.altKey;at(e);});
 for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{if(mouse.pan){const p=mouse.pan;mouse.pan=null;if(!p[2]&&p[5]===1){const t=T[mouse.y*W+mouse.x];if(t)pick(t);}}if(mouse.down&&mouse.mode&&n==='pointerup')finish();mouse.mode='';mouse.down=0;if(held)weld(held);held=0;});
@@ -745,6 +757,15 @@ const SCENES={
  'Vibranium shield':()=>{rect(0,.9,1,1,'STONE',{f:1});box(.36,.55,.64,.9,'VIB',false,4);rect(.42,.78,.58,.9,'PLANT',{f:1});rect(.1,.76,.17,.9,'TNT',{f:1});rect(.83,.76,.9,.9,'TNT',{f:1});rect(.17,.88,.3,.9,'GUN');rect(.1,.66,.17,.76,'THERM',{K:1300});rect(.83,.56,.9,.66,'THERM',{K:1300});},
  'Grey goo outbreak':()=>{rect(0,.88,1,1,'STONE');rect(.1,.6,.3,.88,'WOOD',{f:1});rect(.4,.7,.6,.88,'Fe',{f:1});rect(.7,.65,.76,.88,'ADAM',{f:1});rect(.8,.7,.95,.88,'Cu',{f:1});rect(.48,.3,.52,.36,'GOO');},
  'Weather':()=>{setEnv(ENVS[6]);tick=1500;ambient();for(let i=0;i<NC;i++)K[i]=AMB[i/W|0];rect(0,.93,1,1,'STONE',{f:1});rect(.44,.88,1,.93,'SOIL');rect(.43,.86,.45,.93,'STONE',{f:1});rect(0,.8,.03,.93,'STONE',{f:1});rect(.03,.87,.43,.93,'H2O',{K:303});for(let q=0;q<9;q++)rect(.5+q*.055,.875,.5+q*.055+1/stW,.88,'SEED');for(let i=0;i<NC;i++)if(T[i]===SOIL)L[i]=2;for(let q=0;q<NC*.05;q++){const i=(Hh*(.12+R()*.6)|0)*W+(R()*W|0);if(!T[i])put(i,VAPR,K[i]);}},
+ 'Electric lab':()=>{rect(0,.94,1,1,'STONE',{f:1});const X=v=>stX+Math.round(v*stW),Y2=v=>stY+Math.round(v*stH),line=(...p)=>{for(let q=0;q+3<p.length;q+=2){const x0=X(p[q]),y0=Y2(p[q+1]),x1=X(p[q+2]),y1=Y2(p[q+3]);for(let y=Math.min(y0,y1);y<=Math.max(y0,y1);y++)for(let x=Math.min(x0,x1);x<=Math.max(x0,x1);x++)if(!PART[T[y*W+x]]&&T[y*W+x]!==I.BATT){put(y*W+x,WIRE,env.K);F[y*W+x]=1;}}},at=(x0,y0,x1,y1,k,l,a)=>{rect(x0,y0,x1,y1,k,{f:1});for(let y=Y2(y0);y<Y2(y1);y++)for(let x=X(x0);x<X(x1);x++){if(l!==undefined)L[y*W+x]=l;if(a)A[y*W+x]=a;}};
+   // a switch and an electromagnet that lifts iron
+   at(.03,.3,.06,.38,'BATT');at(.1,.31,.13,.37,'SWCH',0);at(.18,.3,.3,.42,'EMAG');line(.06,.34,.1,.34);line(.13,.34,.18,.34);rect(.17,.5,.31,.52,'GLASS',{f:1});rect(.18,.46,.23,.5,'Fe',{c:1});
+   // a delay between two lamps
+   at(.38,.08,.41,.16,'BATT');at(.45,.09,.49,.15,'LAMP');at(.55,.09,.59,.15,'DELY',90);at(.65,.09,.69,.15,'LAMP');line(.41,.12,.45,.12);line(.49,.12,.55,.12);line(.59,.12,.65,.12);
+   // a heat sensor calls a lamp by Wi-Fi when the lava reaches it
+   rect(.4,.8,.62,.83,'STONE',{f:1});rect(.4,.7,.42,.8,'STONE',{f:1});rect(.6,.7,.62,.8,'STONE',{f:1});rect(.44,.5,.56,.6,'SAND',{K:2600});at(.5,.76,.53,.8,'HSEN',900);at(.66,.74,.7,.8,'WIFI',undefined,3);line(.515,.8,.515,.86,.68,.86,.68,.8);at(.82,.2,.86,.26,'WIFI',undefined,3);at(.82,.32,.86,.38,'LAMP');line(.84,.26,.84,.32);
+   // a sensor that sees water and sets off a charge
+   rect(.8,.66,.98,.68,'GLASS',{f:1});rect(.8,.5,.82,.66,'GLASS',{f:1});rect(.96,.5,.98,.66,'GLASS',{f:1});at(.93,.6,.96,.66,'MSEN',WATER);line(.95,.66,.95,.84,.9,.84);at(.88,.82,.9,.86,'TERM');rect(.82,.8,.88,.88,'TNT',{f:1});},
  'Magnets':()=>{rect(0,.94,1,1,'STONE',{f:1});rect(.12,.62,.34,.69,'MAGN',{f:1});rect(.1,.86,.36,.94,'Fe');rect(.42,.86,.5,.94,'MAGN',{c:1});rect(.525,.86,.605,.94,'MAGN',{c:1});rect(.64,.9,.74,.94,'MAGN',{f:1});rect(.64,.82,.74,.86,'MAGN',{c:1});rect(.628,.68,.638,.94,'GLASS',{f:1});rect(.742,.68,.752,.94,'GLASS',{f:1});rect(.8,.72,.84,.85,'MAGN',{f:1});rect(.8,.89,.84,.94,'STEEL',{c:1});rect(.92,.89,.96,.94,'Cu',{c:1});},
  'Atomic test':()=>{rect(0,.88,1,1,'SAND');rect(0,.97,1,1,'STONE',{f:1});buildSel='Atomic bomb';const was=brush;brush=4;mouse.x=W>>1;mouse.y=Hh-stH*.12-27|0;placeBuild();brush=was;rect(.08,.74,.1,.88,'WOOD',{f:1});rect(.9,.74,.92,.88,'WOOD',{f:1});},
  'Empty chamber':()=>{}
@@ -765,7 +786,7 @@ function restore(w,h,t,k,l,c,f,a,bb){const ox=(W-w)>>1,oy=Hh-h;wipe();for(let y=
   // a wider world: whatever reached the old edge carries on to the new one, so ponds do not run out
   if(ox>0)for(let y=0;y<h;y++){const Y=y+oy;if(Y<0)continue;for(const [e,a,z] of [[ox,0,ox],[ox+w-1,ox+w,W]]){const j=Y*W+e,q=T[j];if(!q||PH[q]===3||stateOf(q,K[j],j)===3)continue;for(let x=a;x<z;x++){const i=Y*W+x;T[i]=q;K[i]=K[j];L[i]=L[j];A[i]=A[j];F[i]=F[j]?1:0;}}}}
 const save=k=>{try{localStorage.setItem(k,pack());return true;}catch{return false;}};
-function load(k){try{const s=JSON.parse(localStorage.getItem(k));if(!s)return false;setEnv(ENVS[s.env]||ENVS[0]);if(s.atm){setAtm(s.atm);showAtm();}if(s.v===2){setEdges(s.edges||0);if(s.tick){tick=s.tick;}const n=s.W*s.H,k=swell(s.K,n),oy=Hh-s.H;ambient();for(let i=0;i<n;i++)k[i]=zag(k[i])+AMB[Math.max(0,Math.min(Hh-1,(i/s.W|0)+oy))];const to=mapMade(s.U);restore(s.W,s.H,swell(s.T,n).map(t=>to[t]),k,swell(s.L,n).map(zag),null,swell(s.F,n),swell(s.A,n).map(a=>to[a]));return true;}restore(s.W,s.H,dec(s.T),new Int16Array(dec(s.K).buffer),new Int16Array(dec(s.L).buffer),null,dec(s.F),s.A&&dec(s.A));return true;}catch{return false;}}
+function load(k){try{const s=JSON.parse(localStorage.getItem(k));if(!s)return false;setEnv(ENVS[s.env]||ENVS[0]);if(s.atm){setAtm(s.atm);showAtm();}if(s.v===2){setEdges(s.edges||0);if(s.tick){tick=s.tick;}const n=s.W*s.H,k=swell(s.K,n),oy=Hh-s.H;ambient();for(let i=0;i<n;i++)k[i]=zag(k[i])+AMB[Math.max(0,Math.min(Hh-1,(i/s.W|0)+oy))];const to=mapMade(s.U);if(s.edges===undefined)setEdges(0);restore(s.W,s.H,swell(s.T,n).map(t=>to[t]),k,swell(s.L,n).map(zag),null,swell(s.F,n),swell(s.A,n).map(a=>to[a]));for(let i=0;i<NC;i++)if(T[i]===MSEN&&abs(L[i])>=U0)L[i]=Math.sign(L[i])*(to[abs(L[i])]||WATER);return true;}restore(s.W,s.H,dec(s.T),new Int16Array(dec(s.K).buffer),new Int16Array(dec(s.L).buffer),null,dec(s.F),s.A&&dec(s.A));return true;}catch{return false;}}
 
 /* ---------- controls ---------- */
 const CAT={a:'#ff9d8a',e:'#ffc46b',t:'#b9c9f5',p:'#a9e0dc',m:'#d3dc8c',n:'#fff3a8',h:'#ffd257',g:'#e3bdf5',l:'#f7bcd2',c:'#f09ab6',u:'#c3c6d2'};
@@ -777,7 +798,7 @@ function pos(z){ // row, column in the 18-column layout
   const st=[3,11,19,37,55,87];let r=0;while(r<5&&z>=st[r+1])r++;const n=z-st[r];
   return r<2?[r+2,n<2?n+1:n+11]:r<4?[r+2,n+1]:[r+2,n<2?n+1:n-13];}
 let tab='el',query='',tray='',hover=null;
-const TOOLS={hot:['Heat','Warms whatever is under the brush.'],cold:['Cool','Chills whatever is under the brush.'],spark:['Spark','Electric spark. Sets off explosives and runs through metal.'],bolt:['Lightning','Click to call down a bolt.'],blow:['Pump air in','Hold it inside a sealed container and the pressure climbs until the walls give way. In the open it just blows. The pressure under the brush shows at the top right.'],suck:['Vacuum','Pulls air and gas out. In a sealed container it leaves a vacuum: fires go out and even cool water boils. In the open it only sucks things along.'],erase:['Erase','Clears whatever is under the brush. The right mouse button always does this.']};
+const TOOLS={hot:['Heat','Warms whatever is under the brush.'],cold:['Cool','Chills whatever is under the brush.'],flip:['Flip switch','Click a switch to turn it on or off. Pointing at one and pressing F does the same.'],spark:['Spark','Electric spark. Sets off explosives and runs through metal.'],bolt:['Lightning','Click to call down a bolt.'],blow:['Pump air in','Hold it inside a sealed container and the pressure climbs until the walls give way. In the open it just blows. The pressure under the brush shows at the top right.'],suck:['Vacuum','Pulls air and gas out. In a sealed container it leaves a vacuum: fires go out and even cool water boils. In the open it only sucks things along.'],erase:['Erase','Clears whatever is under the brush. The right mouse button always does this.']};
 // hovering over anything in the menus describes it before you click
 const peekOn=(el,h)=>{el.addEventListener('pointerenter',()=>{hover=h;info();});el.addEventListener('pointerleave',()=>{if(hover===h){hover=null;info();}});el.addEventListener('focus',()=>{hover=h;info();});el.addEventListener('blur',()=>{if(hover===h){hover=null;info();}});};
 const tipOf=k=>TOOLS[k]||[PTS[k][0],PTS[k][3]];
@@ -839,18 +860,18 @@ function palette(){
   const btn=m=>{const b=document.createElement('button');b.dataset.t=m.id;b.setAttribute('aria-label',m.name);b.onclick=()=>{pick(m.id);openTray('');};peekOn(b,{t:m.id});return b;};
   if(tab==='el'&&!q){d.className="table";d.style.gridTemplateRows="repeat(7,var(--r)) 6px repeat(2,var(--r))";for(let z=1;z<=NZ;z++){const b=btn(M[z]),[r,c]=pos(z);b.textContent=M[z].sym;b.setAttribute('aria-label',M[z].name);b.style.cssText=`grid-row:${r};grid-column:${c};background:${CAT[M[z].cat]}`;d.append(b);}const g=document.createElement('div');g.className='gap';d.append(g);}
   else if(tab==='bu'&&!q){d.className='list';for(const n in BUILDS){const b=document.createElement('button');b.dataset.b=n;peekOn(b,{build:n});b.onclick=()=>{buildSel=n;hover=null;queueMicrotask(()=>openTray(''));tool='build';info();marks();};const c=document.createElement('canvas'),t=template(n);c.width=t.w;c.height=t.h;c.className='pv';c.getContext('2d').drawImage(t.pv,0,0);b.append(c,n);d.append(b);}}
-  else{d.className='list';const ms=M.filter(m=>m&&(q?m.name.toLowerCase().includes(q)||m.sym.toLowerCase()===q:m.tab===tab));for(const m of ms){const b=btn(m),i=document.createElement('i');i.style.background=`rgb(${m.col})`;b.append(i,m.name);d.append(b);}if(!ms.length)d.textContent='No material by that name.';}
+  else{d.className='list';const ms=M.filter(m=>m&&(q?m.name.toLowerCase().includes(q)||m.sym.toLowerCase()===q:m.tab===tab||tab==='wi'&&(m.key==='BATT'||m.key==='MAGN')));for(const m of ms){const b=btn(m),i=document.createElement('i');i.style.background=`rgb(${m.col})`;b.append(i,m.name);d.append(b);}if(!ms.length)d.textContent='No material by that name.';}
   p.append(d);marks();}
 const seg=(el,opts,get,set)=>{const e=$(el);e.innerHTML='';for(const [k,n] of opts){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;const role=el==='tabs';if(role)b.setAttribute('role','tab');b.onclick=()=>{set(k);sync();};e.append(b);}
   const sync=()=>[...e.children].forEach(b=>b.setAttribute(el==='tabs'?'aria-selected':'aria-pressed',b.dataset.k===get()));sync();};
 seg('form',[['auto','Auto'],['powder','Powder'],['chunk','Chunk'],['block','Fixed']],()=>form,k=>form=k);
 {const tip={auto:'Metals pour as grains; walls and explosives stay put',powder:'Loose grains',chunk:'One solid piece that falls, tips, breaks and gets thrown by blasts',block:'Bolted in place. Never moves, whatever the pressure'};for(const b of $('form').children)peekOn(b,{name:'Place as '+b.textContent.toLowerCase(),tip:tip[b.dataset.k],icon:'▣'});}
 seg('heat',[['room','Ambient'],['solid','Solid'],['liquid','Liquid'],['gas','Gas']],()=>pour,k=>pour=k);
-const PANELS={el:'mat',co:'mat',sf:'mat',bu:'mat',make:'make',pt:'parts',tools:'tools',world:'world',look:'look'};
-function openTray(k){tray=k;hover=null;$('tray').hidden=!k;if(k){for(const e of document.querySelectorAll('#tray .panel'))e.hidden=e.dataset.p!==PANELS[k];if(PANELS[k]==='mat'){tab=k;query=$('q').value='';palette();$('place').hidden=k==='bu';}$('info').hidden=k==='world'||k==='look';}
+const PANELS={el:'mat',co:'mat',sf:'mat',bu:'mat',wi:'mat',make:'make',pt:'parts',tools:'tools',world:'world',look:'look'};
+function openTray(k){tray=k;hover=null;$('tray').hidden=!k;if(k){for(const e of document.querySelectorAll('#tray .panel'))e.hidden=e.dataset.p!==PANELS[k];if(PANELS[k]==='mat'){tab=k;query=$('q').value='';palette();$('place').hidden=k==='bu';$('sets').hidden=k!=='wi';}$('info').hidden=k==='world'||k==='look';}
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray);info();}
-for(const [k,n] of [['el','Elements'],['co','Compounds'],['sf','Sci-fi'],['pt','Particles'],['bu','Builds'],['make','Create'],['tools','Tools'],['world','World'],['look','View']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
-$('now').onclick=()=>openTray(tray?'':tool==='build'?'bu':PTS[tool]?'pt':tool?'tools':M[sel].tab==='el'?'el':M[sel].tab==='sf'?'sf':M[sel].tab==='my'?'make':'co');
+for(const [k,n] of [['el','Elements'],['co','Compounds'],['sf','Sci-fi'],['pt','Particles'],['bu','Builds'],['wi','Wires'],['make','Create'],['tools','Tools'],['world','World'],['look','View']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
+$('now').onclick=()=>openTray(tray?'':tool==='build'?'bu':PTS[tool]?'pt':tool?'tools':M[sel].tab==='el'?'el':M[sel].tab==='sf'?'sf':M[sel].tab==='my'?'make':M[sel].tab==='wi'?'wi':'co');
 for(const k in TOOLS){const b=document.createElement('button');b.dataset.k=k;b.textContent=TOOLS[k][0];peekOn(b,{name:TOOLS[k][0],tip:TOOLS[k][1],icon:'✦'});b.onclick=()=>{tool=k;openTray('');marks();};$('tools').append(b);}
 for(const k in PTS){const b=document.createElement('button'),i=document.createElement('i');i.style.background=`rgb(${PTS[k][2]})`;b.dataset.k=k;b.append(i,PTS[k][0]);peekOn(b,{name:PTS[k][0],tip:PTS[k][3],icon:'•'});b.onclick=()=>{tool=k;openTray('');marks();};$('parts').append(b);}
 seg('aim',[['all','Every way'],['left','←'],['up','↑'],['down','↓'],['right','→']],()=>aim,k=>aim=k);
@@ -890,7 +911,7 @@ addEventListener('keyup',e=>{if(e.key.toLowerCase()==='z')zHeld=false;});addEven
 for(const n of ['pointerdown','keydown'])addEventListener(n,hearOn,true);document.addEventListener('visibilitychange',()=>{if(au&&!au.off)document.hidden?au.ac.suspend():au.ac.resume();});
 $('vol').oninput=e=>setVol(e.target.value/100,false);$('mute').onclick=()=>setVol(vol||.7,!(mute||!vol));{let v=[.7,false];try{v=JSON.parse(localStorage.getItem('pp-vol'))||v;}catch{}setVol(+v[0],!!v[1]);}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.key!=='Escape'||e.altKey||e.target.tagName==='SELECT'||e.target.type==='range')return;const k=e.key.toLowerCase();
-  if(k===' '){e.preventDefault();pause(!paused);}else if(k==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();if(!mouse.down)doUndo();}else if(e.ctrlKey||e.metaKey){if('+-=0'.includes(k))e.preventDefault();}else if(k==='z')zHeld=true;else if(k==='m')$('mute').click();else if(k==='q')openTray(tray?'':'el');else if(k==='[')setBrush(0,bw-1,bh-1);else if(k===']')setBrush(0,bw+1,bh+1);else if(k==='.'){pause(true);step();}else if(k==='h')setData(heatView+1);else if(k==='escape')openTray('');else if(k==='tab'){e.preventDefault();$('shape').click();}else if(k==='l')$('look').focus();else if(k.startsWith('arrow')){e.preventDefault();const d=W/view.z*.08;setView(view.z,view.x+(k==='arrowright'?d:k==='arrowleft'?-d:0),view.y+(k==='arrowdown'?d:k==='arrowup'?-d:0));}else if(k==='='||k==='+')$('zin').click();else if(k==='-')$('zout').click();else if(k==='e'){tool=tool==='erase'?'':'erase';hover=null;info();marks();}});
+  if(k===' '){e.preventDefault();pause(!paused);}else if(k==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();if(!mouse.down)doUndo();}else if(e.ctrlKey||e.metaKey){if('+-=0'.includes(k))e.preventDefault();}else if(k==='z')zHeld=true;else if(k==='m')$('mute').click();else if(k==='q')openTray(tray?'':'el');else if(k==='[')setBrush(0,bw-1,bh-1);else if(k===']')setBrush(0,bw+1,bh+1);else if(k==='.'){pause(true);step();}else if(k==='f')flip(mouse.y*W+mouse.x);else if(k==='h')setData(heatView+1);else if(k==='escape')openTray('');else if(k==='tab'){e.preventDefault();$('shape').click();}else if(k==='l')$('look').focus();else if(k.startsWith('arrow')){e.preventDefault();const d=W/view.z*.08;setView(view.z,view.x+(k==='arrowright'?d:k==='arrowleft'?-d:0),view.y+(k==='arrowdown'?d:k==='arrowup'?-d:0));}else if(k==='='||k==='+')$('zin').click();else if(k==='-')$('zout').click();else if(k==='e'){tool=tool==='erase'?'':'erase';hover=null;info();marks();}});
 
 //CREATE
 //MAKER
@@ -919,6 +940,6 @@ try{setLook(Math.max(0,Math.min(LOOKS.length-1,+localStorage.getItem('pp-look')|
 {let v=true;try{v=localStorage.getItem('pp-fps')!=='0';}catch{}setFps(v);}
 requestAnimationFrame(frame);
 setBrush(4);setShape('circle');
-window.game={setEdges,get edges(){return edges;},bodies:()=>bod.size,make:{paint,assess,readFormula,placeFor,choose,unkey,fkey,pretty,lookup,makeUp,U0,tables:{UD,SEC,OXI,UB,IG,EX,HT,BR,LIM,MJ,RUNS}},get pic(){return[img.data,glow.data,gasI.data];},get rust(){return rust;},set rust(v){rust=v;},DICE,RS,NUM,launch,surface,M,get parts(){return parts;},PTS,get aim(){return aim;},set aim(v){aim=v;},pack,save,load,restore,draw,get awake(){let a=0,h=0;for(let t=0;t<NT;t++){a+=RUN[t]===1;h+=HRUN[t]===1;}return[a/NT,h/NT];},setStage,get stage(){return{x:stX,y:stY,w:stW,h:stH};},record,room,get au(){return au;},get tl(){return tl;},setShape,get pen(){return{shape,bw,bh,brush};},get tool(){return tool;},set tool(v){tool=v;},set form(v){form=v;},get sel(){return sel;},view,setView,zoomAt,openTray,zap,get HA(){return HA;},get RP(){return RP;},get PT(){return PT;},pump,gust,formula,writeF,eqText,EQS,equation,kindOf,carryOut,burnt,setGrav(v){grav=v;},get flow(){return{FU,FV,SOL,TF,FXN,FYN,fbox,PW,PH2};},get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
+window.game={flip,setEdges,get edges(){return edges;},bodies:()=>bod.size,make:{paint,assess,readFormula,placeFor,choose,unkey,fkey,pretty,lookup,makeUp,U0,tables:{UD,SEC,OXI,UB,IG,EX,HT,BR,LIM,MJ,RUNS}},get pic(){return[img.data,glow.data,gasI.data];},get rust(){return rust;},set rust(v){rust=v;},DICE,RS,NUM,launch,surface,M,get parts(){return parts;},PTS,get aim(){return aim;},set aim(v){aim=v;},pack,save,load,restore,draw,get awake(){let a=0,h=0;for(let t=0;t<NT;t++){a+=RUN[t]===1;h+=HRUN[t]===1;}return[a/NT,h/NT];},setStage,get stage(){return{x:stX,y:stY,w:stW,h:stH};},record,room,get au(){return au;},get tl(){return tl;},setShape,get pen(){return{shape,bw,bh,brush};},get tool(){return tool;},set tool(v){tool=v;},set form(v){form=v;},get sel(){return sel;},view,setView,zoomAt,openTray,zap,get HA(){return HA;},get RP(){return RP;},get PT(){return PT;},pump,gust,formula,writeF,eqText,EQS,equation,kindOf,carryOut,burnt,setGrav(v){grav=v;},get flow(){return{FU,FV,SOL,TF,FXN,FYN,fbox,PW,PH2};},get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
   count(){const o={};for(const t of T)if(t)o[M[t].key]=(o[M[t].key]||0)+1;return o;}};
 }

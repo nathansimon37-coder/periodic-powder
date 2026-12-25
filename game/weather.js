@@ -71,15 +71,15 @@ function struck(j,a,b){const t=T[j];lightCord(j);if(CD[t]&&t!==WATER&&!C[j])C[j]
 
 // magnets: every magnet is half north, half south, and the poles turn with the piece
 const FERRO=[],CURIE=[];for(const [k,s,c] of [['Fe',1,1043],['Co',.9,1388],['Ni',.45,631],['STEEL',.95,1040],['MAGN',.6,585],['Gd',.8,293]]){FERRO[I[k]]=s;CURIE[I[k]]=c;}
-spec('MAGN',(i,x,y)=>{magCells++;if(K[i]>585)L[i]=0;});
+spec('MAGN',(i,x,y)=>{magCells++;if(A[i]){A[i]--;wake(i);}if(K[i]>585)L[i]=0;});
 function magnets(){
   magnetic=magSeen>0;if(!magnetic)return;
-  if(tick%8===1){const seen=new Uint8Array(NC);for(let s=0;s<NC;s++){if(T[s]!==MAGN||seen[s]||!F[s]||K[s]>585)continue;const st=[s],l=[];seen[s]=1;let q=0,z=0,x0=W,x1=0,y0=Hh,y1=0;
-      while(st.length){const c=st.pop(),x=c%W,y=c/W|0;l.push(c);q+=L[c];if(!L[c])z++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d],j=b*W+a;if(a<0||b<0||a>=W||b>=Hh||seen[j]||T[j]!==MAGN||F[j]!==F[c]||F[c]===2&&B[j]!==B[c])continue;seen[j]=1;st.push(j);}}
+  if(tick%8===1){const seen=new Uint8Array(NC);for(let s=0;s<NC;s++){if(!F[s]||seen[s]||!(T[s]===MAGN&&K[s]<=585||T[s]===EMAG&&A[s]))continue;const kind=T[s];const st=[s],l=[];seen[s]=1;let q=0,z=0,x0=W,x1=0,y0=Hh,y1=0;
+      while(st.length){const c=st.pop(),x=c%W,y=c/W|0;l.push(c);q+=L[c];if(!L[c])z++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d],j=b*W+a;if(a<0||b<0||a>=W||b>=Hh||seen[j]||T[j]!==kind||F[j]!==F[c]||F[c]===2&&B[j]!==B[c])continue;seen[j]=1;st.push(j);}}
       if(z>l.length*.2||Math.abs(q)>l.length*.35){const h=x1-x0>=y1-y0;for(const c of l)L[c]=(h?c%W-(x0+x1)/2:(c/W|0)-(y0+y1)/2)<=0?1:-1;}}}
-  if(tick%3)return;const n=PW*PH2,q=new Float32Array(n);for(let i=0;i<NC;i++)if(T[i]===MAGN&&F[i])q[CI[i]]+=L[i];
+  if(tick%3)return;const n=PW*PH2,q=new Float32Array(n);for(let i=0;i<NC;i++){const t=T[i];if((t===MAGN||t===EMAG&&A[i])&&F[i])q[CI[i]]+=L[i]*(t===EMAG?3.2:A[i]?2.5:1);} // a current round a magnet adds its own field
   HXM.fill(0);HYM.fill(0);let src=0;for(let c=0;c<n;c++)if(q[c]&&src++<500){const cx=c%PW,cy=c/PW|0,D=15;for(let b=Math.max(0,cy-D);b<=Math.min(PH2-1,cy+D);b++)for(let a=Math.max(0,cx-D);a<=Math.min(PW-1,cx+D);a++){const dx=a-cx,dy=b-cy,r=dx*dx+dy*dy;if(!r||r>D*D)continue;const f=q[c]/(r+.6)/Math.sqrt(r+.6);HXM[b*PW+a]+=dx*f;HYM[b*PW+a]+=dy*f;}}
-  const E=c=>Math.min(900,HXM[c]*HXM[c]+HYM[c]*HYM[c]);for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){const c=b*PW+a,l=a?c-1:c,r=a<PW-1?c+1:c,u=b?c-PW:c,d=b<PH2-1?c+PW:c;const cl=v=>Math.max(-1.1,Math.min(1.1,v));GXM[c]=cl((E(r)-E(l))*.012);GYM[c]=cl((E(d)-E(u))*.012);}}
+  const E=c=>{const e=HXM[c]*HXM[c]+HYM[c]*HYM[c];return e<900?e:900*(1+Math.log(e/900));};/* flattens out close to a strong magnet but never goes level, or iron would drop off just where the pull is strongest */for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){const c=b*PW+a,l=a?c-1:c,r=a<PW-1?c+1:c,u=b?c-PW:c,d=b<PH2-1?c+PW:c;const cl=v=>Math.max(-1.1,Math.min(1.1,v));GXM[c]=cl((E(r)-E(l))*.012);GYM[c]=cl((E(d)-E(u))*.012);}}
 
 // once per step: count moisture, blow the wind, shine the sun, build up charge
 function weather(){

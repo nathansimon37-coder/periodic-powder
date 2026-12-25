@@ -451,7 +451,7 @@ function chunks(){tell();
     b.vy+=grav*G*(b.m-buoy)/all+pv/all;b.vx+=pu/all;b.om+=(-grav*G*bt+pt)/(b.I*(1+buoy/b.m*.3));
     const dr=.03*f*Math.min(3,buoy/b.m+.3);b.vx*=1-dr-.002;b.vy*=1-dr-(AIRM?.002:0);b.om*=1-dr*2-.003;
     if(fuel)b.om=b.om*.7-Math.sin(b.th)*.004; // anything carrying rocket fuel gets a simple guidance system, or it would tumble
-    if(b.still&&abs(pu)+abs(pv)>b.m*G*.35)b.still=0;
+    if(abs(pu)+abs(pv)>b.m*G*.35){b.still=0;b.quiet=false;b.mark=null;} // a steady pull must be able to get a resting piece going
     const pre=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad,parts2=pre<.3?1:1/((Math.min(12,Math.ceil(pre/.8)||1))+1);b.gives=0;b.thud=0;let l=touches(b),hitV=solve(b,l,parts2),soft=false,dug=b.dug;
     b.vx=Math.max(-9,Math.min(9,b.vx));b.vy=Math.max(-9,Math.min(9,b.vy));b.om=Math.max(-4/b.rad,Math.min(4/b.rad,b.om));
     const sp=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad;

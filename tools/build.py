@@ -5,7 +5,7 @@ rd = lambda f: open(os.path.join(G, f), encoding='utf8').read()
 g = rd('game.tmpl.js')
 core = rd('core.js').replace('__MAP__', open(os.path.join(R, 'rust', 'map.json')).read()).replace('__WASM__', base64.b64encode(open(os.path.join(R, 'rust', 'sim.wasm'), 'rb').read()).decode())
 assert g.count('//CORE\n') == 1; g = g.replace('//CORE\n', core)
-for mark, f in (('//CHEM\n', 'chem.js'), ('//MOVE\n', 'phys.js'), ('//WEATHER\n', 'weather.js'), ('//WATER\n', 'water.js'), ('//FLOW\n', 'flow.js'), ('//PARTICLES\n', 'particles.js'), ('//TEXTURE\n', 'texture.js'), ('//LOOKS\n', 'gl.js'), ('//SOUND\n', 'sound.js'), ('//BUILDS\n', 'builds.js'), ('//CREATE\n', 'create.js'), ('//MAKER\n', 'maker.js')):
+for mark, f in (('//CHEM\n', 'chem.js'), ('//MOVE\n', 'phys.js'), ('//WEATHER\n', 'weather.js'), ('//WIRES\n', 'wires.js'), ('//WATER\n', 'water.js'), ('//FLOW\n', 'flow.js'), ('//PARTICLES\n', 'particles.js'), ('//TEXTURE\n', 'texture.js'), ('//LOOKS\n', 'gl.js'), ('//SOUND\n', 'sound.js'), ('//BUILDS\n', 'builds.js'), ('//CREATE\n', 'create.js'), ('//MAKER\n', 'maker.js')):
     assert g.count(mark) == 1, mark; g = g.replace(mark, rd(f))
 open(os.path.join(G, 'game.js'), 'w', encoding='utf8').write(g)
 css = ''
