@@ -5,7 +5,7 @@ const burst=(x,y)=>{const a=x>>2,b=y>>2;let m=0;for(let d=0;d<4;d++){const p=a+D
 const passes=(j,den,s)=>{const t=T[j];if(!t)return true;if(F[j])return false;const u=stateOf(t,K[j],j);return u===3||u===2&&DN[t]<den*.98;};
 // something hits a liquid surface: push the water outward and throw some of it up
 function impact(x,y,v,den){
-  imp[x]+=v*Math.min(den,14)*.03;if(abs(v)<1.4)return;
+  imp[x]+=v*Math.min(den,14)*.03;if(abs(v)<1.4)return;tally('water',x,y,abs(v)*Math.min(2,.3+den*.2));
   for(let q=0;q<2;q++){const d=(R()<.5?-1:1)*(1+(R()*4|0)),a=x+d;if(a<0||a>=W)continue;
     for(let h=-3;h<4;h++){const b=y+h*grav,j=b*W+a;if(b<1||b>=Hh-1)continue;if(liquid(j)){if(!T[j-W*grav]&&R()<Math.min(.9,den*.12)){VY[j]=-v*(.2+R()*.5);VX[j]=sgn(d)*R()*abs(v)*.4;}break;}}}
 }
@@ -13,11 +13,13 @@ function hit(c,j,t,s,vx,vy,vert){ // cell c, moving at (vx,vy), runs into cell j
   const v=vert?vy:vx,u=T[j],den=DN[t]>50?20:DN[t],flub=t===I.FLUB||u===I.FLUB;
   if(u===VIB||t===VIB){const k=u===VIB?j:c;L[k]=Math.min(3000,L[k]+den*v*v*.5);return 0;}
   const e=flub?1.06:s===2?.05:BNC[t];
+  if(vert&&(v>1.1||v<-1.1))tally(s===2?'rain':METAL[t]?'tink':'sand',c%W,c/W|0,abs(v));
   if(F[j]===2){const b=bod.get(B[j]);if(b){const f=v*den*b.m/(b.m+den),rx=j%W-b.x,ry=(j/W|0)-b.y;if(vert){b.vy+=f/b.m;b.om+=rx*f/b.I;}else{b.vx+=f/b.m;b.om-=ry*f/b.I;}if(abs(f)/b.m>.05)b.still=0;}return -v*e;}
   if(F[j])return -v*e;
   const V=vert?VY:VX,rel=v-V[j]; if(rel*v<=0)return v;   // already moving together
   if(WET[j]&&vert&&v*grav>0){impact(j%W,j/W|0,v,den);return flub?-v:0;}
   if(abs(rel)<.35)return flub?-v:V[j];
+  if(vert&&s===1&&abs(v)>1.6&&den>1.4*DN[u]&&loose(j)){VX[j]+=(R()-.5)*abs(v)*1.3;VY[j]=-v*R()*.45;return -v*e*.5;} // a heavy grain kicks lighter ones aside
   const md=DN[u]>50?20:DN[u],f=rel*(1+e)/(den+md);V[j]+=f*den*.92;return v-f*md;
 }
 function move(i,x,y,t,k,s){
@@ -198,6 +200,12 @@ function separate(b,side){ // regroup what is still joined; side (optional) mark
   const made=out.map(l=>part(b,l));bod.delete(b.id);
   return made.filter(o=>{if(o.live<7||!o.draw.length){crumble(o);return false;}return true;});}
 const solidFor=(x,y,id)=>{if(x<0||y<0||x>=W||y>=Hh)return true;const j=y*W+x;if(!T[j]||F[j]===2&&B[j]===id)return false;return F[j]>0||stateOf(T[j],K[j],j)===1;};
+// loose ground only holds so much: past its yield load grains are shoved aside and the piece digs in. Deeper ground holds more
+const GRIP=[];for(const m of M)if(m)GRIP[m.id]=Math.max(14,Math.min(130,34*Math.sqrt(m.den/1.5)));GRIP[I.SAND]=36;GRIP[I.SOIL]=26;GRIP[I.ASH]=9;GRIP[I.SEED]=10;GRIP[I.H2O]=13;GRIP[I.PLANT]=9;GRIP[I.FLUB]=200;
+const loose=j=>T[j]>0&&!F[j]&&stateOf(T[j],K[j],j)===1&&!HARD[T[j]];
+function bed(b,l){let low=null,any=false;for(const p of l){p.soft=p.j>=0&&loose(p.j);if(p.soft){any=true;p.deep=false;if(!low||p.gy*grav>low.gy*grav)low=p;}}if(!any)return false;
+  let top=0,n=0;for(const x of [b.lo-4,b.hi+4]){if(!(x>=0&&x<W))continue;let y=low.gy,q=0;while(y>=0&&y<Hh&&q<400&&loose(y*W+x)){y-=grav;q++;}top+=y+grav*(q?1:0);n++;}top=n?top/n:low.gy;
+  const s=Math.max(1,b.nc/l.length);for(const p of l)if(p.soft)p.max=GRIP[T[p.j]]*(T[p.j]===I.SOIL&&L[p.j]>0?.7:1)*(1+Math.max(0,(p.gy-top)*grav)*.34)*s;return true;}
 function touches(b){
   const c=Math.cos(b.th),s=Math.sin(b.th),e=b.edge,out=[];
   for(let q=0;q<e.length;q+=3){const u=b.lx[e[q]]-b.cx,v=b.ly[e[q]]-b.cy,px=b.x+c*u-s*v,py=b.y+s*u+c*v,l=e[q+1]&&e[q+2]?.7071:1,ox=(c*e[q+1]-s*e[q+2])*l,oy=(s*e[q+1]+c*e[q+2])*l;
@@ -207,13 +215,13 @@ function touches(b){
     let m=Math.hypot(nx,ny);if(m<1||(nx*p.ox+ny*p.oy)/m>-.2){nx=-p.ox;ny=-p.oy;m=1;}p.nx=nx/m;p.ny=ny/m;p.deep=solidFor(Math.round(p.px),Math.round(p.py),b.id);
     const j=p.gx>=0&&p.gy>=0&&p.gx<W&&p.gy<Hh?p.gy*W+p.gx:-1;p.j=j;p.o=j>=0&&F[j]===2?bod.get(B[j]):null;p.jn=0;p.jt=0;}
   return l;}
-function solve(b,l){ // push the contacts apart and apply friction
+function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts apart and apply friction
   let hitV=0;for(const p of l){p.rx=p.px-b.x;p.ry=p.py-b.y;const o=p.o;p.sx=o?p.px-o.x:0;p.sy=o?p.py-o.y:0;
     const rn=p.rx*p.ny-p.ry*p.nx,rt=p.rx*p.nx+p.ry*p.ny;let a=1/b.m+rn*rn/b.I,t=1/b.m+rt*rt/b.I;if(o){const q=p.sx*p.ny-p.sy*p.nx,w=p.sx*p.nx+p.sy*p.ny;a+=1/o.m+q*q/o.I;t+=1/o.m+w*w/o.I;}p.kn=1/a;p.kt=1/t;
-    const vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0),vn=vx*p.nx+vy*p.ny;p.bias=vn<-.9?-vn*(p.j>=0&&T[p.j]===VIB?0:T[p.j]===I.FLUB||b.t[0]===I.FLUB?1:BNC[b.t[0]]*.7):0;hitV=Math.max(hitV,-vn);}
+    const vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0),vn=vx*p.nx+vy*p.ny;p.bias=vn<-.9?-vn*(p.j>=0&&T[p.j]===VIB?0:T[p.j]===I.FLUB||b.t[0]===I.FLUB?1:BNC[b.t[0]]*.7):0;if(p.soft){p.bias=0;p.top=p.max*share;b.dug=Math.max(b.dug,-vn);}else{p.top=1e9;hitV=Math.max(hitV,-vn);}}
   const push=(p,x,y)=>{b.vx+=x/b.m;b.vy+=y/b.m;b.om+=(p.rx*y-p.ry*x)/b.I;const o=p.o;if(o){o.vx-=x/o.m;o.vy-=y/o.m;o.om-=(p.sx*y-p.sy*x)/o.I;if(Math.hypot(x,y)/o.m>.15)o.still=0;}};
   for(let it=0;it<8;it++)for(const p of l){const o=p.o,vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0);
-    let j=(p.bias-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.max(0,was+j);j=p.jn-was;push(p,p.nx*j,p.ny*j);
+    let j=(p.bias-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.min(p.top,Math.max(0,was+j));j=p.jn-was;push(p,p.nx*j,p.ny*j);
     const tx=-p.ny,ty=p.nx,vt=(b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0))*tx+(b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0))*ty,cap=.55*p.jn,w=p.jt;p.jt=Math.max(-cap,Math.min(cap,w-vt*p.kt));push(p,tx*(p.jt-w),ty*(p.jt-w));}
   return hitV;}
 
@@ -243,19 +251,27 @@ function stress(b,l,kick){
     if(cnt){D=best>30?0:D/cnt/100*1.3;const up=abs(c)>=.7071,col=axis?up:!up,i0=Math.round(col?ix/cnt:iy/cnt),st=col?b.sY:b.sX,off=col?b.offY:b.offX,w=off.length;
       if(st[i0]<D&&w>4){const d=Math.min(.07,.006+(best-1)*.03),f=turn<0?-1:1,sc=up?sgn(c):sgn(s);
         for(let j=0;j<w;j++){const z=j-i0,mag=Math.sqrt(z*z+9)-3;if(abs(z)<=4)st[j]+=d;if(axis)off[j]+=sc*f*grav*d*.5*mag;else if(z*sc*grav<0)off[j]+=(up?sc:-sc)*f*d*mag;}
-        b.bent=true;geom(b);props(b);b.cool=1;return false;}}}
+        if(b.live>60&&(METAL[b.t[0]]||RING[b.t[0]][1]>.3))heard('groan',b.x,b.y,Math.sqrt(b.live));b.bent=true;geom(b);props(b);b.cool=1;return false;}}}
   // crack along the worst cut, with a ragged edge and some rubble
   const side=new Uint8Array(n),rag=[];let z=0;for(let i=0;i<500;i++){z=Math.max(-2,Math.min(2,z+(R()*3|0)-1));rag.push(z);}
   let up=0,down=0;for(let i=0;i<n;i++)if(b.on[i]){const p=axis?X[i]:Y[i],e=axis?Y[i]-y0:X[i]-x0;side[i]=p>at+rag[e%500]?1:0;side[i]?up++:down++;}
   if(!up||!down)for(let i=0;i<n;i++)side[i]=(axis?X[i]:Y[i])>at?1:0;
   for(let k=0;k<b.draw.length;k++){const i=b.di[k];if(!b.on[i])continue;const p=axis?X[i]:Y[i];if(abs(p-at)<=1&&R()<.22){const j=b.draw[k];b.on[i]=0;F[j]=0;VX[j]=b.vx+(R()-.5)*2.4;VY[j]=b.vy-R()*grav;}}
-  shake=Math.min(6,shake+Math.sqrt(b.m)*.02);separate(b,side);return true;}
+  heard('snap',b.x,b.y,Math.sqrt(b.live),b.t[0]);shake=Math.min(6,shake+Math.sqrt(b.m)*.02);separate(b,side);return true;}
 
 const sideWater=c=>{const x=c%W,u=c-W*grav;return x>0&&liquid(c-1)||x<W-1&&liquid(c+1)||u>=0&&u<NC&&liquid(u);};
 function surfaceSpot(b,wide){ // an empty cell just above the water beside the body
   for(let z=0;z<8;z++){const left=R()<.5,x=Math.round(left?b.lo-1-R()*wide:b.hi+1+R()*wide);if(x<0||x>=W)continue;let y=Math.round(b.y),i=y*W+x;if(y<0||y>=Hh)continue;
     if(T[i]){let g=0;while(y>=0&&y<Hh&&T[y*W+x]&&!F[y*W+x]&&g++<200)y-=grav;if(y<0||y>=Hh||T[y*W+x])continue;}else{let g=0;while(y>=0&&y<Hh&&!T[y*W+x]&&g++<200)y+=grav;y-=grav;if(y<0||y>=Hh)continue;}
     return y*W+x;}return -1;}
+// a shoved grain rides up its own column if nothing is above it, otherwise it lands on the rim beside the hole
+function heap(b,p,v){const g0=p[6],x0=g0%W;let g=-1,j=g0,n=0;
+  while(n++<60){j-=W*grav;if(j<0||j>=NC||F[j]||T[j]&&!loose(j))break;if(!T[j]){g=j;break;}}
+  let side=0;if(g<0){const wide=3+(b.hi-b.lo)*.3+abs(v)*3,mid=(b.lo+b.hi)/2;
+    for(let z=0;z<7&&g<0;z++){side=(z>4?-1:1)*(x0<mid+(R()-.5)*(b.hi-b.lo)*.4?-1:1);const x=Math.round(side<0?b.lo-1-R()*R()*wide:b.hi+1+R()*R()*wide);if(x<0||x>=W)continue;let y=g0/W|0,q=0;while(y>=0&&y<Hh&&q++<b.h+60&&T[y*W+x]&&!F[y*W+x])y-=grav;if(y<0||y>=Hh||T[y*W+x])continue;g=y*W+x;
+      // it was hanging over a drop: let it fall from there
+    }}
+  if(g<0)return false;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];F[g]=0;S[g]=stamp;const f=abs(v);VX[g]=f>.8?(side||sgn(x0-b.x))*R()*f*.55:0;VY[g]=f>.8?-grav*R()*f*.5:0;return true;}
 function redraw(b){
   pull2(b);const c=Math.cos(b.th),s=Math.sin(b.th),rad=b.rad;mkN+=2;const old=mkN,nw=mkN+1;for(const g of b.draw)if(F[g]===2&&B[g]===b.id)MK[g]=old;
   const gs=[],is=[],cov=[];b.lo=W;b.hi=0;
@@ -265,17 +281,17 @@ function redraw(b){
   for(let y=Math.max(0,Math.floor(ay));y<=Math.min(Hh-1,Math.ceil(by));y++)for(let x=Math.max(0,Math.floor(ax));x<=Math.min(W-1,Math.ceil(bx2));x++){
     const dx=x-b.x,dy=y-b.y,pf=c*dx+s*dy+b.cx,qf=c*dy-s*dx+b.cy;let p=Math.round(pf),q=Math.round(qf);if(b.bent)for(let z=0;z<4;z++){const a=p<0?0:p>=b.w?b.w-1:p;q=Math.round(qf-b.offY[a]);const e=q<0?0:q>=b.h?b.h-1:q;p=Math.round(pf-b.offX[e]);}
     if(p<0||q<0||p>=b.w||q>=b.h)continue;const i=b.G[q*b.w+p];if(i<0||!b.on[i])continue;const g=y*W+x;
-    if(MK[g]!==old){if(solidFor(x,y,b.id))continue;cov.push(g);}
+    if(MK[g]!==old){if(solidFor(x,y,b.id)&&!loose(g))continue;cov.push(g);}
     MK[g]=nw;gs.push(g);is.push(i);if(x<b.lo)b.lo=x;if(x>b.hi)b.hi=x;}
   if(!gs.length){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);return;}
   const vac=[];for(const g of b.draw)if(MK[g]===old){vac.push(g);MK[g]=0;}
-  const fluid=[];for(const g of cov)if(T[g])fluid.push([T[g],K[g],L[g],C[g],A[g],stateOf(T[g],K[g],g)===2]);
+  const fluid=[];for(const g of cov)if(T[g])fluid.push([T[g],K[g],L[g],C[g],A[g],stateOf(T[g],K[g],g)===2,loose(g)?g:-1]);
   for(const g of vac){T[g]=0;F[g]=0;B[g]=0;C[g]=0;L[g]=0;VX[g]=VY[g]=0;K[g]=env.K;}
   for(let z=0;z<gs.length;z++){const g=gs[z],i=is[z];T[g]=b.t[i];A[g]=b.a[i];K[g]=b.k[i];L[g]=b.l[i];C[g]=b.c[i];F[g]=2;B[g]=b.id;VX[g]=VY[g]=0;S[g]=stamp;}
   b.draw=gs;b.di=is;
   // water and gas that was in the way: into the space left behind if that is under water, otherwise up beside the piece
   const sub=[],dry=[];for(const g of vac)(sideWater(g)?sub:dry).push(g);let wet=0;const v=b.vy;
-  for(const p of fluid){let g=-1,splash=false;if(p[5])wet++;
+  for(const p of fluid){let g=-1,splash=false;if(p[5])wet++;if(p[6]>=0&&heap(b,p,v))continue;
     if(sub.length)g=sub.pop();else if(p[5]){g=surfaceSpot(b,6);splash=g>=0;}
     if(g<0||T[g]){g=-1;while(dry.length&&g<0){const q=dry.pop();if(!T[q])g=q;}}
     if(g<0){g=surfaceSpot(b,20);if(g>=0&&T[g])g=-1;}
@@ -284,7 +300,7 @@ function redraw(b){
     if(g<0)continue;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];F[g]=0;S[g]=stamp;VX[g]=splash?(g%W<b.x?-1:1)*R()*abs(v)*.5:0;VY[g]=splash&&abs(v)>1.2?-v*(.15+R()*.6):0;}
   for(const g of sub){if(T[g])continue; // a rising or turning piece must not leave air pockets under water
     for(let z=0;z<5;z++){const x=Math.round(R()<.5?b.lo-1-R()*9:b.hi+1+R()*9);if(x<0||x>=W)continue;let y=grav>0?0:Hh-1,n=0;while(n<Hh&&!T[y*W+x]){y+=grav;n++;}if(n>=Hh)continue;const j=y*W+x;if(!liquid(j)||(g/W|0)*grav<=y*grav)continue;swap(j,g);VX[g]=VY[g]=0;break;}}
-  if(wet){const z=wet*Math.min(4,abs(v)+abs(b.vx)*.5)*.05;if(b.lo>0)imp[b.lo-1]+=z*.5;if(b.hi<W-1)imp[b.hi+1]+=z*.5;}
+  if(wet){const z=wet*Math.min(4,abs(v)+abs(b.vx)*.5)*.05;if(abs(v)>.9&&b.dry)heard('splash',b.x,b.y,wet*abs(v));if(b.lo>0)imp[b.lo-1]+=z*.5;if(b.hi<W-1)imp[b.hi+1]+=z*.5;}
 }
 function weld(id){ // a new stroke that touches an older chunk becomes part of it
   for(let i=0;i<NC;i++)if(F[i]===2&&B[i]===id){const x=i%W;for(const j of [x?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<NC&&F[j]===2&&B[j]!==id&&T[j]){const o=B[j];bod.delete(o);for(let z=0;z<NC;z++)if(F[z]===2&&B[z]===o)B[z]=id;}}}
@@ -310,13 +326,13 @@ function chunks(){
       if(pressing){for(let d=0;d<4;d++){const v=faceP(x,y,d,b.id);if(v){const fx=-DX[d]*v,fy=-DY[d]*v;pu+=fx;pv+=fy;pt+=(x-b.x)*fy-(y-b.y)*fx;}}}
       if(heavy){const u=g-W*grav;if(u>=0&&u<NC&&T[u]&&!F[u]&&stateOf(T[u],K[u],u)===1){let s=0,j=u,n=0;while(j>=0&&j<NC&&T[j]&&!F[j]&&stateOf(T[j],K[j],j)===1&&n++<80){s+=DN[T[j]];j-=W*grav;}tops.push([x,y,s]);}}}
     if(heavy)b.pile=tops;b.lo=lo;b.hi=hi;let buoy=0,wetN=0,bt=0;for(const [,q] of rows)if(q[1]){buoy+=q[0]*q[1];wetN+=q[0];bt+=q[0]*q[1]*(q[2]/q[0]-b.x);}
-    b.buoy=buoy;const f=wetN/(b.draw.length||1),all=b.m+buoy*.3;
+    b.dry=!wetN||wetN<b.draw.length*.5;b.buoy=buoy;const f=wetN/(b.draw.length||1),all=b.m+buoy*.3;
     if(mu||mv||mt){const q=Math.min(1,b.m*.22/(Math.hypot(mu,mv)+1e-6)),z=Math.min(1,b.m*G*3/(abs(mt)+1e-6));pu+=mu*q;pv+=mv*q;pt+=mt*z;b.om*=.96;}
     b.vy+=grav*G*(b.m-buoy)/all+pv/all;b.vx+=pu/all;b.om+=(-grav*G*bt+pt)/(b.I*(1+buoy/b.m*.3));
     const dr=.03*f*Math.min(3,buoy/b.m+.3);b.vx*=1-dr-.002;b.vy*=1-dr-(AIRM?.002:0);b.om*=1-dr*2-.003;
     if(fuel)b.om=b.om*.7-Math.sin(b.th)*.004; // anything carrying rocket fuel gets a simple guidance system, or it would tumble
     if(b.still&&abs(pu)+abs(pv)>b.m*G*.35)b.still=0;
-    let l=touches(b),hitV=solve(b,l),soft=false;
+    const pre=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad,parts2=1/((Math.min(12,Math.ceil(pre/.8)||1))+1);let l=touches(b),hitV=solve(b,l,parts2),soft=false,dug=b.dug;
     b.vx=Math.max(-6,Math.min(6,b.vx));b.vy=Math.max(-6,Math.min(6,b.vy));b.om=Math.max(-4/b.rad,Math.min(4/b.rad,b.om));
     const sp=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad;
     // at rest only when the centre of mass sits over the supports; otherwise it is slowly starting to tip
@@ -328,17 +344,15 @@ function chunks(){
     else{const n=Math.min(12,Math.ceil(sp/.8)||1);
       for(let z=0;z<n;z++){b.x+=b.vx/n;b.y+=b.vy/n;b.th+=b.om/n;const c=touches(b);if(!c.length)continue;l=c;
         const deep=c.filter(p=>p.deep);if(deep.length){let nx=0,ny=0;for(const p of deep){nx+=p.nx;ny+=p.ny;}const m=Math.hypot(nx,ny);if(m>.1){b.x+=nx/m*.3;b.y+=ny/m*.3;}}
-        hitV=Math.max(hitV,solve(b,c));}
+        hitV=Math.max(hitV,solve(b,c,parts2));dug=Math.max(dug,b.dug);}
       redraw(b);if(!bod.has(b.id))continue;}
-    // loose ground gives way under too much weight: grains get squeezed out sideways
-    const press=(b.m-buoy)/((b.nc||0)+1);
-    if(press>450)for(const p of l)if(p.j>=0&&T[p.j]&&!F[p.j]&&p.ny*grav<-.2&&R()<Math.min(.5,press/9000)){const d=R()<.5?-1:1,y=p.gy*W;
-      for(let q=1;q<60;q++){const x=p.gx+d*q;if(x<0||x>=W)break;const j=y+x;if(!T[j]){swap(p.j,j);VX[j]=d*.6;VY[j]=-.4*grav;b.still=0;break;}if(F[j]&&!(F[j]===2&&B[j]===b.id))break;}}
+    {const v=Math.max(hitV,dug*.8);b.hush=(b.hush||0)*.97;if(v>.35+b.hush&&b.live>5&&l.length){b.hush=v;const p=l.find(p=>p.soft===(dug*.8>hitV))||l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});}
+      if(dug>1.2&&hitV<=.9)shake=Math.min(6,shake+Math.sqrt(b.m)*dug*.008);}
     // what a knock does
     if(hitV>.9){const e=b.m*hitV*hitV;for(const p of l){if(p.j<0)continue;if(T[p.j]===VIB){soft=true;L[p.j]=Math.min(3000,L[p.j]+e/l.length*.5);}else if(T[p.j]&&!F[p.j]){VX[p.j]+=(R()-.5)*hitV*1.6;VY[p.j]-=hitV*R()*.4*grav;}}
       if(vib>=0&&F[vib]===2){L[vib]=Math.min(3000,L[vib]+e*.3);soft=true;}
       shake=Math.min(6,shake+Math.sqrt(b.m)*hitV*.012);if(AIRM&&l[0]&&l[0].j>=0)AP[cell4(l[0].j)]+=Math.min(10,Math.sqrt(b.m)*hitV*.03);
-      if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}bod.delete(b.id);continue;}}
+      if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){heard('shatter',b.x,b.y,Math.sqrt(b.live));for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}bod.delete(b.id);continue;}}
     if(l.length&&!b.cool&&(hitV>.9||heavy)){if(b.pile)b.load.push(...b.pile);stress(b,l,soft?0:Math.min(5,Math.max(0,hitV-.3)*1.1));}
   }
 }

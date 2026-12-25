@@ -62,7 +62,7 @@ function zap(x,y,len=Hh){
       if(t===0||t===CLOUD||t===VAPR){K[j]=Math.max(K[j],main?7000:2600);if(t===CLOUD)T[j]=VAPR;}if(q%8===0&&AIRM)AP[CI[j]]+=main?7:1.5;
       if(main&&R()<.035)walk(a,b,8+R()*26|0,false);}
     bolts.push({p:pts,l:main?1:.7,w:main?1:.45});};
-  walk(x,y,len,true);flash=Math.min(1,flash+.4);shake=Math.min(6,shake+2);}
+  heard('thunder',x,y,1);walk(x,y,len,true);flash=Math.min(1,flash+.4);shake=Math.min(6,shake+2);}
 function struck(j,a,b){const t=T[j];if(CD[t]&&t!==WATER&&!C[j])C[j]=4;if(EX[t]||IG[t]&&!METAL[t])K[j]=Math.max(K[j],(EX[t]?EX[t][0]:IG[t])+500);
   if(t===I.SAND||t===SOIL)for(let q=0,c=j;q<9&&c<NC;q++){if(T[c]!==t)break;K[c]=Math.max(K[c],2600);c+=W+(R()*3|0)-1;}else if(!EX[t])K[j]+=t===WATER?40:400;
   if(AIRM)AP[CI[j]]+=26;for(let q=0;q<10;q++)shoot(a,Math.max(0,b-1),3,2);}
