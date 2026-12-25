@@ -55,6 +55,10 @@ input[type=range]{accent-color:var(--hot);width:110px;height:38px}
 .list button:hover{background:#fff}
 .pv{width:34px;height:34px;object-fit:contain;image-rendering:pixelated;background:#0b0e1a;border-radius:3px;flex:none}
 .list i{width:16px;height:22px;border-radius:3px;flex:none;border:1px solid #0004}
+#mkq,#mkn{background:#fff;color:#10131c;border:0;border-radius:6px;height:38px;padding:0 10px;font-size:16px;width:250px}#mkn{width:200px}#mkc{width:44px;height:38px;padding:2px;border:0;border-radius:6px;vertical-align:middle;margin-left:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:6px;color:#10131c;padding:0 2px;height:38px}.chip b{font:600 16px "Barlow Semi Condensed",sans-serif}.chip input{width:38px;height:28px;border:0;border-radius:4px;text-align:center;font-size:15px;background:#fff9;color:#10131c;-moz-appearance:textfield}.chip input::-webkit-inner-spin-button{display:none}#tray .chip button{background:none;color:#10131c;padding:0 9px;min-width:30px;font-size:19px}
+#mkwhy{font-size:15px;line-height:1.35}#mkwhy .row{margin-top:6px}#mkwhy button[aria-pressed=true]{background:var(--hot)}#mkadd{background:var(--hot)}#mkscroll{overflow:auto;min-height:120px;display:flex;flex-direction:column;gap:10px}#mktab{--r:clamp(22px,3.2vh,34px);flex:none;grid-template-rows:repeat(7,var(--r)) 6px repeat(2,var(--r))}#mktab button{height:100%}#mkmine{flex:none}#mkmix{max-width:180px}#mkfound:empty,#mkwhy:empty{display:none}
+.kept{display:flex}.kept button:first-child{flex:1;border-radius:6px 0 0 6px}#tray .kept button:last-child{border-radius:0 6px 6px 0;background:#c9d3f2;padding:0 9px}
 .table button:hover{filter:brightness(1.15)}
 #pal button[aria-pressed=true]{background:var(--hot)!important;outline:2px solid #fff}
 @media(max-width:1420px){#bar{gap:6px}#bar button{padding-left:8px;padding-right:8px}#bar #now{width:128px}#size{width:64px}}
@@ -67,6 +71,10 @@ input[type=range]{accent-color:var(--hot);width:110px;height:38px}
 <div class="panel" data-p="parts"><div class="list" id="parts"></div><div class="row"><span>Fire them</span><div class="seg" id="aim" role="group" aria-label="Direction"></div><span>Magnets bend the charged ones. Quarks and gluons are missing because they never come out on their own.</span></div></div>
 <div class="panel" data-p="tools"><div class="row" id="tools"></div>
 <dl id="keys"><div><dt>Shift + drag</dt><dd>Straight line</dd></div><div><dt>Ctrl + drag</dt><dd>Filled box</dd></div><div><dt>Ctrl + Shift + click</dt><dd>Fill an area</dd></div><div><dt>Alt while dragging</dt><dd>45° lines, square boxes</dd></div><div><dt>Scroll</dt><dd>Brush size</dd></div><div><dt>Shift or Ctrl + scroll</dt><dd>Brush width or height</dd></div><div><dt>Tab</dt><dd>Brush shape</dd></div><div><dt>Right button</dt><dd>Erase, with all of these</dd></div><div><dt>Middle click</dt><dd>Pick a material</dd></div><div><dt>Ctrl + Z</dt><dd>Undo</dd></div></dl></div>
+<div class="panel" data-p="make"><div class="row"><input id="mkq" type="search" placeholder="Name or formula, like CH3NO2" aria-label="Name or formula"><button id="mkclear">Clear</button><div class="row" id="mkparts"></div><select id="mkmix" aria-label="Mix in a material"><option value="">Mix in a material</option></select></div>
+<div class="row" id="mkfound"></div><div id="mkwhy" aria-live="polite"></div>
+<div class="row"><label id="mkname">Name <input id="mkn" type="text" maxlength="40"><input id="mkc" type="color" aria-label="Colour"></label><button id="mkadd">Keep it and pour</button></div>
+<div id="mkscroll"><div id="mkmine"><b>My materials</b><div class="list" id="mkshelf"></div></div><div class="table" id="mktab"></div></div></div>
 <div class="panel" data-p="world">
 <div class="row"><select id="scene" aria-label="Load an experiment"><option value="">Load an experiment</option></select><select id="env" aria-label="Surroundings"></select><select id="wsize" aria-label="World size"><option value="44000">World: small, fastest</option><option value="100000">World: medium</option><option value="400000">World: large</option><option value="900000">World: huge, needs a fast PC</option></select></div>
 <div class="row"><label for="atm">Air pressure <input id="atm" type="range" min="-5" max="3" step="0.05" value="0"><span id="atmv">1 atm</span></label><select id="more" aria-label="More options"><option value="">Gravity, speed and saving</option><option value="g">Gravity: down</option><option value="v">Chamber: sealed</option><option value="s">Speed: normal</option><option value="save">Save this world</option><option value="load">Load saved world</option></select></div></div>
@@ -79,5 +87,6 @@ input[type=range]{accent-color:var(--hot);width:110px;height:38px}
 <div class="group" id="brush"><button id="shape">●</button><label for="size"><span class="vh">Brush size</span><input id="size" type="range" min="0" max="60" value="4"><span id="sizev"></span></label></div>
 <div class="group"><button id="play" aria-pressed="false">Pause</button><button id="step">Step</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="mute" title="Sound (M)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div></nav>
 <script src="elements.js"></script>
+<script src="compounds.js"></script>
 <script src="game.js"></script>
 </body></html>

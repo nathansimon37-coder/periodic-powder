@@ -11,14 +11,14 @@ const CARBF={13:[4,3],4:[2,1],5:[4,1],25:[3,1],24:[3,2],20:[1,2],57:[1,2],58:[1,
 let fixedF=null;const formulas=()=>{const f=(o,d=1)=>{const r={};for(const k in o)r[I[k]]=o[k]/d;return r;};return fixedF={H2O:f({H:2,O:1}),VAPR:f({H:2,O:1}),CLOUD:f({H:2,O:1}),SALT:f({Na:1,Cl:1}),SAND:f({Si:1,O:2}),GLASS:f({Si:1,O:2}),STONE:f({Si:1,O:2}),RUST:f({Fe:2,O:3}),WOOD:f({C:1,H:2,O:1}),PLANT:f({C:1,H:2,O:1}),OIL:f({C:1,H:2}),
   CH4:f({C:1,H:4}),CO2:f({C:1,O:2}),SO2:f({S:1,O:2}),NH3:f({N:1,H:3}),NO2:f({N:1,O:2}),H2S:f({H:2,S:1}),HF:f({H:1,F:1}),NITRIC:f({H:1,N:1,O:3}),AQUA:f({H:2,N:1,O:3,Cl:1}),THERM:f({Al:2,Fe:2,O:3},3),
   STEEL:f({Fe:24,C:1},25),STAIN:f({Fe:4,Cr:1},5),BRONZE:f({Cu:7,Sn:1},8),BRASS:f({Cu:2,Zn:1},3),SOLDER:f({Sn:3,Pb:1},4),NAK:f({K:2,Na:1},3),GALIN:f({Ga:5,In:1},6),MAGN:f({Fe:7,Nd:1},8)};};
-const AN=[17,35,53,7,16,15]; // a solution's aux value: valence (0 = the usual one) + 16 * the place of its anion in this list
+const AN=[17,35,53,7,16,15,200];/* 200 stands for sulfate */ // a solution's aux value: valence (0 = the usual one) + 16 * the place of its anion in this list
 function formula(t,a,l){ // atoms in one grain, or null for things without a formula
-  if(t<=NZ)return{[t]:DIAT.has(t)?2:1};const k=M[t].key,g=(fixedF||formulas())[k];if(g)return g;
+  if(t<=NZ)return{[t]:DIAT.has(t)?2:1};if(M[t].atoms)return M[t].atoms;const k=M[t].key,g=(fixedF||formulas())[k];if(g)return g;
   const two=(m,x,v,q)=>{const [p,n]=ratio(q,v);return{[m]:p,[x]:n};};
   switch(k){
-    case'ACID':return a===35?{1:1,35:1}:a===53?{1:1,53:1}:a===16?{1:2,16:1,8:3}:a===15?{1:3,15:1,8:4}:{1:1,17:1};
+    case'ACID':return a===35?{1:1,35:1}:a===53?{1:1,53:1}:a===16?{1:2,16:1,8:3}:a===200?{1:2,16:1,8:4}:a===15?{1:3,15:1,8:4}:{1:1,17:1};
     case'LYE':{const m=a||11,v=valence(m,17);return{[m]:1,8:v,1:v};}
-    case'BRINE':{const m=a||11,x=AN[l>>4]||17,v=(l&15)||valence(m,x);if(x===7)return{[m]:1,7:v,8:3.5*v,1:v};if(x===16){const[p,n]=ratio(2,v);return{[m]:p,16:n,8:3*n};}if(x===15){const[p,n]=ratio(3,v);return{[m]:p,15:n,8:4*n};}return{[m]:1,[x]:v,1:2*v,8:v};}
+    case'BRINE':{const m=a||11,x=AN[l>>4]||17,v=(l&15)||valence(m,x);if(x===7)return{[m]:1,7:v,8:3.5*v,1:v};if(x===16||x===200){const[p,n]=ratio(2,v);return{[m]:p,16:n,8:(x===16?3:4)*n};}if(x===15){const[p,n]=ratio(3,v);return{[m]:p,15:n,8:4*n};}return{[m]:1,[x]:v,1:2*v,8:v};}
     case'AMAL':return a?{[a]:.5,80:.5}:null;case'ALLOY':case'SOFTAL':return a&&l?{[a]:.5,[l]:.5}:null;}
   if(!a&&(k==='CHLO'||k==='BROM'||k==='IODI'))a=11;if(!a||a>NZ)return null;
   switch(k){
@@ -28,10 +28,10 @@ function formula(t,a,l){ // atoms in one grain, or null for things without a for
     case'HYDR':return{[a]:1,1:valence(a,17)===1||a===46?1:2};case'CARBI':{const c=CARBF[a]||[1,1];return{[a]:c[0],6:c[1]};}case'SILI':return{[a]:1,14:2};case'BORI':return{[a]:1,5:2};}
   return null;}
 const SUBS='₀₁₂₃₄₅₆₇₈₉',sub=n=>n===1?'':String(n).replace(/\d/g,d=>SUBS[d]);
-function saltF(a,l){const x=AN[l>>4]||17,v=(l&15)||valence(a||11,x),s=M[a||11].sym;if(x===7)return`${s}${v===1?'NO₃':`(NO₃)${sub(v)}`}`;if(x===16||x===15){const[p,n]=ratio(x===16?2:3,v),g=x===16?'SO₃':'PO₄';return s+sub(p)+(n===1?g:`(${g})${sub(n)}`);}return s+M[x].sym+sub(v);}
+function saltF(a,l){const x=AN[l>>4]||17,v=(l&15)||valence(a||11,x),s=M[a||11].sym;if(x===7)return`${s}${v===1?'NO₃':`(NO₃)${sub(v)}`}`;if(x===16||x===15||x===200){const[p,n]=ratio(x===15?3:2,v),g=x===16?'SO₃':x===200?'SO₄':'PO₄';return s+sub(p)+(n===1?g:`(${g})${sub(n)}`);}return s+M[x].sym+sub(v);}
 function writeF(t,a,l){ // the formula as text; mixtures and minerals go by name
-  if(t<=NZ)return M[t].sym+(DIAT.has(t)?'₂':'');const k=M[t].key,m=M[a]?M[a].sym:'';
-  if(k==='ACID')return{35:'HBr',53:'HI',16:'H₂SO₃',15:'H₃PO₄'}[a]||'HCl';if(k==='LYE'){const v=valence(a||11,17),s=a?m:'Na';return v===1?s+'OH':`${s}(OH)${sub(v)}`;}
+  if(t<=NZ)return M[t].sym+(DIAT.has(t)?'₂':'');if(M[t].atoms)return M[t].sym;const k=M[t].key,m=M[a]?M[a].sym:'';
+  if(k==='ACID')return{35:'HBr',53:'HI',16:'H₂SO₃',15:'H₃PO₄',200:'H₂SO₄'}[a]||'HCl';if(k==='LYE'){const v=valence(a||11,17),s=a?m:'Na';return v===1?s+'OH':`${s}(OH)${sub(v)}`;}
   if(k==='BRINE')return saltF(a,l)+' in water';
   if({H2O:1,VAPR:1,CLOUD:1}[k])return'H₂O';if({SALT:1,RUST:1,SAND:1,CH4:1,CO2:1,SO2:1,NH3:1,HF:1}[k])return M[t].sym;if(k==='GLASS'||k==='STONE')return'SiO₂';if(k==='NO2')return'NO₂';if(k==='H2S')return'H₂S';if(k==='NITRIC')return'HNO₃';
   if({FLUO:1,CHLO:1,BROM:1,IODI:1,ASH:1,SULF:1,SELE:1,TELL:1,NITR:1,PHOS:1,ARSE:1,HYDR:1,CARBI:1,SILI:1,BORI:1}[k]){const f=formula(t,a,l);if(f){let s=m+sub(f[a]);for(const e in f)if(+e!==a)s+=M[e].sym+sub(f[e]);return s;}}
@@ -81,5 +81,5 @@ const salt=(m,x,v)=>{m=m||11;if(m===11&&x===17)return[I.SALT];const s=[I[ANION[x
 const brine=(m,x,v)=>{m=m||11;const l=16*Math.max(0,AN.indexOf(x))+(v&&v!==valence(m,x)?v:0);return m===11&&!l?[I.BRINE]:[I.BRINE,m,l];};
 const acidVal=m=>VACID[m]||valence(m,17);
 const both=(o,p)=>Object.assign(o,p);
-const inAcid=(m,a,v)=>a===16||a===15?brine(m,a,v):salt(m,a===35||a===53?a:17,v); // the salt an acid leaves
-const burnt=t=>({H:[[I.H2O]],C:[[I.CO2]],S:[[I.SO2]],Si:[[I.SAND]],Fe:[[I.RUST]],CH4:[[I.CO2],[I.H2O]],H2S:[[I.SO2],[I.H2O]],NH3:[[7],[I.H2O]]})[M[t].key]||(PR[t]===I.ASH&&t<=NZ?[[I.ASH,t]]:null);
+const inAcid=(m,a,v)=>a===16||a===15||a===200?brine(m,a,v):salt(m,a===35||a===53?a:17,v); // the salt an acid leaves
+const burnt=t=>UB[t]||({H:[[I.H2O]],C:[[I.CO2]],S:[[I.SO2]],Si:[[I.SAND]],Fe:[[I.RUST]],CH4:[[I.CO2],[I.H2O]],H2S:[[I.SO2],[I.H2O]],NH3:[[7],[I.H2O]]})[M[t].key]||(PR[t]===I.ASH&&t<=NZ?[[I.ASH,t]]:null);

@@ -191,7 +191,7 @@ for(const m of metals)if(m<104&&EP[m]>-2.6)rx([m],'CHLO BRINE BROM IODI',{p:.02,
 for(const [x,z] of [[17,35],[17,53],[35,53]])rx([x],[I[ANION[z]]],{p:.04,min:270,eq:(i,n)=>[[z],salt(A[n],x,L[n]||valence(A[n]||11,z))]});
 rx('CHLO BROM IODI','H2O',{p:.03,min:273,when:i=>A[i]!==47&&A[i]!==82&&(!A[i]||METAL[A[i]]),eq:i=>[brine(A[i],{[I.CHLO]:17,[I.BROM]:35,[I.IODI]:53}[T[i]],L[i])]});
 rx('ASH','H2O',{p:.03,min:273,when:i=>A[i]===15||EP[A[i]]<-2.6,dk:30,eq:i=>[[A[i]===15?I.ACID:I.LYE,A[i]]]});
-const H=1,onWater=m=>(i,n)=>{const o=[[I.LYE,m],[1]];if(T[n]===I.BRINE){const x=AN[L[n]>>4]||17;if(x===7||x===16||x===15)return null;o.push(salt(A[n],x,L[n]&15));}return o;};
+const H=1,onWater=m=>(i,n)=>{const o=[[I.LYE,m],[1]];if(T[n]===I.BRINE){const x=AN[L[n]>>4]||17;if(x===7||x===16||x===15||x===200)return null;o.push(salt(A[n],x,L[n]&15));}return o;};
 [['Li',.05,150,0],['Na',.12,700,2],['K',.2,900,3],['Rb',.3,1100,5],['Cs',.4,1300,7],['Fr',.5,1600,9]].forEach(([k,p,dk,boom])=>rx(k,'H2O BRINE',{p,eq:onWater(I[k]),dk,boom,min:262}));
 for(const k of ['Ca','Sr','Ba','Ra'])rx(k,'H2O BRINE',{p:.02,eq:onWater(I[k]),dk:60,min:274});
 rx('Mg Zr','H2O',{p:.1,eq:i=>[[I.ASH,T[i]],[1]],dk:400,min:900});
@@ -266,9 +266,10 @@ function tiles(){TW=Math.ceil(W/16);TH=Math.ceil(Hh/16);NT=TW*TH;AW=spot('AW',Ui
 function spreadTo(on,run){for(let b=0,t=0;b<TH;b++)for(let a=0;a<TW;a++,t++){let v=on[t];if(!v){const l=a>0,r=a<TW-1;if(l&&on[t-1]||r&&on[t+1])v=1;else if(b>0&&(on[t-TW]||l&&on[t-TW-1]||r&&on[t-TW+1]))v=1;else if(b<TH-1&&(on[t+TW]||l&&on[t+TW-1]||r&&on[t+TW+1]))v=1;}run[t]=v?1:(tick+t*5)%8===0?2:0;}for(let t=0;t<NT;t++)if(on[t])on[t]--;}
 let W=0,Hh=0,NC=0,T,K,L,C,F,A,S,VX,VY,B,WET,PW,PH2,AP,AU,AV,BLK,imp;
 let runs=null,nextB=1,held=0,jit=0;const bod=new Map(); // bod: rigid chunks by id
-let tied=false;function tie(){dress();for(const [k,a] of Object.entries({ML,BL,DN,MS,SB,HCV,LF,LV,WM,WB,BNC,FLO,VSC,CO,PH,FIX,WETT,METAL,HARD,NOBLE,BUSY,IG}))give(k,a);
+let tied=false;function tie(){share();}
+function share(){dress();new Uint8Array(MEMO.buffer,MAP.at.COLF+(U0<<8),(256-U0)<<8).fill(0);new Uint8Array(MEMO.buffer,MAP.at.TXOK+U0,256-U0).fill(0);for(const [k,a] of Object.entries({ML,BL,DN,MS,SB,HCV,LF,LV,WM,WB,BNC,FLO,VSC,CO,PH,FIX,WETT,METAL,HARD,NOBLE,BUSY,IG}))give(k,a);
   const tab=(k,n,f)=>{const a=new Float64Array(MEMO.buffer,MAP.at[k],n);for(let t=0;t<n;t++)a[t]=f(t);};tab('STR1',256,t=>STR[t]?STR[t][1]:0);tab('FERROT',256,t=>FERRO[t]||0);tab('CURIET',256,t=>CURIE[t]||0);tab('RXP',65536,q=>RX[q]?RX[q].p:-1);
-  const own=new Uint8Array(MEMO.buffer,MAP.at.OWN,256);for(const m of M)if(m)own[m.id]=SP[m.id]&&![WATER,FIRE,I.SAND,SOIL].includes(m.id)||RD[m.id]>0||HOTK[m.key]||m.id===98||EX[m.id]?1:0;
+  const own=new Uint8Array(MEMO.buffer,MAP.at.OWN,256);for(const m of M)if(m)own[m.id]=SP[m.id]&&![WATER,FIRE,I.SAND,SOIL].includes(m.id)||RD[m.id]>0||HOTK[m.key]||m.id===98||EX[m.id]||m.id>=U0?1:0;
   Object.entries({28:SMOK,29:SOIL,30:I.SAND,31:I.ASH,32:I.STONE,33:VIB,34:FIRE,35:WATER,36:I.Si,37:I.FLUB,38:I.UNOB,39:PLAS,40:I.GLASS,41:I.C,42:VAPR,52:NZ,53:HOLE,54:FUSE,55:MAGN,56:I.FUEL,57:I.WOOD,58:I.OIL,59:I.PLANT}).forEach(([k,v])=>NUM[k]=v);}
 // tell the core about the single numbers before it works, and read back what it changed
 const tell=()=>{NUM[0]=W;NUM[1]=Hh;NUM[2]=tick;NUM[3]=grav;NUM[4]=sealed?1:0;NUM[5]=env.sky?1:0;NUM[6]=env.ox?1:0;NUM[7]=env.K;NUM[8]=atm;NUM[9]=LPA;NUM[10]=AIRM;NUM[11]=wind;NUM[12]=dir;NUM[13]=stamp;NUM[14]=jit;NUM[15]=flowing?1:0;NUM[16]=magnetic?1:0;NUM[17]=pumped?1:0;NUM[18]=regions;NUM[19]=peak;NUM[20]=LZ;};
@@ -286,7 +287,7 @@ const stateOf=(t,k,j)=>{if(PH[t])return PH[t];const c=j===undefined?-1:CI[j];if(
 const setAtm=v=>{atm=Math.max(1e-6,v);LPA=Math.log(atm);AIRM=atm>1e-5?(env.m||AIR):0;if(LP){LP.fill(LPA);PT.fill(atm);}};
 const thick=()=>atm>50?50:atm<.05?.05:atm;
 const density=(t,k,s)=>t===0?AIRM*.0122/k*thick():s===3?MS[t]*.0122/k*thick():DN[t];
-const put=(i,t,k)=>{if(WETT[t])LQ[CT[CI[i]]]=1;wake(i);if(k!==undefined&&(k>K[i]+3||k<K[i]-3))warm(i);if(!T[i]||!t)VX[i]=VY[i]=0;T[i]=t;MELT[i]=0;L[i]=0;C[i]=0;A[i]=0;if(k!==undefined)K[i]=k;F[i]=FIX[t]||(F[i]===2&&t&&stateOf(t,K[i],i)===1?2:0);if(t===FIRE)L[i]=12+R()*22;if(t===HOLE)L[i]=480;if(t===id('ENER'))L[i]=250;};
+const put=(i,t,k)=>{if(WETT[t])LQ[CT[CI[i]]]=1;wake(i);if(k!==undefined&&(k>K[i]+3||k<K[i]-3))warm(i);if(!T[i]||!t)VX[i]=VY[i]=0;T[i]=t;MELT[i]=0;L[i]=0;C[i]=0;A[i]=0;if(k!==undefined)K[i]=k;F[i]=FIX[t]||(F[i]===2&&t&&stateOf(t,K[i],i)===1?2:0);if(t===FIRE)L[i]=12+R()*22;if(t===HOLE)L[i]=480;if(t===id('ENER'))L[i]=250;if(t>=U0){A[i]=UA[t];L[i]=UL[t];}};
 const swap=(i,j)=>{let v;const ti=CT[CI[i]],tj=CT[CI[j]];AW[ti]=AW[tj]=30;if(WETT[T[i]]||WETT[T[j]])LQ[ti]=LQ[tj]=1;v=K[i]-K[j];if(v>4||v<-4)HA[ti]=HA[tj]=12;v=T[i];T[i]=T[j];T[j]=v;v=K[i];K[i]=K[j];K[j]=v;v=L[i];L[i]=L[j];L[j]=v;v=C[i];C[i]=C[j];C[j]=v;v=F[i];F[i]=F[j];F[j]=v;v=A[i];A[i]=A[j];A[j]=v;v=MELT[i];MELT[i]=MELT[j];MELT[j]=v;v=VX[i];VX[i]=VX[j];VX[j]=v;v=VY[i];VY[i]=VY[j];VY[j]=v;S[j]=stamp;};
 const DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
 const nb=(x,y)=>{const d=R()*8|0,a=x+DX[d],b=y+DY[d];return a<0||b<0||a>=W||b>=Hh?-1:b*W+a;};
@@ -306,7 +307,7 @@ function boom(i,r,k){
       if(t===VIB){L[j]=Math.min(L[j]+e*4,3000);break;}
       if(HARD[t]||t===ANTI&&!k)break;
       e-=F[j]?Math.min(4,1+DN[t]/5):.6;
-      if(k){if(EX[t]&&RUNS[t]&&K[j]<=EX[t][0])L[j]=Math.min(60,2+Math.hypot(x-cx,y-cy)/RUNS[t]|0);K[j]+=k*.3*q;if(EX[t]||IG[t]&&PH[t]===3)S[j]=stamp;/* a shock alone sets it off a moment later than the detonation running through it */}
+      if(k){if(EX[t]&&RUNS[t]&&(SEC[t]?L[j]<100&&r>9&&k>2000&&q>.2:K[j]<=EX[t][0]))L[j]=(SEC[t]?100:0)+Math.min(60,2+Math.hypot(x-cx,y-cy)/RUNS[t]|0);K[j]+=k*.3*q;if(EX[t]||IG[t]&&PH[t]===3)S[j]=stamp;/* a shock alone sets it off a moment later than the detonation running through it */}
       const w=1/Math.sqrt(.4+DN[t]);
       if(F[j]===2){const b=bod.get(B[j]);if(b){if(b.bt!==tick){b.bt=tick;b.bx=b.vx;b.by=b.vy;}const f=q*r*2.7,rx=j%W-b.x,ry=(j/W|0)-b.y;b.vx+=dx*f/b.m;b.vy+=dy*f/b.m;b.om+=(rx*dy-ry*dx)*f/b.I;b.still=0;}if(q>(STR[t][1]>7000?.6:.3)&&R()<(METAL[t]||CD[t]===1?.06:.85)*tough(t))F[j]=0;}else if(R()<tough(t)*1.2)F[j]=0;
       if(k&&SOFT[t]&&R()<.4*q){put(j,FIRE,1500);continue;}
@@ -332,7 +333,7 @@ function launchShots(){
 // how many grains a detonation runs through in one step. Real speeds: TNT 6,900 m/s, nitroglycerin 7,700, detonating cord 7,000; one grain per step stands for some 120 m/s
 const RUNS=[];RUNS[I.TNT]=60;RUNS[I.NITRO]=66;RUNS[I.DCORD]=54;RUNS[I.GUN]=5;
 function detonate(i,t){const v=RUNS[t]||40,x=i%W,y=i/W|0,run=[i],seen=new Set(run);S[i]=stamp;K[i]=EX[t][0]+1;
-  for(let n=0;n<run.length&&n<20000;n++){const c=run[n],a=c%W,b=c/W|0;for(let d=0;d<49;d++){const p=a+d%7-3,q=b+(d/7|0)-3;/* it leaps small gaps, as splashes and loose grains leave some */if(p<0||q<0||p>=W||q>=Hh)continue;const j=q*W+p;if(T[j]!==t||seen.has(j))continue;seen.add(j);L[j]=0;K[j]=Math.max(K[j],EX[t][0]+200);S[j]=stamp;wake(j);if((p-x)**2+(q-y)**2<=v*v)run.push(j);}}
+  for(let n=0;n<run.length&&n<20000;n++){const c=run[n],a=c%W,b=c/W|0;for(let d=0;d<49;d++){const p=a+d%7-3,q=b+(d/7|0)-3;/* it leaps small gaps, as splashes and loose grains leave some */if(p<0||q<0||p>=W||q>=Hh)continue;const j=q*W+p;if(T[j]!==t||seen.has(j))continue;seen.add(j);L[j]=SEC[t]?100:0;K[j]=Math.max(K[j],EX[t][0]+200);S[j]=stamp;wake(j);if((p-x)**2+(q-y)**2<=v*v)run.push(j);}}
   for(const c of run)if(T[c]===t)blow(c,t);}
 function blow(i,t){const r=EX[t][1];if(MJ[t]){const e=MJ[t][0]*DN[t],x=i%W,y=i/W|0,q=(y>>5)*4096+(x>>5),o=lit.get(q);if(o){o[0]+=e;o[1]+=e*x;o[2]+=e*y;}else lit.set(q,[e,e*x,e*y]);} if(t===id('RED')){put(i,HOLE,3);L[i]=500;rings.push({x:i%W,y:i/W|0,r:16,l:1,cold:1});return;}
   put(i,FIRE,2600); boom(i,r,t===id('NAQ')?6000:3000);}
@@ -444,9 +445,10 @@ function update(i,x,y){
     put(i,z,Math.min(6000,k+(t>=104?160:60)));shoot(x,y,3,1);if(t>=96&&R()<.25)shoot(x,y,0);if(t>=104&&R()<.12)fission(i,x,y);return;}
   if(HOTK[M[t].key]&&R()<.05&&k<1400)K[i]+=HOTK[M[t].key];
   if(t===98&&R()<.0012)shoot(x,y,0);
-  if(EX[t]&&k>EX[t][0]){if(RUNS[t]&&L[i]>0){L[i]--;wake(i);return;}detonate(i,t);return;}
+  if(EX[t]&&(SEC[t]?L[i]>=100:k>EX[t][0])){if(RUNS[t]&&L[i]>(SEC[t]?100:0)){L[i]--;wake(i);return;}detonate(i,t);return;}
+  if(UD[t]&&k>UD[t][0]&&R()<.04){wake(i);warm(i);if(carryOut(i,-1,UD[t][1],k))return;}
   const n=nb(x,y); if(n<0){go(i,x,y,t,k,s);return;}
-  const u=T[n];
+  const u=T[n];if(OXI[u]&&IG[t]&&k>IG[t]&&K[n]<UD[u][0]+80){K[n]=UD[u][0]+80;warm(n);wake(n);}
   if(IG[t]&&s===3&&k>IG[t]&&!METAL[t]){wake(i);warm(i);if(gasFire(i,x,y,t,k,u))return;}
   else if(IG[t]&&k>IG[t]){wake(i);warm(i);const ox=SELF[t]?1:u===O?1.6:(u===0||u===FIRE)&&airAt(i)?.45:u===I.F||u===I.Cl?1:0;
     if(R()<BR[t]*ox){const hk=Math.min(4600,Math.max(k,900)+HT[t]*(u===O?1.2:1));
@@ -566,11 +568,11 @@ const EMIT={ANTI:hex('ff60d8'),HOLE:hex('a050ff'),KRYP:hex('30ff60'),TIB:hex('40
 const EM=[],GC=[];for(const k in EMIT)EM[I[k]]=EMIT[k];for(const k in GASC)GC[I[k]]=GASC[k];
 const ION={Cu:'2e94c8',Fe:'b8862e',Co:'b03a78',Ni:'4fae6a',Cr:'3f8f5a',Mn:'d89aa8',V:'6c5cc0',U:'c4cc30',Au:'e0a428',Pt:'c87a30',Pr:'a8c860',Nd:'b890d0',Ti:'d8d0e0',Mo:'5a6a9a',W:'c8c060',Er:'e0a0b0',Pd:'8a4a30',Rh:'b04050',Ru:'5a3a40',Ir:'3a4038',S:'e0d060',P:'e8e8c8',Pu:'c08a50',Np:'70a878'};
 const OXC={Cu:'2c2826',Cr:'3c8a4c',Co:'34406a',Mn:'3a3230',Ni:'5a8a5c',Pb:'e08a34',U:'4c4a30',V:'c88a28',Cd:'9a5a30',Hg:'c84020',Ag:'3a3634',Bi:'e4d880',W:'e0d44c',Pd:'3a2c28',Ce:'ece4b8',Mo:'c8ccb8'},SUC={Cd:'f0c820',Hg:'c42a22',Zn:'e8e8da',As:'e89a28',Sb:'c8602c',Mn:'d8a890',Ca:'e4e0d4',Na:'e0d8b0',Al:'d0d0c8',Mg:'dcd8cc',Sn:'8a7040'};
-const COLP=[],colOf=(t,a)=>{const m=M[t];if(!a||m.id<=NZ)return m.col;const q=t<<8|a;if(COLP[q])return COLP[q];const k=M[a].key;let c=m.col;
+const COLP=[],colOf=(t,a)=>{const m=M[t];if(!a||m.id<=NZ||t>=U0)return m.col;const q=t<<8|a;if(COLP[q])return COLP[q];const k=M[a].key;let c=m.col;
   if(t===I.ASH&&OXC[k])c=hex(OXC[k]);else if((t===I.SULF||t===I.SELE)&&SUC[k])c=hex(SUC[k]);else if(t===I.IODI&&(k==='Pb'||k==='Hg'))c=hex(k==='Pb'?'f0c418':'d83a20');else if((t===I.FLUO||t===I.CHLO||t===I.BROM||t===I.IODI||t===I.BRINE)&&ION[k]){const o=hex(ION[k]);c=c.map((v,z)=>v*.25+o[z]*.75);}else if(t===I.SMOK)c=c.map((v,z)=>v*.45+M[a].col[z]*.5);else if(t===I.ALLOY||t===I.SOFTAL||t===I.AMAL)c=c.map((v,z)=>v*.4+M[a].col[z]*.6);
   return COLP[q]=c;};
-const ACN={35:'Hydrobromic acid',53:'Hydroiodic acid',16:'Sulfurous acid',15:'Phosphoric acid'};
-const nameOf=i=>{const t=T[i],a=A[i],m=M[t];if(!a||t<=NZ||t===FIRE)return m.name;const p=M[a]?M[a].name:'';
+const ACN={35:'Hydrobromic acid',53:'Hydroiodic acid',16:'Sulfurous acid',15:'Phosphoric acid',200:'Sulfuric acid'};
+const nameOf=i=>{const t=T[i],a=A[i],m=M[t];if(!a||t<=NZ||t===FIRE||t>=U0)return m.name;const p=M[a]?M[a].name:'';
   if(t===I.ACID)return ACN[a]||m.name;if(t===I.ASH)return p+' oxide';if(t===I.LYE)return p+' hydroxide';if(t===I.BRINE)return p+' salt solution';if(t===I.AMAL)return p+' amalgam';
   if(t===I.ALLOY||t===I.SOFTAL)return `${p} and ${(M[L[i]|0]||{name:'metal'}).name.toLowerCase()} alloy`;return m.tab==='hid'?`${p} ${m.name.toLowerCase()}`:m.name;};
 const HASH=new Float32Array(4096).map(()=>R());
@@ -590,7 +592,7 @@ function gasLayer(){
 let wasView=-1,wasGas=null,mask=new Uint8Array(0),gasBox=null,dots=[];
 // hand the colour tables to the core; looks of single materials follow when they are first drawn
 const BODT=spot('BODT',Float64Array,65536*6),BODF=spot('BODF',Uint8Array,65536);
-function dress(){spot('HASHT',Float32Array,4096).set(HASH);const th=spot('THINT',Float64Array,256),h=spot('HOTCT',Float64Array,384),c=spot('TINT',Float64Array,3072);for(let t=1;t<256;t++)th[t]=THIN[t]||.55;HOTC.forEach((v,q)=>h.set(v,q*3));[FC,GC,GLOW,EM].forEach((a,k)=>a.forEach((v,t)=>{if(v){c.set(v,(k<<8|t)*3);TINF[k<<8|t]=1;}}));}
+function dress(){spot('HASHT',Float32Array,4096).set(HASH);const th=spot('THINT',Float64Array,256),h=spot('HOTCT',Float64Array,384),c=spot('TINT',Float64Array,3072);for(let t=1;t<256;t++)th[t]=THIN[t]||.55;HOTC.forEach((v,q)=>h.set(v,q*3));[FC,GC,GLOW,EM].forEach((a,k)=>a.forEach((v,t)=>{TINF[k<<8|t]=v?1:0;if(v)c.set(v,(k<<8|t)*3);}));}
 const dye=q=>new Float64Array(MEMO.buffer,MAP.at.COLT+q*24,3).set((q&255)?colOf(q>>8,q&255):M[q>>8].col),cloth=t=>{new Float32Array(MEMO.buffer,MAP.at.TXF+t*16384,4096).set(surface(t));new Float32Array(MEMO.buffer,MAP.at.HXF+t*16384,4096).set(HX[t]);};
 function draw(){
   const d=img.data;frameNo++;tbi=-1;acc.fill(0);const all=fresh0||heatView||wasView!==heatView;const f0=fresh0;wasView=heatView;fresh0=false;if(mask.length!==NC){mask=spot('MASK',Uint8Array,NC);}
@@ -664,14 +666,14 @@ const view={z:1,x:0,y:0}; // zoom, and the world cell at the top left of the scr
 const zMax=()=>Math.max(12,W/36);
 const setView=(z,x,y)=>{view.z=Math.max(1,Math.min(zMax(),z));view.x=Math.max(0,Math.min(W-W/view.z,x));view.y=Math.max(0,Math.min(Hh-Hh/view.z,y));$('zoom').textContent=view.z<1.01?'Whole world':`${view.z.toFixed(1)}×`;};
 const zoomAt=(f,cx=W/2,cy=Hh/2)=>{const z=Math.max(1,Math.min(zMax(),view.z*f)),k=view.z/z;setView(z,cx-(cx-view.x)*k,cy-(cy-view.y)*k);};
-function pourK(t){const m=ML[t],b=BL[t];if(PH[t]||pour==='room')return t===FIRE?1500:env.K;
+function pourK(t){t=t>255?M[t].parts[0][0]:t;const m=ML[t],b=BL[t];if(PH[t]||pour==='room')return t===FIRE?1500:env.K;
   if(pour==='solid')return Math.max(1,Math.min(env.K,m*.8));if(pour==='liquid')return b<=m?m*.95:Math.min(m+(b-m)*.5,m+400);return Math.min(9000,b*1.1+30);}
 // the brush: a half-width and a half-height, so it can be a single cell, a wide bar or a tall one
 let shape='circle',bw=4,bh=4;
 const inBrush=(a,b)=>{if(shape==='square')return true;if(shape==='triangle')return bh?abs(a)<=bw*(b+bh)/(2*bh)+.25:true;return (bw?a*a/(bw*bw+bw*.6):0)+(bh?b*b/(bh*bh+bh*.6):0)<=1;};
 let penPath=null,penKey='';
 const pen=()=>{const k=shape+bw+','+bh;if(k!==penKey){penKey=k;penPath=[];const on=(a,b)=>abs(a)<=bw&&abs(b)<=bh&&inBrush(a,b);for(let b=-bh;b<=bh;b++)for(let a=-bw;a<=bw;a++)if(on(a,b)){if(!on(a-1,b))penPath.push(a,b,a,b+1);if(!on(a+1,b))penPath.push(a+1,b,a+1,b+1);if(!on(a,b-1))penPath.push(a,b,a+1,b);if(!on(a,b+1))penPath.push(a,b+1,a+1,b+1);}}return penPath;};
-function paint(i,x,y,erase,thin){const t=sel; // one cell
+function paint(i,x,y,erase,thin){const t=partOf(sel); // one cell
   if(erase||tool==='erase'){put(i,0,env.K);return;}
   if(tool==='hot'){const q=T[i]?Math.min(2.5,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.min(12000,K[i]+(K[i]*.03+25)*q);return;}
   if(tool==='cold'){const q=T[i]?Math.min(2,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.max(1,K[i]-(K[i]*.04+6)*q);return;}
@@ -758,12 +760,12 @@ const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const squeeze=f=>{let b=new Uint8Array(1<<16),n=0;const v=q=>{if(n+8>b.length){const o=b;b=new Uint8Array(o.length*2);b.set(o);}while(q>127){b[n++]=q&127|128;q>>>=7;}b[n++]=q;};let run=0,was=f(0);for(let i=0;i<=NC;i++){const q=i<NC?f(i):-1;if(q===was){run++;continue;}v(run);v(was);was=q;run=1;}return enc(b.slice(0,n));};
 const swell=(s,n)=>{const b=dec(s),o=new Int32Array(n);let p=0,i=0;const v=()=>{let q=0,h=0,c;do{c=b[p++];q|=(c&127)<<h;h+=7;}while(c&128);return q;};while(p<b.length&&i<n){const r=v(),q=v();o.fill(q,i,i+r);i+=r;}return o;};
 const zig=q=>q<0?-q*2-1:q*2,zag=q=>q&1?-(q+1)/2:q/2;
-const pack=()=>JSON.stringify({v:2,W,H:Hh,T:squeeze(i=>T[i]),F:squeeze(i=>F[i]),A:squeeze(i=>A[i]),K:squeeze(i=>{const a=Math.round(K[i]-AMB[i/W|0]),m=abs(a),s=m<120?m<2?1e9:2:m<1200?10:50;return m<2?0:zig(Math.round(a/s)*s);}),L:squeeze(i=>zig(Math.round(L[i]))),env:ENVS.indexOf(env),atm,tick:tick%9424});
-function restore(w,h,t,k,l,c,f,a,bb){const ox=(W-w)>>1,oy=Hh-h;wipe();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x+ox,Y=y+oy;if(X<0||Y<0||X>=W||Y>=Hh)continue;const i=Y*W+X,j=y*w+x;T[i]=t[j]<M.length?t[j]:0;K[i]=k[j];L[i]=l[j];if(c)C[i]=c[j];F[i]=f[j];if(a)A[i]=a[j];if(bb)B[i]=bb[j];}
+const pack=()=>JSON.stringify({v:2,U:madeIn(),W,H:Hh,T:squeeze(i=>T[i]),F:squeeze(i=>F[i]),A:squeeze(i=>A[i]),K:squeeze(i=>{const a=Math.round(K[i]-AMB[i/W|0]),m=abs(a),s=m<120?m<2?1e9:2:m<1200?10:50;return m<2?0:zig(Math.round(a/s)*s);}),L:squeeze(i=>zig(Math.round(L[i]))),env:ENVS.indexOf(env),atm,tick:tick%9424});
+function restore(w,h,t,k,l,c,f,a,bb){const ox=(W-w)>>1,oy=Hh-h;wipe();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x+ox,Y=y+oy;if(X<0||Y<0||X>=W||Y>=Hh)continue;const i=Y*W+X,j=y*w+x;T[i]=M[t[j]]?t[j]:0;K[i]=k[j];L[i]=l[j];if(c)C[i]=c[j];F[i]=f[j];if(a)A[i]=a[j];if(bb)B[i]=bb[j];}
   // a wider world: whatever reached the old edge carries on to the new one, so ponds do not run out
   if(ox>0)for(let y=0;y<h;y++){const Y=y+oy;if(Y<0)continue;for(const [e,a,z] of [[ox,0,ox],[ox+w-1,ox+w,W]]){const j=Y*W+e,q=T[j];if(!q||PH[q]===3||stateOf(q,K[j],j)===3)continue;for(let x=a;x<z;x++){const i=Y*W+x;T[i]=q;K[i]=K[j];L[i]=L[j];A[i]=A[j];F[i]=F[j]?1:0;}}}}
 const save=k=>{try{localStorage.setItem(k,pack());return true;}catch{return false;}};
-function load(k){try{const s=JSON.parse(localStorage.getItem(k));if(!s)return false;setEnv(ENVS[s.env]||ENVS[0]);if(s.atm){setAtm(s.atm);showAtm();}if(s.v===2){if(s.tick){tick=s.tick;}const n=s.W*s.H,k=swell(s.K,n),oy=Hh-s.H;ambient();for(let i=0;i<n;i++)k[i]=zag(k[i])+AMB[Math.max(0,Math.min(Hh-1,(i/s.W|0)+oy))];restore(s.W,s.H,swell(s.T,n),k,swell(s.L,n).map(zag),null,swell(s.F,n),swell(s.A,n));return true;}restore(s.W,s.H,dec(s.T),new Int16Array(dec(s.K).buffer),new Int16Array(dec(s.L).buffer),null,dec(s.F),s.A&&dec(s.A));return true;}catch{return false;}}
+function load(k){try{const s=JSON.parse(localStorage.getItem(k));if(!s)return false;setEnv(ENVS[s.env]||ENVS[0]);if(s.atm){setAtm(s.atm);showAtm();}if(s.v===2){if(s.tick){tick=s.tick;}const n=s.W*s.H,k=swell(s.K,n),oy=Hh-s.H;ambient();for(let i=0;i<n;i++)k[i]=zag(k[i])+AMB[Math.max(0,Math.min(Hh-1,(i/s.W|0)+oy))];const to=mapMade(s.U);restore(s.W,s.H,swell(s.T,n).map(t=>to[t]),k,swell(s.L,n).map(zag),null,swell(s.F,n),swell(s.A,n).map(a=>to[a]));return true;}restore(s.W,s.H,dec(s.T),new Int16Array(dec(s.K).buffer),new Int16Array(dec(s.L).buffer),null,dec(s.F),s.A&&dec(s.A));return true;}catch{return false;}}
 
 /* ---------- controls ---------- */
 const CAT={a:'#ff9d8a',e:'#ffc46b',t:'#b9c9f5',p:'#a9e0dc',m:'#d3dc8c',n:'#fff3a8',h:'#ffd257',g:'#e3bdf5',l:'#f7bcd2',c:'#f09ab6',u:'#c3c6d2'};
@@ -793,32 +795,35 @@ const SPEED=[];{const e=(k,a,b)=>{SPEED[I[k]]=[a,b];},f='Flame speed',d='Detonat
   e('H',f,'about 3 metres a second in air; mixed with pure oxygen it detonates at about 2,800');e('CH4',f,'about 0.4 metres a second in air; mixed with pure oxygen it can detonate at about 2,400');e('NH3',f,'about 0.07 metres a second in air');e('OIL',f,'about 0.4 metres a second in its vapour');e('WOOD',f,'creeps along it, around a millimetre a second or less');e('FUSE','Burns at','about a centimetre a second');}
 function reactions(t){
   if(meets[t])return meets[t];const cold=new Set(),hot=new Set(),mix=new Set(),melts=new Set([I.ALLOY,I.SOFTAL,I.BRONZE,I.BRASS,I.SOLDER,I.NAK,I.GALIN,I.STAIN,I.STEEL,I.MAGN,I.AMAL]);
-  for(let u=1;u<M.length;u++){const r=RX[t<<8|u]||RX[u<<8|t];if(!r||!M[u]||!M[u].tab)continue;const [m,z]=METAL[t]?[t,u]:[u,t];if(METAL[m]&&m<104&&[I.CHLO,I.BRINE,I.BROM,I.IODI].includes(z)&&!r.dk&&!r.boom&&EP[m]+.15>=1)continue; /* the noblest metals never push another one out of its salt */if(METAL[t]&&METAL[u]&&melts.has(r.a)&&melts.has(r.b)||t===26&&u===6||t===6&&u===26)mix.add(u);else if((r.min||0)>env.K+15)hot.add(u);else cold.add(u);}
+  for(let u=1;u<256;u++){const r=RX[t<<8|u]||RX[u<<8|t];if(!r||!M[u]||!M[u].tab)continue;const [m,z]=METAL[t]?[t,u]:[u,t];if(METAL[m]&&m<104&&[I.CHLO,I.BRINE,I.BROM,I.IODI].includes(z)&&!r.dk&&!r.boom&&EP[m]+.15>=1)continue; /* the noblest metals never push another one out of its salt */if(METAL[t]&&METAL[u]&&melts.has(r.a)&&melts.has(r.b)||t===26&&u===6||t===6&&u===26)mix.add(u);else if((r.min||0)>env.K+15)hot.add(u);else cold.add(u);}
   const say=set=>{const out=[],left=new Set(set),mm=metals.filter(m=>m<104&&m!==t);const n=mm.filter(m=>left.has(m)).length;
     if(n>mm.length*.6){const no=mm.filter(m=>!left.has(m));out.push(no.length&&no.length<=4?`every metal but ${no.map(m=>lower(M[m].name)).join(', ')}`:no.length?'most metals':'every metal');mm.forEach(m=>left.delete(m));}
     else for(const [name,c] of FAM){const l=mm.filter(m=>M[m].cat===c),g=l.filter(m=>left.has(m));if(g.length>3&&g.length>=l.length*.7){out.push((g.length<l.length?'most ':'')+name);g.forEach(m=>left.delete(m));}}
     const hal=[9,17,35,53].filter(m=>m!==t);if(hal.every(m=>left.has(m))){out.push(t===9||t===17||t===35||t===53?'the other halogens':'halogens (fluorine, chlorine, bromine, iodine)');hal.forEach(m=>left.delete(m));}
     const rest=[...left].sort((a,b)=>(a<=NZ)-(b<=NZ)).map(m=>lower(M[m].name));out.push(...rest.slice(0,9));return out.join(', ')+(rest.length>9?` and ${rest.length-9} more`:'');};
-  const l=[];if(cold.size)l.push(['Reacts with',say(cold)]);if(hot.size)l.push(['When hot, also with',say(hot)]);if(mix.size)l.push(['Melts together with',say(mix)]);
+  const l=[];if(M[t].made){const e=UB[t]&&IG[t]&&equation([[t,0,0]],both(UB[t],{air:1}));if(e)l.push(['Burning',eqText(e)]);const q=UD[t]&&equation([[t,0,0]],UD[t][1]);if(q)l.push(['Heated to '+cel(UD[t][0]),eqText(q)]);}
+  if(cold.size)l.push(['Reacts with',say(cold)]);if(hot.size)l.push(['When hot, also with',say(hot)]);if(mix.size)l.push(['Melts together with',say(mix)]);
   const ex=examples(t);if(ex.length)l.push(['Amounts',ex.join(';  ')]);
   if(LIM[t])l.push([t===I.OIL?'Vapour explodes when mixed':'Explodes when mixed',`${+(LIM[t][0]*100).toFixed(1)} to ${+(LIM[t][1]*100).toFixed(1)}% in air; richer than that it only burns at the edge`]);
   if(SPEED[t])l.push(SPEED[t]);
-  if(EX[t])l.push(['Goes off at',cel(EX[t][0])]);else if(IG[t]&&IG[t]<8000)l.push([M[t].tab==='sf'?'Catches fire at':'Burns in air above',cel(IG[t])]);
+  if(EX[t])l.push(SEC[t]?['Goes off','only from the shock of another blast; lit, it burns']:['Goes off at',cel(EX[t][0])]);if(!EX[t]&&IG[t]&&IG[t]<8000)l.push([M[t].tab==='sf'?'Catches fire at':'Burns in air above',cel(IG[t])]);
   if(!l.length&&t!==FIRE)l.push(['Reacts with',M[t].tab==='sf'?'see above':'nothing in this game']);
   return meets[t]=l;}
 function info(){
-  const peek=hover;if(peek&&peek.tip){$('sym').style.background='#d3defc';$('sym').textContent=peek.icon||'?';$('nm').textContent=peek.name;$('st').textContent='';$('fx').textContent=peek.tip;$('props').replaceChildren();$('meets').textContent='';return;}
+  let peek=hover||(tray==='make'?making||{name:'Create a material',icon:'+',tip:'Click elements to add them, or type a name or formula, like CH3NO2. The game tells you whether it is a real compound, and what it does.'}:null);if(peek&&peek.def){makeUp(PV,peek.def);if(making&&making.t===PV)queueMicrotask(()=>{if(!hover&&made&&made.def)makeUp(PV,made.def);});peek={t:PV};}
+  if(peek&&peek.tip){$('sym').style.background='#d3defc';$('sym').style.fontSize='';$('sym').textContent=peek.icon||'?';$('nm').textContent=peek.name;$('st').textContent='';$('fx').textContent=peek.tip;$('props').replaceChildren();$('meets').textContent='';return;}
   if(!peek){$('now').querySelector('i').style.background=tool&&tool!=='build'?'#fff':tool?'#d3defc':`rgb(${M[chosen()].col})`;$('now').querySelector('span').textContent=tool==='build'?buildSel:tool?tipOf(tool)[0]:M[chosen()].name;}
-  const buildSel0=peek?peek.build:tool==='build'?buildSel:'';if(!peek&&tool&&tool!=='build'){$('sym').style.background='#d3defc';$('sym').textContent='✦';$('nm').textContent=tipOf(tool)[0];$('st').textContent='';$('fx').textContent=tipOf(tool)[1];$('props').replaceChildren();$('meets').textContent='';return;}
+  const buildSel0=peek?peek.build:tool==='build'?buildSel:'';if(!peek&&tool&&tool!=='build'){$('sym').style.background='#d3defc';$('sym').style.fontSize='';$('sym').textContent='✦';$('nm').textContent=tipOf(tool)[0];$('st').textContent='';$('fx').textContent=tipOf(tool)[1];$('props').replaceChildren();$('meets').textContent='';return;}
   if(buildSel0){$('sym').style.background='#d3defc';$('sym').textContent='⚒';$('nm').textContent=buildSel0;$('st').textContent='Click in the chamber to place it. Brush size sets how big it is.';$('fx').textContent=BUILDS[buildSel0][2];$('props').replaceChildren();$('meets').textContent='';return;}
   const sel=peek?peek.t:chosen(),m=M[sel];$('sym').style.background=m.tab==='el'?CAT[m.cat]:`rgb(${m.col.map(c=>c*.55+115|0)})`;$('sym').innerHTML='';
-  $('sym').append(m.sym);if(sel<=NZ){const s=document.createElement('small');s.textContent=sel;$('sym').append(s);}
-  $('nm').textContent=m.name;
+  $('sym').append(m.sym);$('sym').style.fontSize=m.sym.length>4?Math.max(9,Math.floor(100/m.sym.length))+'px':'';if(sel<=NZ){const s=document.createElement('small');s.textContent=sel;$('sym').append(s);}
+  $('nm').textContent=m.name+(m.made&&m.name!==m.sym?`, ${m.sym}`:'');if(m.parts){$('st').textContent='';$('fx').textContent=m.fact;$('props').replaceChildren();$('meets').textContent='';return;}
   const bits=[];if(sel<=NZ)bits.push(CNAME[m.cat]);
-  if(!PH[sel])bits.push(m.bl<=m.ml?`turns to gas at ${cel(m.ml)}`:m.ml<2?`boils ${cel(m.bl)}`:m.bl>9e8?`melts ${cel(m.ml)}`:`melts ${cel(m.ml)}, boils ${cel(m.bl)}`);
+  if(!PH[sel])bits.push(m.bl<=m.ml?`turns to gas at ${cel(m.ml)}`:m.ml<2?`boils ${cel(m.bl)}`:m.bl>=8.9e9?`melts ${cel(m.ml)}`:`melts ${cel(m.ml)}, boils ${cel(m.bl)}`);
   if(sel<=NZ&&RD[sel])bits.push(sel===43||sel===61||sel>=84?`decays to ${M[decayTo(sel)].name.toLowerCase()}`:'');
+  if(m.breaks)bits.push(`breaks down at ${cel(m.breaks)}`);if(m.gl&&(m.gl.ml||m.gl.bl)&&m.def.k==='real'&&bits[0]&&m.gl.ml)bits[0]+=' (estimated)';
   $('st').textContent=bits.filter(Boolean).join(' · ');$('meets').replaceChildren(...reactions(sel).flatMap(([a,b],n)=>{const x=document.createElement('b');x.textContent=a+' ';return [n?'   ':'',x,b+'.'];}));$('fx').textContent=m.fact;
-  const t=sel,l=[];if(m.den>0&&m.den<100)l.push(['Density',`${+m.den.toPrecision(3)} g/cm³`]);if(t!==FIRE&&!HARD[t]&&m.tab!=='sf'){l.push(['Specific heat',`${+CP[t].toPrecision(3)} J/g·K`],['Conducts heat',`${+TC[t].toPrecision(3)} W/m·K`]);}
+  const t=sel,l=[];if(m.den>0&&m.den<100)l.push(['Density',`${+m.den.toPrecision(3)} g/cm³`]);if(t!==FIRE&&!HARD[t]&&m.tab!=='sf'){l.push(['Specific heat',`${m.made?'about ':''}${+CP[t].toPrecision(3)} J/g·K`],['Conducts heat',`${m.made?'about ':''}${+TC[t].toPrecision(3)} W/m·K`]);}
   if(STR[t]&&m.phase!==3&&m.phase!==2&&!FIX[t]&&!(m.ml<150))l.push([m.ml<env.K&&m.ml>0?'Strength when frozen':'Strength',STR[t][0]>1e8?'unbreakable':STR[t][0]>=7000?'very high':STR[t][0]>=4000?'high':STR[t][0]>=2000?'medium':STR[t][0]>=700?'low':'very low'],['When overloaded',STR[t][0]>1e8?'holds':METALLIC[t]&&DUC[t]>=8&&STR[t][0]*5<SOFTY?'squashes and moulds':DUC[t]>=35?'bends a lot':DUC[t]>=12?'bends, then breaks':DUC[t]>=3?'bends slightly':'snaps']);
   if(t!==FIRE&&!m.phase&&!(m.den>100)){const s=stateOf(t,env.K);if(s!==3){const g=Math.min(.9,DN[t]/(t===82?5:26)),n=FIS[t]?'splits':ABS[t]>=.4?'absorbs well':[WATER,I.STONE,I.WOOD,I.PLANT,I.SOIL,I.BRINE,I.OIL].includes(t)?'slows and absorbs':t===82||t===83||t===74||t===26?'bounces':'mostly passes';l.push(['Gamma rays',g>.6?'blocks':g>.25?'weakens':'mostly passes'],['Neutrons',n]);}}
   if(!PH[t]||PH[t]===2){if(m.ml<8e9&&m.bl>m.ml||PH[t]===2){const k=Math.max(ML[t],env.K),v=viscAt(t,k);l.push(['Viscosity'+(k>env.K+5?' when melted':''),`${VSE[t]?'about ':''}${v>=1000?Math.round(+v.toPrecision(2)).toLocaleString('en'):+v.toPrecision(2)} mPa·s`]);}}
@@ -841,11 +846,11 @@ const seg=(el,opts,get,set)=>{const e=$(el);e.innerHTML='';for(const [k,n] of op
 seg('form',[['auto','Auto'],['powder','Powder'],['chunk','Chunk'],['block','Fixed']],()=>form,k=>form=k);
 {const tip={auto:'Metals pour as grains; walls and explosives stay put',powder:'Loose grains',chunk:'One solid piece that falls, tips, breaks and gets thrown by blasts',block:'Bolted in place. Never moves, whatever the pressure'};for(const b of $('form').children)peekOn(b,{name:'Place as '+b.textContent.toLowerCase(),tip:tip[b.dataset.k],icon:'▣'});}
 seg('heat',[['room','Ambient'],['solid','Solid'],['liquid','Liquid'],['gas','Gas']],()=>pour,k=>pour=k);
-const PANELS={el:'mat',co:'mat',sf:'mat',bu:'mat',pt:'parts',tools:'tools',world:'world',look:'look'};
+const PANELS={el:'mat',co:'mat',sf:'mat',bu:'mat',make:'make',pt:'parts',tools:'tools',world:'world',look:'look'};
 function openTray(k){tray=k;hover=null;$('tray').hidden=!k;if(k){for(const e of document.querySelectorAll('#tray .panel'))e.hidden=e.dataset.p!==PANELS[k];if(PANELS[k]==='mat'){tab=k;query=$('q').value='';palette();$('place').hidden=k==='bu';}$('info').hidden=k==='world'||k==='look';}
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray);info();}
-for(const [k,n] of [['el','Elements'],['co','Compounds'],['sf','Sci-fi'],['pt','Particles'],['bu','Builds'],['tools','Tools'],['world','World'],['look','View']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
-$('now').onclick=()=>openTray(tray?'':tool==='build'?'bu':PTS[tool]?'pt':tool?'tools':M[sel].tab==='el'?'el':M[sel].tab==='sf'?'sf':'co');
+for(const [k,n] of [['el','Elements'],['co','Compounds'],['sf','Sci-fi'],['pt','Particles'],['bu','Builds'],['make','Create'],['tools','Tools'],['world','World'],['look','View']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
+$('now').onclick=()=>openTray(tray?'':tool==='build'?'bu':PTS[tool]?'pt':tool?'tools':M[sel].tab==='el'?'el':M[sel].tab==='sf'?'sf':M[sel].tab==='my'?'make':'co');
 for(const k in TOOLS){const b=document.createElement('button');b.dataset.k=k;b.textContent=TOOLS[k][0];peekOn(b,{name:TOOLS[k][0],tip:TOOLS[k][1],icon:'✦'});b.onclick=()=>{tool=k;openTray('');marks();};$('tools').append(b);}
 for(const k in PTS){const b=document.createElement('button'),i=document.createElement('i');i.style.background=`rgb(${PTS[k][2]})`;b.dataset.k=k;b.append(i,PTS[k][0]);peekOn(b,{name:PTS[k][0],tip:PTS[k][3],icon:'•'});b.onclick=()=>{tool=k;openTray('');marks();};$('parts').append(b);}
 seg('aim',[['all','Every way'],['left','←'],['up','↑'],['down','↓'],['right','→']],()=>aim,k=>aim=k);
@@ -882,9 +887,11 @@ $('more').onchange=e=>{const v=e.target.value;if(v==='g')grav=grav>0?0:grav===0?
 addEventListener('keyup',e=>{if(e.key.toLowerCase()==='z')zHeld=false;});addEventListener('blur',()=>{zHeld=false;});
 for(const n of ['pointerdown','keydown'])addEventListener(n,hearOn,true);document.addEventListener('visibilitychange',()=>{if(au&&!au.off)document.hidden?au.ac.suspend():au.ac.resume();});
 $('vol').oninput=e=>setVol(e.target.value/100,false);$('mute').onclick=()=>setVol(vol||.7,!(mute||!vol));{let v=[.7,false];try{v=JSON.parse(localStorage.getItem('pp-vol'))||v;}catch{}setVol(+v[0],!!v[1]);}
-addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key!=='Escape'||e.altKey||e.target.tagName==='SELECT'||e.target.type==='range')return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.key!=='Escape'||e.altKey||e.target.tagName==='SELECT'||e.target.type==='range')return;const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();pause(!paused);}else if(k==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();if(!mouse.down)doUndo();}else if(e.ctrlKey||e.metaKey){if('+-=0'.includes(k))e.preventDefault();}else if(k==='z')zHeld=true;else if(k==='m')$('mute').click();else if(k==='q')openTray(tray?'':'el');else if(k==='[')setBrush(0,bw-1,bh-1);else if(k===']')setBrush(0,bw+1,bh+1);else if(k==='.'){pause(true);step();}else if(k==='h')setData(heatView+1);else if(k==='escape')openTray('');else if(k==='tab'){e.preventDefault();$('shape').click();}else if(k==='l')$('look').focus();else if(k.startsWith('arrow')){e.preventDefault();const d=W/view.z*.08;setView(view.z,view.x+(k==='arrowright'?d:k==='arrowleft'?-d:0),view.y+(k==='arrowdown'?d:k==='arrowup'?-d:0));}else if(k==='='||k==='+')$('zin').click();else if(k==='-')$('zout').click();else if(k==='e'){tool=tool==='erase'?'':'erase';hover=null;info();marks();}});
 
+//CREATE
+//MAKER
 /* ---------- main loop ---------- */
 function fit(){const b=$('stage').getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,b.width*dpr);cv.height=Math.max(1,b.height*dpr);
   const cell=Math.max(b.width<500?2:.8,Math.sqrt(b.width*b.height/(b.width<500?44000:cells))),w=Math.max(40,Math.floor(b.width/cell)),h=Math.max(30,Math.floor(b.height/cell));
@@ -910,6 +917,6 @@ try{setLook(Math.max(0,Math.min(LOOKS.length-1,+localStorage.getItem('pp-look')|
 {let v=true;try{v=localStorage.getItem('pp-fps')!=='0';}catch{}setFps(v);}
 requestAnimationFrame(frame);
 setBrush(4);setShape('circle');
-window.game={get pic(){return[img.data,glow.data,gasI.data];},get rust(){return rust;},set rust(v){rust=v;},DICE,RS,NUM,launch,surface,M,get parts(){return parts;},PTS,get aim(){return aim;},set aim(v){aim=v;},pack,save,load,restore,draw,get awake(){let a=0,h=0;for(let t=0;t<NT;t++){a+=RUN[t]===1;h+=HRUN[t]===1;}return[a/NT,h/NT];},setStage,get stage(){return{x:stX,y:stY,w:stW,h:stH};},record,room,get au(){return au;},get tl(){return tl;},setShape,get pen(){return{shape,bw,bh,brush};},get tool(){return tool;},set tool(v){tool=v;},set form(v){form=v;},get sel(){return sel;},view,setView,zoomAt,openTray,zap,get HA(){return HA;},get RP(){return RP;},get PT(){return PT;},pump,gust,formula,writeF,eqText,EQS,equation,kindOf,carryOut,burnt,setGrav(v){grav=v;},get flow(){return{FU,FV,SOL,TF,FXN,FYN,fbox,PW,PH2};},get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
+window.game={make:{paint,assess,readFormula,placeFor,choose,unkey,fkey,pretty,lookup,makeUp,U0,tables:{UD,SEC,OXI,UB,IG,EX,HT,BR,LIM,MJ,RUNS}},get pic(){return[img.data,glow.data,gasI.data];},get rust(){return rust;},set rust(v){rust=v;},DICE,RS,NUM,launch,surface,M,get parts(){return parts;},PTS,get aim(){return aim;},set aim(v){aim=v;},pack,save,load,restore,draw,get awake(){let a=0,h=0;for(let t=0;t<NT;t++){a+=RUN[t]===1;h+=HRUN[t]===1;}return[a/NT,h/NT];},setStage,get stage(){return{x:stX,y:stY,w:stW,h:stH};},record,room,get au(){return au;},get tl(){return tl;},setShape,get pen(){return{shape,bw,bh,brush};},get tool(){return tool;},set tool(v){tool=v;},set form(v){form=v;},get sel(){return sel;},view,setView,zoomAt,openTray,zap,get HA(){return HA;},get RP(){return RP;},get PT(){return PT;},pump,gust,formula,writeF,eqText,EQS,equation,kindOf,carryOut,burnt,setGrav(v){grav=v;},get flow(){return{FU,FV,SOL,TF,FXN,FYN,fbox,PW,PH2};},get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
   count(){const o={};for(const t of T)if(t)o[M[t].key]=(o[M[t].key]||0)+1;return o;}};
 }
