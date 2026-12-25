@@ -46,12 +46,13 @@ function move(i,x,y,t,k,s){
     if(floor||T[j]&&!canEnter(j,den,s)){
       if((t===I.FLUB)&&VY[i]*grav>.5){VY[i]=-VY[i];return;}
       VX[i]=vx*(s===2?.9:.4);VY[i]=0;
+      if(s===2&&!floor&&!F[j]&&!WET[j]&&(VY[j]*grav>.12||y+2*grav>=0&&y+2*grav<Hh&&!T[j+W*grav])&&stateOf(T[j],K[j],j)===2){VY[i]=VY[j];VX[i]=vx;return;} // the water below is falling too: follow it
       if(!floor){const u=T[j];if(!F[j]&&stateOf(u,K[j],j)===2&&s===2&&u!==t&&DN[u]<den)return;
         const d=R()<.5?1:-1;for(const e of [d,-d]){const a=x+e;if(a>=0&&a<W&&canEnter(yy*W+a,den,s)&&(!F[y*W+a]||!F[j])){VX[i]=e*.3;VY[i]=grav*.5;swap(i,yy*W+a);return;}}}
       if(s===2){
         const lj=x>0?j-1:j,rj=x<W-1?j+1:j;
         if(!floor&&WET[i]&&WET[j]&&(WET[lj]||F[lj])&&(WET[rj]||F[rj]))return; // open pool: the wave solver levels it
-        const slow=t===I.STONE||t===I.GLASS||t===I.OIL||t===I.GOO||t===I.CARB;let d=R()<.5?1:-1,c=i;const n=slow?1:4;if(slow&&R()<.6)return;
+        const ru=runny(t,k);let d=R()<.5?1:-1,c=i;const n=ru>.7?4:1;if(ru<=.7&&R()>.2+ru*.35)return;
         for(let q=1;q<=n;q++){const a=x+d*q;if(a<0||a>=W)break;const m=y*W+a;if(T[m]&&(T[m]===t||!canEnter(m,den,s)))break;swap(c,m);c=m;}}
       return;}
   }
@@ -67,7 +68,7 @@ function move(i,x,y,t,k,s){
     if(!passes(j,den,s)){
       // which axis is blocked?
       const jv=r*W+a,jh=b*W+p,vb=r!==b&&!passes(jv,den,s),hb=p!==a&&!passes(jh,den,s);
-      if(vb||!hb){const o=vy,z=vb?jv:j;vy=clampV(hit(c,z,t,s,vx,vy,true));if(abs(o)>1&&!F[z])vx+=(R()-.5)*abs(o)*.5;vx*=s===2?.95:.8;}
+      if(vb||!hb){const o=vy,z=vb?jv:j;vy=clampV(hit(c,z,t,s,vx,vy,true));if(abs(o)>1&&!F[z]&&(s!==2||WET[z]))vx+=(R()-.5)*abs(o)*.5;vx*=s===2?.95:.8;}
       if(hb)vx=clampV(hit(c,jh,t,s,vx,vy,false));
       if(vb&&!hb&&p!==a&&!T[jh]){swap(c,jh);c=jh;}
       break;}
@@ -87,7 +88,7 @@ function waves(){
   const n=W*LM,R0=runs,r={top:new Int16Array(n).fill(-1),bot:new Int16Array(n),dep:new Float32Array(n),v:new Float32Array(n),ac:new Float32Array(n),to:new Int32Array(n).fill(-1),from:new Int32Array(n).fill(-1),damp:new Float32Array(n)};
   const Y=y=>grav>0?y:Hh-1-y;
   for(let x=0;x<W;x++){let l=0,top=-1,dep=0,gap=0,last=0,prevSolid=false;
-    const close=()=>{if(top>=0&&dep>=2){const q=x*LM+l;r.top[q]=top;r.bot[q]=last;r.dep[q]=dep;const t=T[Y(top)*W+x];r.damp[q]=t===I.STONE||t===I.GLASS||t===I.GOO||t===I.CARB?.85:t===I.OIL?.985:METAL[t]&&t!==80?.985:.9985;
+    const close=()=>{if(top>=0&&dep>=2){const q=x*LM+l;r.top[q]=top;r.bot[q]=last;r.dep[q]=dep;const t=T[Y(top)*W+x];{const ru=runny(t,K[Y(top)*W+x]);r.damp[q]=ru<.3?.85:ru<.75?.985:METAL[t]?.993:.9985;}
         for(let y=top;y<=last;y++){const i=Y(y)*W+x;if(liquid(i))WET[i]=1;}
         if(R0)for(let z=x*LM;z<x*LM+LM;z++)if(R0.top[z]>=0&&R0.top[z]-6<=last&&R0.bot[z]>=top-6){r.v[q]=R0.v[z];r.ac[q]=R0.ac[z];break;}
         l++;}top=-1;dep=0;gap=0;};
@@ -116,12 +117,12 @@ function waves(){
   for(let sub=0;sub<2;sub++){
     for(let a=0;a<n;a++)if(r.top[a]>=0)h[a]=lift(a);
     for(let a=0;a<n;a++){const b=r.to[a];if(b<0||r.top[a]<0)continue;const d=Math.min(26,r.dep[a],r.dep[b]);
-      r.v[a]=(r.v[a]+(h[a]-h[b])*.02)*Math.min(r.damp[a],r.damp[b]);const q=r.v[a]*d;r.ac[a]+=q>1?1:q<-1?-1:q;}
+      r.v[a]=(r.v[a]+(h[a]-h[b])*.02)*Math.min(r.damp[a],r.damp[b]);const q=r.v[a]*d;r.ac[a]+=q>3?3:q<-3?-3:q;}
   }
   // turn the flow into whole cells: err is how far a column's drawn height is from its true height
   const err=q=>(r.to[q]>=0?r.ac[q]:0)-(r.from[q]>=0?r.ac[r.from[q]]:0);
   for(let z=0;z<n*2;z++){const w=z%n,a=(tick+(z/n|0))&1?w:n-1-w,b=r.to[a];if(b<0||r.top[a]<0)continue;
-    for(let q=0;q<2;q++){const e=err(a)-err(b),ac=r.ac[a];const go=ac>1.2||e>1.02&&ac>-.2?1:ac<-1.2||e<-1.02&&ac<.2?-1:0;if(!go)break;
+    for(let q=0;q<6;q++){const e=err(a)-err(b),ac=r.ac[a];const go=ac>1.2||e>1.02&&ac>-.2?1:ac<-1.2||e<-1.02&&ac<.2?-1:0;if(!go)break;
       const f=go>0?a:b,g=go>0?b:a,s=Y(r.top[f])*W+(f/LM|0),ty=r.top[g]-1,d=Y(ty)*W+(g/LM|0);
       if(ty<0||r.top[f]>=r.bot[f]||!liquid(s)||F[d]||T[d]&&stateOf(T[d],K[d],d)!==3){r.ac[a]*=.5;r.v[a]*=.5;break;}
       swap(s,d);WET[s]=0;WET[d]=1;VX[d]=0;VY[d]=0;r.top[f]++;r.top[g]--;r.dep[f]--;r.dep[g]++;r.ac[a]-=go;}
@@ -168,7 +169,9 @@ const STR=[];{const wide=(q,a,b=a)=>q.split(' ').forEach(k=>{STR[I[k]]=[a,b];});
   for(const m of M)if(m)STR[m.id]=METAL[m.id]?(EP[m.id]<-2.5?[200,200]:[2600,2600]):[1200,200];
   wide('W Re Os Ir STEEL STAIN',10000);wide('Ti Mo Ta Nb V Hf',7500);wide('Cr Ni Co U Rh Ru',5200);wide('Fe BRONZE',4600);wide('BRASS Al Cu Zr Pt Pd Mn Mg',3400);wide('Ag Zn',2200);wide('Au',1500);wide('Pb Sn Tl SOLDER Bi AMAL',850);wide('MAGN',5200);/* checked against measured hardness */wide('Be',5200);wide('Al Mg',2600);wide('Cd Ca Eu Yb',1400);wide('In Ga',300);wide('ALLOY',5000);
   wide('WOOD',1700);wide('PLANT',500);wide('STONE',5000,900);wide('GLASS',5000,1000);wide('H2O',700,200);wide('SAND RUST ASH',800,120);wide('C',2500,500);wide('MITH UNOB',30000);wide('ADAM VIB BESK',1e9);}
-const strength=(t,k,q)=>{const m=ML[t];return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
+// metals keep their strength up to about a third of their melting temperature, then lose it fast: steel is down to half at some 600 °C. Figures are relative to room temperature
+const softAt=x=>{const a=x*x*4,b=a*a;return 1/(1+b*b*a);},SROOM=new Float32Array(N).fill(1),METALLIC=new Uint8Array(N);for(const m of M)if(m&&m.ml>0&&m.ml<8e9&&(METAL[m.id]||CD[m.id]===1&&!NOBLE[m.id])){METALLIC[m.id]=1;SROOM[m.id]=softAt(293/m.ml);}
+const strength=(t,k,q)=>{const m=ML[t];if(METALLIC[t])return STR[t][q]*Math.max(.02,Math.min(1,softAt(k/m)/SROOM[t]));return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
 function flood(i,from,to){const st=[i],out=[];B[i]=to;while(st.length){const c=st.pop();out.push(c);const x=c%W;for(const j of [x?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<NC&&F[j]===2&&B[j]===from&&T[j]){B[j]=to;st.push(j);}}return out;}
 const freshB=()=>{do nextB=nextB%65000+1;while(bod.has(nextB)||nextB===held);return nextB;};
 let MK=new Int32Array(0),mkN=0,SV=new Float32Array(0);
@@ -236,7 +239,7 @@ function stress(b,l,kick){
   const sup=l.filter(p=>p.ny*grav<-.35);if(!sup.length||b.live<24)return false;
   const c=Math.cos(b.th),s=Math.sin(b.th),n=b.n,X=new Int16Array(n),Y=new Int16Array(n);let x0=1e4,x1=-1e4,y0=1e4,y1=-1e4;
   for(let i=0;i<n;i++)if(b.on[i]){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,x=X[i]=Math.round(b.x+c*u-s*v),y=Y[i]=Math.round(b.y+s*u+c*v)*grav;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const nr=y1-y0+1,nc=x1-x0+1,mk=q=>({n:new Float32Array(q),s:new Float64Array(q),ss:new Float64Array(q),lo:new Float32Array(q).fill(1e4),hi:new Float32Array(q).fill(-1e4),sc:new Float64Array(q),st:new Float64Array(q),w:new Float64Array(q),wx:new Float64Array(q),u:new Float32Array(q)}),r=mk(nr),q=mk(nc),g=1+kick;
+  const nr=y1-y0+1,nc=x1-x0+1,mk=q=>({n:new Float32Array(q),s:new Float64Array(q),ss:new Float64Array(q),lo:new Float32Array(q).fill(1e4),hi:new Float32Array(q).fill(-1e4),sc:new Float64Array(q),st:new Float64Array(q),w:new Float64Array(q),wx:new Float64Array(q),u:new Float32Array(q),m:new Float32Array(q)}),r=mk(nr),q=mk(nc),g=1+kick;
   const tally=(o,k,p,t,kk,hd)=>{o.n[k]++;o.s[k]+=p;o.ss[k]+=p*p;if(p<o.lo[k])o.lo[k]=p;if(p>o.hi[k])o.hi[k]=p;o.sc[k]+=strength(t,kk,0)*hd;o.st[k]+=strength(t,kk,1)*hd;};
   let tot=0,tx=0;const add2=(x,y,w)=>{const a=Math.max(0,Math.min(nr-1,y-y0)),d=Math.max(0,Math.min(nc-1,x-x0));r.w[a]+=w;r.wx[a]+=w*(x-x0);q.w[d]+=w;};
   const lift=1-Math.min(.95,b.buoy/b.m);
@@ -247,15 +250,19 @@ function stress(b,l,kick){
   for(const p of sup){p.q=Math.max(0,1/sup.length+(sq>.5?off*(p.px-x0-mx)/sq:0));sum+=p.q;}
   for(const p of sup){p.q*=tot/(sum||1);add2(Math.round(p.px),Math.round(p.py)*grav,-p.q);if(p.o){if(p.o.nextT!==tick&&p.o.nextT!==tick-1)p.o.next=[];p.o.nextT=tick;p.o.next.push([p.gx,p.gy,p.q/g]);}}
   let best=0,axis=0,at=0,turn=1;
-  let N=0,Mx=0;for(let y=0;y<nr-1;y++){N+=r.w[y];Mx+=r.wx[y];const k=r.n[y];if(!k)continue;const xc=r.s[y]/k,J=r.ss[y]-k*xc*xc+k/12,bend=abs(Mx-N*xc)*((r.hi[y]-r.lo[y])/2+.5)/J,sg=N/k,u=Math.max((sg+bend)/(r.sc[y]/k),(bend-sg)/(r.st[y]/k));r.u[y]=u;if(u>best&&y>0){best=u;axis=0;at=y+y0;turn=Mx-N*xc;}}
-  let V=0,Mm=0;for(let x=0;x<nc-1;x++){V+=q.w[x];const k=q.n[x];if(k){const yc=q.s[x]/k,J=q.ss[x]-k*yc*yc+k/12,u=abs(Mm+V*.5)*((q.hi[x]-q.lo[x])/2+.5)/J/(q.st[x]/k);q.u[x]=u;if(u>best&&x>0){best=u;axis=1;at=x+x0;turn=Mm+V*.5;}}Mm+=V;}
+  let N=0,Mx=0;for(let y=0;y<nr-1;y++){N+=r.w[y];Mx+=r.wx[y];const k=r.n[y];if(!k)continue;const xc=r.s[y]/k,J=r.ss[y]-k*xc*xc+k/12,bend=abs(Mx-N*xc)*((r.hi[y]-r.lo[y])/2+.5)/J,sg=N/k,u=Math.max((sg+bend)/(r.sc[y]/k),(bend-sg)/(r.st[y]/k));r.u[y]=u;r.m[y]=Mx-N*xc;if(u>best&&y>0){best=u;axis=0;at=y+y0;turn=Mx-N*xc;}}
+  let V=0,Mm=0;for(let x=0;x<nc-1;x++){V+=q.w[x];const k=q.n[x];if(k){const yc=q.s[x]/k,J=q.ss[x]-k*yc*yc+k/12,u=abs(Mm+V*.5)*((q.hi[x]-q.lo[x])/2+.5)/J/(q.st[x]/k);q.u[x]=u;q.m[x]=Mm+V*.5;if(u>best&&x>0){best=u;axis=1;at=x+x0;turn=Mm+V*.5;}}Mm+=V;}
   b.util=best;for(let z=0;z<b.draw.length;z++){const i=b.di[z];if(b.on[i])SV[b.draw[z]]=Math.max(r.u[Y[i]-y0],q.u[X[i]-x0]);}
   if(best<=1)return false;
   // ductile material yields first: it bends at the worst cut, hardens as it stretches, and only tears once it runs out of stretch
   {let D=0,cnt=0,ix=0,iy=0;for(let i=0;i<n;i++)if(b.on[i]&&(axis?X[i]:Y[i])===at){const t=b.t[i],m=ML[t];D+=DUC[t]*(m<8e9&&b.k[i]>m*.5?2:1);ix+=b.tx[i];iy+=b.ty[i];cnt++;}
     if(cnt){D=best>30?0:D/cnt/100*1.3;const up=abs(c)>=.7071,col=axis?up:!up,i0=Math.round(col?ix/cnt:iy/cnt),st=col?b.sY:b.sX,off=col?b.offY:b.offX,w=off.length;
-      if(st[i0]<D&&w>4){const d=Math.min(.07,.006+(best-1)*.03),f=turn<0?-1:1,sc=up?sgn(c):sgn(s);
-        for(let j=0;j<w;j++){const z=j-i0,mag=Math.sqrt(z*z+9)-3;if(abs(z)<=4)st[j]+=d;if(axis)off[j]+=sc*f*grav*d*.5*mag;else if(z*sc*grav<0)off[j]+=(up?sc:-sc)*f*d*mag;}
+      if(st[i0]<D&&w>4){const d=Math.min(.07,.006+(best-1)*.03),sc=up?sgn(c):sgn(s),o=axis?q:r,base=axis?x0:y0,m=o.u.length;
+        // every stretch that carries more than it can takes its share of the bend, so a beam sags in a curve that follows its load
+        const loc=new Float64Array(m),num=new Uint16Array(m);for(let i=0;i<n;i++)if(b.on[i]){const p=(axis?X[i]:Y[i])-base;loc[p]+=col?b.tx[i]:b.ty[i];num[p]++;}
+        const bin=Math.max(1,Math.ceil(m/40)),bits=[];let all=0;for(let p=0;p<m;p+=bin){let e=0,at2=0,mo=0;for(let y=p;y<p+bin&&y<m;y++)if(o.u[y]>1&&num[y]){const v=o.u[y]-1;e+=v;at2+=v*loc[y]/num[y];mo+=v*sgn(o.m[y]);}if(e>0){bits.push([e,at2/e,mo<0?-1:1]);all+=e;}}
+        if(!all)bits.push([all=1,i0,turn<0?-1:1]);
+        for(const [e,i1,f] of bits){const h=d*e/all;for(let j=0;j<w;j++){const z=j-i1,mag=Math.sqrt(z*z+9)-3;if(abs(z)<=4)st[j]+=h;if(axis)off[j]+=sc*f*grav*h*.5*mag;else if(z*sc*grav<0)off[j]+=(up?sc:-sc)*f*h*mag;}}
         if(b.live>60&&(METAL[b.t[0]]||RING[b.t[0]][1]>.3))heard('groan',b.x,b.y,Math.sqrt(b.live));b.bent=true;geom(b);props(b);b.cool=1;return false;}}}
   // crack along the worst cut, with a ragged edge and some rubble
   const side=new Uint8Array(n),rag=[];let z=0;for(let i=0;i<500;i++){z=Math.max(-2,Math.min(2,z+(R()*3|0)-1));rag.push(z);}
@@ -339,7 +346,7 @@ function chunks(){
     if(fuel)b.om=b.om*.7-Math.sin(b.th)*.004; // anything carrying rocket fuel gets a simple guidance system, or it would tumble
     if(b.still&&abs(pu)+abs(pv)>b.m*G*.35)b.still=0;
     const pre=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad,parts2=1/((Math.min(12,Math.ceil(pre/.8)||1))+1);let l=touches(b),hitV=solve(b,l,parts2),soft=false,dug=b.dug;
-    b.vx=Math.max(-6,Math.min(6,b.vx));b.vy=Math.max(-6,Math.min(6,b.vy));b.om=Math.max(-4/b.rad,Math.min(4/b.rad,b.om));
+    b.vx=Math.max(-9,Math.min(9,b.vx));b.vy=Math.max(-9,Math.min(9,b.vy));b.om=Math.max(-4/b.rad,Math.min(4/b.rad,b.om));
     const sp=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad;
     // at rest only when the centre of mass sits over the supports; otherwise it is slowly starting to tip
     let s0=1e4,s1=-1e4;for(const p of l)if(p.ny*grav<-.35){if(p.px<s0)s0=p.px;if(p.px>s1)s1=p.px;}

@@ -85,7 +85,7 @@ function weather(){
   if(tick%30===0)ambient();
   if(tick%4===2){for(let c=0;c<HU.length;c++)if(RUN[CT[c]])HU[c]=CU[c]=0;for(let t0=0;t0<NT;t0++){if(!RUN[t0])continue;const x0=(t0%TW)<<4,y0=(t0/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++){const t=T[i];if(t===VAPR)HU[CI[i]]++;else if(t===CLOUD)CU[CI[i]]++;}}
     for(let a=0;a<PW;a++){let s=0,low=-1;for(let b=0;b<PH2;b++)if(CU[b*PW+a]>4){s+=CU[b*PW+a];low=b;}QC[a]=Math.max(0,QC[a]+(s>30?Math.min(160,s-30)*.00017:-.006));if(QC[a]>1&&R()<.05){for(let z=Math.max(0,a-9);z<Math.min(PW,a+10);z++)QC[z]*=.15;zap(a*4+(R()*4|0),Math.min(Hh-2,low*4+3));}}
-    if(plumes.length&&R()<.05){const p=plumes[0];if(p.r>40&&p.age>40&&p.age<p.life*.7)zap(Math.max(0,Math.min(W-1,p.x+(R()-.5)*p.r|0)),Math.max(1,p.y|0),p.r|0);}}
+    if(plumes.length&&R()<.012){const p=plumes[0];if(p.r>40&&p.age>40&&p.age<p.life*.3)zap(Math.max(0,Math.min(W-1,p.x+(R()-.5)*p.r|0)),Math.max(1,p.y|0),p.r|0);}}
   wind=env.sky?.13*Math.sin(tick/1100)+.05*Math.sin(tick/310):0;
   if(env.sky&&tick%2===0&&day>.35)for(let q=0;q<W/4;q++){const x=R()*W|0;for(let y=0;y<Hh;y++){const i=y*W+x,t=T[i];if(!t||t===VAPR)continue;if(t===CLOUD||t===SMOK){if(R()<.12)break;continue;}if(PH[t]===3)continue;if(K[i]<env.K+16*day)K[i]+=.9*HS[t];break;}}
   plume();magSeen=magCells;magCells=0;magnets();}
