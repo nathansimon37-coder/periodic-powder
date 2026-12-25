@@ -1,7 +1,7 @@
 /* ---------- weather, smoke, plasma, magnets and mushroom clouds ---------- */
 const VAPR=I.VAPR,CLOUD=I.CLOUD,SMOK=I.SMOK,PLAS=I.PLAS,MAGN=I.MAGN,SOIL=I.SOIL,SEED=I.SEED;
-let HU,CU,QC,FXN,FYN,flowing=false,GXM,GYM,HXM,HYM,magnetic=false,magCells=0,magSeen=0,bolts=[],plumes=[],flash=0,bangE=0,bangX=0,bangY=0,day=1,wind=0;
-function coarse(){const n=PW*PH2;HU=new Uint8Array(n);CU=new Uint8Array(n);QC=new Float32Array(PW);FXN=new Float32Array(n);FYN=new Float32Array(n);GXM=new Float32Array(n);GYM=new Float32Array(n);HXM=new Float32Array(n);HYM=new Float32Array(n);magnetic=flowing=false;bolts=[];plumes=[];flash=0;bangE=0;ambient();}
+let HU,CU,QC,FXN,FYN,flowing=false,GXM,GYM,HXM,HYM,magnetic=false,magCells=0,magSeen=0,bolts=[],plumes=[],flash=0,day=1,wind=0;
+function coarse(){const n=PW*PH2;HU=new Uint8Array(n);CU=new Uint8Array(n);QC=new Float32Array(PW);FXN=new Float32Array(n);FYN=new Float32Array(n);flowReset(n);GXM=new Float32Array(n);GYM=new Float32Array(n);HXM=new Float32Array(n);HYM=new Float32Array(n);magnetic=flowing=false;bolts=[];plumes=[];flash=0;ambient();}
 // air temperature by height: outdoors it gets colder as you go up, and follows the sun
 function ambient(){day=env.sky?.5+.5*Math.sin(tick/1500+.9):1;if(!AMB||AMB.length!==Hh)AMB=new Float32Array(Hh);for(let y=0;y<Hh;y++)AMB[y]=env.K+(env.sky?4*(day-.5)-env.lapse*(1-y/Hh):0);}
 // how many cells in 16 can be water vapour before the air is full: doubles about every 10 degrees, like the real curve
@@ -11,13 +11,13 @@ spec('H2O',(i,x,y,s)=>{
   if(s===3){const c=CI[i];if(RP[c]<.5&&airy()&&R()<.12&&emptyNb(x,y)>=0){T[i]=VAPR;L[i]=0;return true;}return;}
   if(s===2&&y&&!T[i-W]&&R()<.0035*LZ&&airy()){const c=CI[i-W],h=holds(K[i]);if(HU[c]<h&&R()<(1-HU[c]/h)*Math.min(4,.35*Math.exp((K[i]-293)/22))){const k=K[i];put(i,VAPR,k);swap(i,i-W);return true;}}});
 // outdoors, moisture mixes through the lower and middle air rather than shooting straight to the top
-const mix=(i,x,y)=>{if(!env.sky||flowing||K[i]>AMB[y]+15)return false;if(R()<.5)return true;const h=y/Hh-.3-.09*Math.sin(x*.043+tick*.0005)-.06*Math.sin(x*.097-tick*.0003),up=Math.max(-.45,Math.min(.45,h*2)),r=R();let a=x,b=y;if(r<.5)a+=R()<.5?-1:1;else b+=R()<.5+up?-1:1;if(a<0)a=W-1;else if(a>=W)a=0;const j=b*W+a;if(b>=0&&b<Hh&&!T[j])swap(i,j);return true;};
+const mix=(i,x,y)=>{if(!env.sky||blowy(CI[i])||K[i]>AMB[y]+15)return false;if(R()<.5)return true;const h=y/Hh-.3-.09*Math.sin(x*.043+tick*.0005)-.06*Math.sin(x*.097-tick*.0003),up=Math.max(-.45,Math.min(.45,h*2)),r=R();let a=x,b=y;if(r<.5)a+=R()<.5?-1:1;else b+=R()<.5+up?-1:1;if(a<0)a=W-1;else if(a>=W)a=0;const j=b*W+a;if(b>=0&&b<Hh&&!T[j])swap(i,j);return true;};
 spec('VAPR',(i,x,y)=>{if(R()>.3)return mix(i,x,y);const h=HU[CI[i]]||1,n=holds(K[i]);
   const j=nb(x,y);if(j>=0&&T[j]&&T[j]!==VAPR&&T[j]!==CLOUD&&T[j]!==FIRE&&T[j]!==SMOK&&h>holds(K[j])*1.3&&K[j]<350&&R()<.2){put(i,WATER,Math.min(K[i],K[j]+6));return true;}
   if(h>n&&R()<.5*(1-n/h)){put(i,CLOUD,K[i]);return true;}});
 spec('CLOUD',(i,x,y)=>{const c=CI[i];if(R()<.06){const n=holds(K[i]);if(HU[c]<n*.6&&CU[c]<n*4){T[i]=VAPR;return true;}}
   if(CU[c]>10&&R()<.00028*(CU[c]-10)*(c>=PW&&CU[c-PW]>6?1.6:.6)){const k=K[i];put(i,WATER,k<267?Math.min(k,262):Math.max(k,275));return true;}
-  if(flowing||K[i]>AMB[y]+12)return; // hot cloud rises like any gas, cool cloud just floats
+  if(blowy(c)||K[i]>AMB[y]+12)return; // hot cloud rises like any gas, cool cloud just floats
   if(wind&&R()<Math.abs(wind)*(1.5-y/Hh)){let a=x+Math.sign(wind);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]||T[j]===VAPR)swap(i,j);return true;}
   if(R()>.45)return true;
   // droplets drift towards thicker cloud nearby, so it gathers into heaps instead of thinning to haze
@@ -26,7 +26,8 @@ spec('CLOUD',(i,x,y)=>{const c=CI[i];if(R()<.06){const n=holds(K[i]);if(HU[c]<n*
   else if(a>=0&&b>=0&&a<PW&&b<PH2&&CU[b*PW+a]>CU[c]){dx=Math.sign(a-cx);dy=R()<.6?Math.sign(b-cy):0;}
   else if(R()<.12){const d=R()*4|0;dx=DX[d];dy=DY[d];}else return true;
   const u=x+dx,v=y+dy,j=v*W+u;if(u>=0&&v>=0&&u<W&&v<Hh&&(!T[j]||T[j]===VAPR)&&(CI[j]===c||CU[CI[j]]<13))swap(i,j);return true;});
-spec('SMOK',(i,x,y)=>{if(L[i]<=0)L[i]=260+R()*340;if(--L[i]<=1){T[i]=0;return true;}if(!plumes.length&&K[i]<AMB[y]+25&&R()>.3)return true;});
+// cold smoke just hangs there; lifted dust comes down again as what it was
+spec('SMOK',(i,x,y)=>{if(L[i]<=0)L[i]=260+R()*340;if(--L[i]<=1){const a=A[i];if(a===I.SAND||a===SOIL||a===I.ASH||a===I.STONE)put(i,a,K[i]);else T[i]=0;return true;}if(!blowy(CI[i])&&K[i]<AMB[y]+25){if(R()<.12)drift(i,x,y,(R()-.5)*3+wind*4*(1.4-y/Hh),(R()-.47)*3);return true;}});
 spec('PLAS',(i,x,y)=>{K[i]*=.988;if(K[i]<3600){const a=A[i];if(a){T[i]=a;A[i]=0;}else put(i,R()<.3?FIRE:0,Math.min(K[i],2500));return true;}
   const n=nb(x,y);if(n>=0&&T[n]&&T[n]!==PLAS&&CO[T[n]]>0){K[n]+=(K[i]-K[n])*.02*Math.min(1.6,2.4/capAt(T[n],K[n],CI[n]));if(CD[T[n]]&&!C[n]&&R()<.02)C[n]=4;}
   if(R()<.004)shoot(x,y,3,1.5);});
@@ -67,24 +68,6 @@ function struck(j,a,b){const t=T[j];if(CD[t]&&t!==WATER&&!C[j])C[j]=4;if(EX[t]||
   if(t===I.SAND||t===SOIL)for(let q=0,c=j;q<9&&c<NC;q++){if(T[c]!==t)break;K[c]=Math.max(K[c],2600);c+=W+(R()*3|0)-1;}else if(!EX[t])K[j]+=t===WATER?40:400;
   if(AIRM)AP[CI[j]]+=26;for(let q=0;q<10;q++)shoot(a,Math.max(0,b-1),3,2);}
 
-// a big blast leaves a hot bubble that rises as a ring of rolling air: up through the middle, out over the top, down the sides
-function mushroom(x,y,r){if(!AIRM||grav<=0)return;if(plumes.length>2)plumes.shift();let g=y|0;const gx=Math.max(0,Math.min(W-1,x|0));while(g<Hh-1&&GASY(T[g*W+gx]))g++;plumes.push({x,y:Math.min(y,g),g,r,R:r*.42,age:0,top:Math.max(r*.6,Hh*.36),life:320+r*4,dust:T[g*W+gx]||I.STONE});}
-function plume(){
-  if(bangE>1500&&plumes.length<2){mushroom(bangX/bangE,bangY/bangE,Math.min(30,Math.sqrt(bangE)*.42));bangE=-3000;}bangE*=.82;if(Math.abs(bangE)<20){bangE=0;}bangX*=.82;bangY*=.82;if(bangE<=0)bangX=bangY=0;
-  if(!plumes.length){flowing=false;return;}flowing=true;FXN.fill(0);FYN.fill(0);
-  for(const p of plumes){p.age++;const f=p.age/p.life,fade=Math.min(1,p.age/12)*Math.min(1,(1-f)*2.2);if(p.y>p.top)p.y-=(.3+p.r*.0075)*Math.min(1,fade+.1);p.R=Math.min(p.r*.62,p.R+p.r*.0012);
-    const v=(1.5+p.r*.034)*fade,G2=v*p.R*.62,a2=p.R*p.R*.16,reach=p.r*2.6,x0=Math.max(0,(p.x-reach)>>2),x1=Math.min(PW-1,(p.x+reach)>>2);
-    for(let b=0;b<PH2;b++){const Y=b*4+2;if(Y>p.g+8)break;for(let a=x0;a<=x1;a++){const c=b*PW+a;if(BLK[c])continue;const X=a*4+2,yc=p.y,dy=Y-yc;let u=0,w=0;
-      for(const s of [-1,1]){const dx=X-(p.x+s*p.R),q=G2/(dx*dx+dy*dy+a2);u+=-s*dy*q;w+=s*dx*q;}
-      if(Y>yc){const e=(X-p.x)/(p.r*.2+2),st=Math.exp(-e*e)*v*1.15;w-=st;const near=Math.exp(-(((p.g-Y)/(p.r*.14+3))**2)),far=(X-p.x)/p.r;if(Math.abs(far)<1.7)u-=Math.sign(far)*Math.min(1,Math.abs(far)*3)*near*v*.55;}
-      const e2=(X-p.x)/(p.R*2.5),over=(yc-Y)/(p.R*1.25*Math.sqrt(Math.max(.06,1-e2*e2)));if(over>.55){const q=Math.exp(-(((over-.55)*3)**2));w=w*q+(over>1?.35*fade:0);u*=.4+.6*q;}
-      FXN[c]+=u;FYN[c]+=w;}}
-    const n=p.age<p.life*.5?p.r*1.05*fade:0;for(let q=0;q<n;q++){const top=R()<.68,X=Math.round(p.x+(top?(R()+R()+R()-1.5)*p.R*1.75:(R()+R()-1)*p.r*.24)),Y=Math.round(top?p.y-p.R*.12+(R()+R()-1)*p.R*.8:p.g-R()*p.r*.3);if(X<0||Y<0||X>=W||Y>=Hh)continue;const j=Y*W+X;if(!GASY(T[j])||T[j]===SMOK)continue;
-      put(j,SMOK,top?Math.max(500,2700*(1-f*2.1)+R()*900):600+R()*900);A[j]=p.dust;L[j]=p.life*(.55+R()*.6);}
-    // loose ground gets sucked up the stem
-    for(let q=0;q<p.r*.5*fade;q++){const X=Math.round(p.x+(R()+R()-1)*p.r*.6);if(X<0||X>=W)continue;let Y=Math.max(0,p.g-p.r*.5|0);while(Y<Hh-1&&GASY(T[Y*W+X]))Y++;const j=Y*W+X;if(!F[j]&&T[j]&&DN[T[j]]<6){VY[j]=-(1.2+R()*v);VX[j]=(p.x-X)*.05;}}}
-  plumes=plumes.filter(p=>p.age<p.life);}
-
 // magnets: every magnet is half north, half south, and the poles turn with the piece
 const FERRO=[],CURIE=[];for(const [k,s,c] of [['Fe',1,1043],['Co',.9,1388],['Ni',.45,631],['STEEL',.95,1040],['MAGN',.6,585],['Gd',.8,293]]){FERRO[I[k]]=s;CURIE[I[k]]=c;}
 spec('MAGN',(i,x,y)=>{magCells++;if(K[i]>585)L[i]=0;});
@@ -102,7 +85,7 @@ function weather(){
   if(tick%30===0)ambient();
   if(tick%4===2){for(let c=0;c<HU.length;c++)if(RUN[CT[c]])HU[c]=CU[c]=0;for(let t0=0;t0<NT;t0++){if(!RUN[t0])continue;const x0=(t0%TW)<<4,y0=(t0/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++){const t=T[i];if(t===VAPR)HU[CI[i]]++;else if(t===CLOUD)CU[CI[i]]++;}}
     for(let a=0;a<PW;a++){let s=0,low=-1;for(let b=0;b<PH2;b++)if(CU[b*PW+a]>4){s+=CU[b*PW+a];low=b;}QC[a]=Math.max(0,QC[a]+(s>30?Math.min(160,s-30)*.00017:-.006));if(QC[a]>1&&R()<.05){for(let z=Math.max(0,a-9);z<Math.min(PW,a+10);z++)QC[z]*=.15;zap(a*4+(R()*4|0),Math.min(Hh-2,low*4+3));}}
-    if(plumes.length&&R()<.05){const p=plumes[0];if(p.r>40&&p.age>40&&p.age<p.life*.7)zap(Math.max(0,Math.min(W-1,p.x+(R()-.5)*p.R*2|0)),Math.max(1,p.y|0),p.r|0);}}
+    if(plumes.length&&R()<.05){const p=plumes[0];if(p.r>40&&p.age>40&&p.age<p.life*.7)zap(Math.max(0,Math.min(W-1,p.x+(R()-.5)*p.r|0)),Math.max(1,p.y|0),p.r|0);}}
   wind=env.sky?.13*Math.sin(tick/1100)+.05*Math.sin(tick/310):0;
   if(env.sky&&tick%2===0&&day>.35)for(let q=0;q<W/4;q++){const x=R()*W|0;for(let y=0;y<Hh;y++){const i=y*W+x,t=T[i];if(!t||t===VAPR)continue;if(t===CLOUD||t===SMOK){if(R()<.12)break;continue;}if(PH[t]===3)continue;if(K[i]<env.K+16*day)K[i]+=.9*HS[t];break;}}
   plume();magSeen=magCells;magCells=0;magnets();}

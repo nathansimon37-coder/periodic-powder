@@ -1,0 +1,23 @@
+// 2.7: air that moves by itself: convection, chimneys, mushroom clouds, dust
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let bad=0;const ok=(n,v,x='')=>{console.log(v?'ok  ':'FAIL',n,x);if(!v)bad++;};
+const pg=async(size)=>{const p=await b.newPage({viewport:{width:1200,height:760}});p.setDefaultTimeout(90000);p.on('pageerror',e=>ok('no page error',false,e.message+e.stack.split('\n')[1]));await p.goto('file://'+__dirname+'/../game/index.html?size='+size);await p.waitForFunction('window.game');await p.evaluate(()=>{game.pause(true);game.setEnv(game.ENVS[0]);game.wipe();});return p};
+const jobs=[
+async()=>{const p=await pg(100000);const r=await p.evaluate(()=>{const g=game,o={},s=()=>g.s;const fire=()=>{for(let i=0;i<s().T.length;i++)if(s().T[i]===g.I.WOOD)s().K[i]=950;};
+  g.rect(0,.95,1,1,'STONE',{f:1});g.rect(.45,.85,.55,.95,'WOOD',{f:1});fire();for(let i=0;i<150;i++)g.step();const f=g.flow,P=f.PW,at=(A,x,y)=>A[(y*f.PH2|0)*P+(x*P|0)];
+  let up=0,inL=0,inR=0;for(let y=.55;y<.8;y+=.03){let m=0;for(let x=.4;x<.6;x+=.01)m=Math.min(m,at(f.FYN,x,y));up+=m/9;}for(let y=.85;y<.94;y+=.02){inL+=at(f.FXN,.38,y);inR+=at(f.FXN,.62,y);}o.up=up;o.inL=inL;o.inR=inR;
+  // what flows in must flow out, in every open square
+  let dv=0,n=0;for(let y=4;y<f.PH2-4;y++)for(let x=4;x<P-4;x++){const c=y*P+x,v=Math.abs(f.FU[c]-f.FU[c-1]+f.FV[c]-f.FV[c-P]);if(f.SOL[c]||f.SOL[c-1]||f.SOL[c+1]||f.SOL[c-P]||f.SOL[c+P])continue;dv+=v;n+=Math.abs(f.FU[c])+Math.abs(f.FV[c]);}o.leak=dv/n;
+  for(let i=0;i<s().T.length;i++)if(s().T[i]===g.I.WOOD||s().T[i]===g.I.FIRE)g.put(i,0,293);for(let i=0;i<s().K.length;i++)s().K[i]=293;for(let i=0;i<1200;i++)g.step();o.rest=g.flow.fbox;
+  // zero gravity: hot air has nowhere to go
+  g.wipe();g.setGrav(0);g.rect(.45,.45,.55,.55,'WOOD',{f:1});fire();for(let i=0;i<100;i++)g.step();let z=0;for(const v of g.flow.FYN)z=Math.max(z,Math.abs(v));o.zero=z;g.setGrav(1);return o});console.log('    ',JSON.stringify(r));
+  ok('hot air rises over a fire',r.up<-.25,r.up);ok('fresh air is drawn in from both sides',r.inL>.05&&r.inR<-.05,[r.inL,r.inR]);ok('air neither piles up nor vanishes',r.leak<.08,r.leak);ok('it calms down after the fire is out',!r.rest,r.rest);ok('no draught without gravity',r.zero<.05,r.zero);await p.close()},
+async()=>{const p=await pg(400000);const r=await p.evaluate(()=>{const g=game,o={duds:0,shots:[]};g.loadScene('Atomic test');const s=g.s,W=s.W,H=s.H;for(let i=0,c=0;i<s.T.length&&c<10;i++)if(s.T[i]===g.I.GUN){s.K[i]=1500;c++;}
+  const width=(A)=>{let a=0,n=0,q=0;for(const x of A){a+=x;n++;}a/=n||1;for(const x of A)q+=(x-a)**2;return[Math.sqrt(q/(n||1)),a,n];};let top=[];
+  for(let t=1;t<=400;t++){g.step();if([90,220,400].includes(t)){const hi=[],lo=[];let ys=0,n=0;for(let i=0;i<s.T.length;i++)if(s.T[i]===g.I.SMOK){const y=i/W|0;ys+=y;n++;(y<H*.42?hi:y<H*.7?lo:[]).push(i%W);}o.shots.push({t,mean:ys/n/H,cap:width(hi).map(v=>+v.toFixed(1)),stem:width(lo).map(v=>+v.toFixed(1))});}}
+  const f=g.flow,P=f.PW;let l=0,r=0;for(let y=4;y<f.PH2*.75;y++)for(let x=2;x<P-2;x++){const c=y*P+x,w=(f.FYN[c+1]-f.FYN[c-1])-(f.FXN[c+P]-f.FXN[c-P]);if(x<P/2)l+=w;else r+=w;}o.spin=[l,r];o.W=W;return o});console.log('    ',JSON.stringify(r));const [a,m,z]=r.shots;
+  ok('the cloud climbs by itself',a.mean>m.mean+.05&&m.mean>z.mean-.02,[a.mean,m.mean,z.mean]);ok('cap is much wider than the stem was',z.cap[0]>m.stem[0]*1.6&&z.cap[2]>3000,[z.cap,m.stem]);ok('cap stands over the crater',Math.abs(z.cap[1]/r.W-.5)<.1,z.cap[1]/r.W);ok('the two sides roll opposite ways',r.spin[0]*r.spin[1]<0,r.spin);await p.close()},
+async()=>{const p=await pg(100000);const r=await p.evaluate(()=>{const g=game,o={n:0};const t0=performance.now();for(let k=0;k<20;k++){g.loadScene('Atomic test');const s=g.s;for(let i=0,c=0;i<s.T.length&&c<10;i++)if(s.T[i]===g.I.GUN){s.K[i]=1500;c++;}for(let i=0;i<45;i++){g.step();if(g.plumes.some(p=>p.r>50)){o.n++;break;}}}
+  // dust lifted by moving air is still sand and comes down as sand
+  g.setEnv(g.ENVS[0]);g.wipe();g.rect(0,.8,1,1,'SAND');const c=k=>g.count()[k]||0,n0=c('SAND');for(let i=0;i<30;i++)g.step();const s=g.s;for(let y=s.H*.6|0;y<s.H*.78;y++)for(let x=s.W*.42|0;x<s.W*.58;x++)s.K[y*s.W+x]=5000;for(const i in g.HA)g.HA[i]=12;let most=0;for(let i=0;i<1700;i++){g.step();if(i%50===0)most=Math.max(most,c('SMOK'));}o.dust=most;o.back=c('SAND')+c('SMOK')-n0;return o});console.log('    ',JSON.stringify(r));
+  ok('the bomb goes off every time',r.n===20,r.n);ok('dust comes back down as sand',r.dust>15&&Math.abs(r.back)<=3,[r.dust,r.back]);await p.close()},
+];const m=process.argv[2];await Promise.all((m?[jobs[m]]:jobs).map(j=>j().catch(e=>ok('job',false,e.message.slice(0,400)))));await b.close();process.exit(bad?1:0)})()

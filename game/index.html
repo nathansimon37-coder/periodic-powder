@@ -54,12 +54,14 @@ input[type=range]{accent-color:var(--hot);width:110px;height:38px}
 .list i{width:16px;height:22px;border-radius:3px;flex:none;border:1px solid #0004}
 .table button:hover{filter:brightness(1.15)}
 #pal button[aria-pressed=true]{background:var(--hot)!important;outline:2px solid #fff}
+@media(max-width:1420px){#bar{gap:6px}#bar button{padding-left:8px;padding-right:8px}#bar #now{width:128px}#size{width:64px}}
 @media(max-width:760px){#bar{flex-wrap:nowrap;overflow-x:auto}#now{width:130px;flex:none}#bar button{flex:none}#tabs{margin:0}.table{width:720px}#tray{left:6px;right:6px;bottom:6px}#q{margin:0}#pal button{touch-action:manipulation}}
 </style></head><body>
 <main id="stage"><canvas id="cv" aria-label="Particle chamber. Click or drag to pour the selected material."></canvas><div id="probe"></div><canvas id="mini" title="Click to go there" hidden></canvas>
 <section id="tray" aria-label="Menu" hidden>
 <div id="info" aria-live="polite"><div id="sym"></div><div><b id="nm"></b> <span id="st"></span><p id="fx"></p><dl id="props"></dl></div></div>
 <div class="panel" data-p="mat"><div id="pal"></div><div class="row"><div class="row" id="place"><div class="seg" id="form" role="group" aria-label="Place as"></div><div class="seg" id="heat" role="group" aria-label="Pour temperature"></div></div><input id="q" type="search" placeholder="Find a material" aria-label="Find a material"></div></div>
+<div class="panel" data-p="parts"><div class="list" id="parts"></div><div class="row"><span>Fire them</span><div class="seg" id="aim" role="group" aria-label="Direction"></div><span>Magnets bend the charged ones. Quarks and gluons are missing because they never come out on their own.</span></div></div>
 <div class="panel" data-p="tools"><div class="row" id="tools"></div>
 <dl id="keys"><div><dt>Shift + drag</dt><dd>Straight line</dd></div><div><dt>Ctrl + drag</dt><dd>Filled box</dd></div><div><dt>Ctrl + Shift + click</dt><dd>Fill an area</dd></div><div><dt>Alt while dragging</dt><dd>45° lines, square boxes</dd></div><div><dt>Scroll</dt><dd>Brush size</dd></div><div><dt>Shift or Ctrl + scroll</dt><dd>Brush width or height</dd></div><div><dt>Tab</dt><dd>Brush shape</dd></div><div><dt>Right button</dt><dd>Erase, with all of these</dd></div><div><dt>Middle click</dt><dd>Pick a material</dd></div><div><dt>Ctrl + Z</dt><dd>Undo</dd></div></dl></div>
 <div class="panel" data-p="world">

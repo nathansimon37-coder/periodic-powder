@@ -274,7 +274,7 @@ const shoot=(x,y,kind,sp=1.6)=>{if(parts.length>(kind===3?700:2400))return;const
 const tough=t=>Math.max(.12,Math.min(1,3000/STR[t][1])); // strong metals mostly stay whole in a blast
 function boom(i,r,k){
   if(!r||booms++>14){if(r)heard('boom',i%W,i/W|0,r,!k);K[i]=Math.max(K[i],k*.5);if(r&&AIRM)AP[cell4(i)]=Math.min(400,AP[cell4(i)]+r*3);return;}
-  const cx=i%W+.5,cy=(i/W|0)+.5,n=Math.ceil(r*6.5);heard('boom',cx,cy,r,!k);if(k&&bangE>=0){bangE+=r*r;bangX+=r*r*cx;bangY+=r*r*cy;}
+  const cx=i%W+.5,cy=(i/W|0)+.5,n=Math.ceil(r*6.5);heard('boom',cx,cy,r,!k);
   if(!k)rings.push({x:cx,y:cy,r,l:1,cold:1}); if(AIRM){const h=r>20?r*.09|0:0,px=i%W>>2,py=(i/W|0)>>2,v=Math.min(160,r*r*.5+r*2);for(let b=-h;b<=h;b++)for(let a=-h;a<=h;a++)if(a*a+b*b<=h*h&&px+a>=0&&py+b>=0&&px+a<PW&&py+b<PH2){const c=(py+b)*PW+px+a;if(!BLK[c]||!a&&!b)AP[c]=Math.min(600,AP[c]+v);}} shake=Math.min(9,shake+r/5);
   for(let a=0;a<n;a++){const g=(a+R())/n*6.283,dx=Math.cos(g),dy=Math.sin(g);let e=r,x=cx,y=cy;
     while(e>0){x+=dx;y+=dy;if(x<0||y<0||x>=W||y>=Hh)break;const j=(y|0)*W+(x|0),t=T[j],q=e/r;wake(j);if(k)warm(j);
@@ -311,7 +311,7 @@ function fission(i,x,y){fissions++;if(!surge&&fissions<2){fx=x;fy=y;}fx+=(x-fx)*
 const spec=(k,f)=>SP[I[k]]=f;
 spec('FIRE',(i,x,y)=>{if(--L[i]<=0){const a=A[i];if((a===I.WOOD||a===I.OIL||a===I.PLANT||a===I.C||a===I.S||a===I.FUEL)&&R()<.4&&AIRM){put(i,I.SMOK,Math.min(K[i],650));L[i]=120+R()*260;}else T[i]=0;return true;}const n=nb(x,y);if(n>=0&&T[n]&&T[n]!==FIRE){if(CO[T[n]]>0&&K[n]<K[i])K[n]+=(K[i]-K[n])*.12*Math.min(1.6,2.4/capAt(T[n],K[n],CI[n]));const u=T[n]>NZ&&FC[A[n]]?A[n]:T[n];if(FC[u])A[i]=u;}});
 spec('FUEL',(i,x,y)=>{if(K[i]>600&&R()<.16){for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a;if(T[n]&&T[n]!==FIRE)continue;put(i,FIRE,2400);A[i]=I.FUEL;if(AIRM||1)AP[CI[n]]=Math.min(240,AP[CI[n]]+26);for(let e=0;e<8;e++){const p=x+DX[e],q=y+DY[e];if(p>=0&&q>=0&&p<W&&q<Hh&&T[q*W+p]===I.FUEL&&R()<.7)K[q*W+p]=900;}return true;}}return true;});
-spec('Po',(i,x,y)=>{if(K[i]>700&&R()<.3){const n=nb(x,y);if(n>=0&&T[n]===I.Be)shoot(x,y,0);}});
+spec('Po',(i,x,y)=>{if(K[i]>700&&L[i]<3){for(let q=0;q<4;q++){const n=nb(x,y);if(n>=0&&T[n]===I.Be){L[i]++;for(let z=0;z<6;z++)shoot(x,y,0);break;}}}});
 spec('SAND',(i,x,y,s)=>{if(s===2)T[i]=I.GLASS;});
 spec('BATT',(i,x,y)=>{if((tick+x)%10===0)for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a>=0&&b>=0&&a<W&&b<Hh){const n=b*W+a;if(CD[T[n]]&&!C[n])C[n]=4;}}return true;});
 spec('ENER',(i,x,y)=>{if(tick%8===0){const n=nb(x,y);if(n>=0&&CD[T[n]]&&!C[n]){C[n]=4;if(--L[i]<=0)put(i,I.GLASS);}}});
@@ -351,6 +351,8 @@ function canEnter(j,den,s){ // may something of this density sink into cell j?
 }
 //MOVE
 //WEATHER
+//FLOW
+//PARTICLES
 // materials with a life of their own keep their square awake; these only act when something else changes
 WETT[0]=0;for(const m of M)if(m&&m.phase===3)WETT[m.id]=0;
 const BUSY=new Uint8Array(N);for(const m of M)if(m)BUSY[m.id]=SP[m.id]&&!['H2O','SOIL','WOOD','PLANT','VIB','GOO','CARB'].includes(m.key)||RD[m.id]>0||HOTK[m.key]||m.id===98||m.id===FIRE?1:0;
@@ -403,16 +405,18 @@ function heat(){ // energy flows with conductivity; each cell's temperature move
     for(let x=a<<4,i=y*W+x;x<x1;x++,i++){const t=T[i],c=t?CO[t]:airC;let k=K[i];const k0=k,qa=Q[i];
       if(c){if(x<W-1){const j=i+1,d=k-K[j];if(d!==0){const u=T[j],e=u?CO[u]:airC;if(e){const qb=Q[j],lim=.35*(qa<qb?qa:qb);let f=(c<e?c:e)*.9;if(f>lim)f=lim;f*=d;k-=f/qa;K[j]+=f/qb;}}}
         if(!last){const j=i+W,d=k-K[j];if(d!==0){const u=T[j],e=u?CO[u]:airC;if(e){const qb=Q[j],lim=.35*(qa<qb?qa:qb);let f=(c<e?c:e)*.9;if(f>lim)f=lim;f*=d;k-=f/qa;K[j]+=f/qb;}}}}
-      if(!t)k+=(amb-k)*.06;const g=k-k0;if(g>m)m=g;else if(-g>m)m=-g;
+      if(!t)k+=(amb+(flowing?TF[CI[i]]:0)-k)*.06;else if(flowing&&PH[t]===3&&t!==FIRE){const h=TF[CI[i]];if(h>2||h<-2)k+=(amb+h-k)*.05;}const g=k-k0;if(g>m)m=g;else if(-g>m)m=-g;
       K[i]=k>15000?15000:k<1?1:k;}
     if(m>.04)HA[tl0]=10;}}
 }
 function particles(){
   const out=[];
-  for(const p of parts){let alive=--p.l>0;
+  for(const p of parts){ // what is set free here still moves in the same tick, as a chain reaction needs
+    let alive=--p.l>0;
     for(const h of holeList){const dx=h.x+.5-p.x,dy=h.y+.5-p.y,d=Math.hypot(dx,dy)||1;if(d<h.h+1.5){alive=false;const j=h.y*W+h.x;if(T[j]===HOLE)L[j]=Math.min(27000,L[j]+.2);break;}
       const v=Math.hypot(p.vx,p.vy),g=Math.min(.6,h.h*h.h*1.6/(d*d)+h.h*.06/d);p.vx+=dx/d*g;p.vy+=dy/d*g;if(p.k!==1&&p.k!==2){const w=(p.vx*-dy+p.vy*dx)/d*Math.min(.12,h.h*.35/d);p.vx+=dy/d*w;p.vy-=dx/d*w;} // sideways speed bleeds off, so orbits spiral in
       const u=Math.hypot(p.vx,p.vy)||1,cap=p.k===1||p.k===2?v:Math.min(u,3.2);p.vx*=cap/u;p.vy*=cap/u;} // rays only bend; neutrons and sparks also speed up
+    if(p.k>3){if(alive&&subatom(p)||!alive&&p.l<=0&&settle(p,Math.max(0,Math.min(W-1,p.x)),Math.max(0,Math.min(Hh-1,p.y))))out.push(p);continue;}
     if(!alive)continue;p.x+=p.vx;p.y+=p.vy;
     if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)continue;
     if(p.k===3){p.vy+=.06*grav;if(alive)out.push(p);continue;}
@@ -448,7 +452,11 @@ function step(){
   sparks();heat();particles();
   surge=surge*.75+fissions;
   if(surge>85&&fissions>8){const big=Math.min(W,Hh),r=Math.min(120,big*.45,74+(surge-85)*.45),x=Math.max(1,Math.min(W-2,Math.round(fx))),y=Math.max(1,Math.min(Hh-2,Math.round(fy)));
-    for(let q=0;q<4;q++){booms=0;boom(Math.round(y-q*2)*W+x,q?r*.6:r,9000);}booms=0;bangE=0;for(const v of [1,1.7,2.4])rings.push({x,y,r:r*v,l:1});heard('nuke',x,y,r);flash=1.6;shake=9;plumes=[];mushroom(x,y,r);if(AIRM){const g=plumes[0]?plumes[0].g:y;for(let a=Math.max(1,x-r*2|0);a<Math.min(W-1,x+r*2);a++){const d=(a-x)/r,p=Math.exp(-d*d*.8);let b=Math.max(0,g-r|0);while(b<Hh-1&&(!T[b*W+a]||PH[T[b*W+a]]===3))b++;for(let q=0;q<r*.3*p&&b+q<Hh;q++){const j=(b+q)*W+a;if(F[j]||!T[j])continue;VY[j]=-(2+5*p)*(.35+R())*(1-q/(r*.34));VX[j]=(d+R()-.5)*3.2*p;}}// the flash itself sets fire to anything in plain sight
+    for(let q=0;q<4;q++){booms=0;boom(Math.round(y-q*2)*W+x,q?r*.6:r,9000);}booms=0;for(const v of [1,1.7,2.4])rings.push({x,y,r:r*v,l:1});heard('nuke',x,y,r);flash=1.6;shake=9;plumes=[];blastMark(x,y,r);if(AIRM){// ground and bomb turned to vapour; as it rises and cools it condenses into the soot and dust the cloud is made of
+      if(!SOOT)SOOT=new Float32Array(TF.length);for(let c=0;c<TF.length;c++){const d=Math.hypot(c%PW*4+2-x,(c/PW|0)*4+2-y)/r;if(d<.6&&!BLK[c])SOOT[c]+=1.9*(1-d*d*1.6);}
+      for(let b=Math.max(0,y-r*1.1|0);b<Math.min(Hh,y+r*1.1);b++)for(let a=Math.max(0,x-r*1.1|0);a<Math.min(W,x+r*1.1);a++){const i=b*W+a;if(T[i])continue;const d=Math.hypot(a-x,b-y)/r/.5,v=Math.exp(-d*d*d);K[i]=AMB[b]+(8500-AMB[b])*v;} // the hot core is half as wide as the reach of the blast
+      
+      let g=y;while(g<Hh-1&&GASY(T[g*W+x]))g++;for(let a=Math.max(1,x-r*2|0);a<Math.min(W-1,x+r*2);a++){const d=(a-x)/r,p=Math.exp(-d*d*.8);let b=Math.max(0,g-r|0);while(b<Hh-1&&(!T[b*W+a]||PH[T[b*W+a]]===3))b++;for(let q=0;q<r*.3*p&&b+q<Hh;q++){const j=(b+q)*W+a;if(F[j]||!T[j])continue;VY[j]=-(2+5*p)*(.35+R())*(1-q/(r*.34));VX[j]=(d+R()-.5)*3.2*p;}}// the flash itself sets fire to anything in plain sight
       for(let q=0;q<900;q++){const a=q/900*6.283,u=Math.cos(a),v=Math.sin(a);let deep=0;for(let d=2;d<r*3.6;d++){const X=x+u*d|0,Y=y+v*d|0;if(X<0||Y<0||X>=W||Y>=Hh)break;const j=Y*W+X,t=T[j];if(!t||PH[t]===3||d<r*1.1||stateOf(t,K[j],j)===3)continue;K[j]+=(IG[t]?3400:900)*Math.exp(-d/(r*1.8));if(d<r*3&&(IG[t]||t===I.GLASS)&&deep++<9){F[j]=0;VX[j]=u*(2+R()*3);VY[j]=v*3-R()*2.5;continue;}break;}}
       for(let c=0;c<AP.length;c++){const q=Math.hypot(c%PW*4+2-x,(c/PW|0)*4+2-y)/r;if(q<2.6)AP[c]+=60*Math.exp(-q*q);}}surge=-400;}
 }
@@ -508,7 +516,7 @@ function draw(){
         else if(C[i]===4){r=255;g=250;b=170;er+=130;eg+=120;eb+=50;}
         if(t===VIB&&L[i]>5){const p=Math.min(1,L[i]/500);r+=130*p;g+=40*p;b+=255*p;er+=120*p;eg+=30*p;eb+=230*p;}
         if(k>750&&t!==VIB){const c=HOTC[Math.min(127,k/60|0)],q=s===3?.6:1;r+=c[0]*q;g+=c[1]*q;b+=c[2]*q;er+=c[0]*.4*q;eg+=c[1]*.4*q;eb+=c[2]*.4*q;}
-      }else if(k>900){const c=HOTC[Math.min(127,k/60|0)];r+=c[0]*.18;g+=c[1]*.12;b+=c[2]*.1;}
+      }else if(k>900){const c=HOTC[Math.min(127,k/60|0)];r+=c[0]*.09;g+=c[1]*.07;b+=c[2]*.06;}
       mask[i]=t&&!gas?255:0;
       if(gas){hot=1;if(seen){if(x<gx0)gx0=x;if(x>gx1)gx1=x;if(y<gy0)gy0=y;if(y>gy1)gy1=y;const q=((y>>1)*SW+(x>>1))*4;GA[q]+=Math.min(255,r)*gas;GA[q+1]+=Math.min(255,g)*gas;GA[q+2]+=Math.min(255,b)*gas;GA[q+3]+=gas;}r=b0;g=b1;b=b2;}
       else if(t===SOIL&&L[i]>0){const q=1-L[i]*.13;r*=q;g*=q;b*=q;}
@@ -519,8 +527,7 @@ function draw(){
     if(!(y&15))HOTT[tt]=hot;else if(hot)HOTT[tt]=1;}}
   const pad=gasBox;gasBox=gx1>=gx0?[Math.max(0,(gx0>>1)-3),Math.max(0,(gy0>>1)-3),Math.min(SW,(gx1>>1)+4),Math.min(SH,(gy1>>1)+4)]:null;if(pad&&!heatView)gsx.clearRect(pad[0],pad[1],pad[2]-pad[0],pad[3]-pad[1]);
   if(!heatView)for(let q=0;q<AP.length;q++){const p=AP[q];if(p>.12){const v=Math.min(1300,(p-.12)*170);acc[q*3]+=v;acc[q*3+1]+=v*.9;acc[q*3+2]+=v*.75;}}
-  const PC=[[140,220,255],[255,255,255],[60,255,100],[255,200,90]];
-  for(const p of parts){const x=p.x|0,y=p.y|0;if(x<0||y<0||x>=W||y>=Hh)continue;const o=(y*W+x)<<2,c=PC[p.k];dots.push((y>>4)*TW+(x>>4));d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];const q=((y>>2)*GW+(x>>2))*3;acc[q]+=c[0];acc[q+1]+=c[1];acc[q+2]+=c[2];}
+  for(const p of parts){const x=p.x|0,y=p.y|0;if(x<0||y<0||x>=W||y>=Hh)continue;const o=(y*W+x)<<2,c=PCOL[p.k];dots.push((y>>4)*TW+(x>>4));d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];const q=((y>>2)*GW+(x>>2))*3;acc[q]+=c[0];acc[q+1]+=c[1];acc[q+2]+=c[2];}
   bx.putImageData(img,0,0);
   const w=cv.width,h=cv.height,sx=calm?0:(R()-.5)*shake*2,sy=calm?0:(R()-.5)*shake*2;shake*=.85;
   ctx.globalCompositeOperation='source-over';ctx.fillStyle='#0b0e1a';ctx.fillRect(0,0,w,h);
@@ -564,7 +571,7 @@ function paint(i,x,y,erase,thin){const t=sel; // one cell
   if(tool==='hot'){const q=T[i]?Math.min(2.5,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.min(12000,K[i]+(K[i]*.03+25)*q);return;}
   if(tool==='cold'){const q=T[i]?Math.min(2,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.max(1,K[i]-(K[i]*.04+6)*q);return;}
   if(tool==='spark'){if(T[i]===I.FUEL)K[i]=900;else if(CD[T[i]]&&!C[i])C[i]=4;else if(EX[T[i]]||T[i]&&IG[T[i]]&&stateOf(T[i],K[i],i)===3)K[i]=Math.max(K[i],(EX[T[i]]?EX[T[i]][0]:IG[T[i]])+200);return;}
-  if(tool==='neutron'){if(R()<Math.min(.04,8/(bw*bh+1)))shoot(x,y,0);return;}
+  if(PTS[tool]){if(R()<Math.min(1,8/(bw*bh+1))*(bw*bh<9?.25:1)*(bw*bh>200?1:.5))beam(x,y,PTS[tool][1]);return;}
   if(T[i])return;
   const solid=stateOf(t,pourK(t))===1,chunk=solid&&!FIX[t]&&form==='chunk',block=chunk||FIX[t]||solid&&(form==='block'||form==='auto'&&M[t].block);
   if(!block&&thin&&R()>.35)return;
@@ -661,14 +668,15 @@ function pos(z){ // row, column in the 18-column layout
   const st=[3,11,19,37,55,87];let r=0;while(r<5&&z>=st[r+1])r++;const n=z-st[r];
   return r<2?[r+2,n<2?n+1:n+11]:r<4?[r+2,n+1]:[r+2,n<2?n+1:n-13];}
 let tab='el',query='',tray='',hover=null;
-const TOOLS={hot:['Heat','Warms whatever is under the brush.'],cold:['Cool','Chills whatever is under the brush.'],spark:['Spark','Electric spark. Sets off explosives and runs through metal.'],neutron:['Neutrons','Fires neutrons. They split uranium and plutonium. Boron, cadmium and water stop them; lead only bounces them.'],bolt:['Lightning','Click to call down a bolt.'],erase:['Erase','Clears whatever is under the brush. The right mouse button always does this.']};
+const TOOLS={hot:['Heat','Warms whatever is under the brush.'],cold:['Cool','Chills whatever is under the brush.'],spark:['Spark','Electric spark. Sets off explosives and runs through metal.'],bolt:['Lightning','Click to call down a bolt.'],erase:['Erase','Clears whatever is under the brush. The right mouse button always does this.']};
 // hovering over anything in the menus describes it before you click
 const peekOn=(el,h)=>{el.addEventListener('pointerenter',()=>{hover=h;info();});el.addEventListener('pointerleave',()=>{if(hover===h){hover=null;info();}});el.addEventListener('focus',()=>{hover=h;info();});el.addEventListener('blur',()=>{if(hover===h){hover=null;info();}});};
+const tipOf=k=>TOOLS[k]||[PTS[k][0],PTS[k][3]];
 const chosen=()=>sel;
 function info(){
   const peek=hover;if(peek&&peek.tip){$('sym').style.background='#d3defc';$('sym').textContent=peek.icon||'?';$('nm').textContent=peek.name;$('st').textContent='';$('fx').textContent=peek.tip;$('props').replaceChildren();return;}
-  if(!peek){$('now').querySelector('i').style.background=tool&&tool!=='build'?'#fff':tool?'#d3defc':`rgb(${M[chosen()].col})`;$('now').querySelector('span').textContent=tool==='build'?buildSel:tool?TOOLS[tool][0]:M[chosen()].name;}
-  const buildSel0=peek?peek.build:tool==='build'?buildSel:'';if(!peek&&tool&&tool!=='build'){$('sym').style.background='#d3defc';$('sym').textContent='✦';$('nm').textContent=TOOLS[tool][0];$('st').textContent='';$('fx').textContent=TOOLS[tool][1];$('props').replaceChildren();return;}
+  if(!peek){$('now').querySelector('i').style.background=tool&&tool!=='build'?'#fff':tool?'#d3defc':`rgb(${M[chosen()].col})`;$('now').querySelector('span').textContent=tool==='build'?buildSel:tool?tipOf(tool)[0]:M[chosen()].name;}
+  const buildSel0=peek?peek.build:tool==='build'?buildSel:'';if(!peek&&tool&&tool!=='build'){$('sym').style.background='#d3defc';$('sym').textContent='✦';$('nm').textContent=tipOf(tool)[0];$('st').textContent='';$('fx').textContent=tipOf(tool)[1];$('props').replaceChildren();return;}
   if(buildSel0){$('sym').style.background='#d3defc';$('sym').textContent='⚒';$('nm').textContent=buildSel0;$('st').textContent='Click in the chamber to place it. Brush size sets how big it is.';$('fx').textContent=BUILDS[buildSel0][2];$('props').replaceChildren();return;}
   const sel=peek?peek.t:chosen(),m=M[sel];$('sym').style.background=m.tab==='el'?CAT[m.cat]:`rgb(${m.col.map(c=>c*.55+115|0)})`;$('sym').innerHTML='';
   $('sym').append(m.sym);if(sel<=NZ){const s=document.createElement('small');s.textContent=sel;$('sym').append(s);}
@@ -684,7 +692,7 @@ function info(){
   if(!PH[t]&&Math.abs(LPA)>.3&&m.bl<8e9){const b=boilAt(t,LPA);l.push([`At ${atmText(atm)}`,b<=meltAt(t,atm)?`turns to gas at ${cel(b)}`:`boils ${cel(b)}`]);}
   $('props').replaceChildren(...l.map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=b;d.append(x,y);return d;}));}
 function pick(t){sel=t;tool='';hover=null;info();marks();}
-function marks(){document.querySelectorAll('#pal button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b?tool==='build'&&b.dataset.b===buildSel:!tool&&+b.dataset.t===sel));document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===tool));}
+function marks(){document.querySelectorAll('#pal button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b?tool==='build'&&b.dataset.b===buildSel:!tool&&+b.dataset.t===sel));document.querySelectorAll('#tools button,#parts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===tool));}
 function palette(){
   const q=query.trim().toLowerCase(),p=$('pal');p.innerHTML='';const d=document.createElement('div');
   const btn=m=>{const b=document.createElement('button');b.dataset.t=m.id;b.setAttribute('aria-label',m.name);b.onclick=()=>{pick(m.id);openTray('');};peekOn(b,{t:m.id});return b;};
@@ -697,12 +705,14 @@ const seg=(el,opts,get,set)=>{const e=$(el);e.innerHTML='';for(const [k,n] of op
 seg('form',[['auto','Auto'],['powder','Powder'],['chunk','Chunk'],['block','Fixed']],()=>form,k=>form=k);
 {const tip={auto:'Metals pour as grains; walls and explosives stay put',powder:'Loose grains',chunk:'One solid piece that falls, tips, breaks and gets thrown by blasts',block:'Bolted in place. Never moves, whatever the pressure'};for(const b of $('form').children)peekOn(b,{name:'Place as '+b.textContent.toLowerCase(),tip:tip[b.dataset.k],icon:'▣'});}
 seg('heat',[['room','Ambient'],['solid','Solid'],['liquid','Liquid'],['gas','Gas']],()=>pour,k=>pour=k);
-const PANELS={el:'mat',co:'mat',sf:'mat',bu:'mat',tools:'tools',world:'world',look:'look'};
+const PANELS={el:'mat',co:'mat',sf:'mat',bu:'mat',pt:'parts',tools:'tools',world:'world',look:'look'};
 function openTray(k){tray=k;hover=null;$('tray').hidden=!k;if(k){for(const e of document.querySelectorAll('#tray .panel'))e.hidden=e.dataset.p!==PANELS[k];if(PANELS[k]==='mat'){tab=k;query=$('q').value='';palette();$('place').hidden=k==='bu';}$('info').hidden=k==='world'||k==='look';}
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray);info();}
-for(const [k,n] of [['el','Elements'],['co','Compounds'],['sf','Sci-fi'],['bu','Builds'],['tools','Tools'],['world','World'],['look','View']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
-$('now').onclick=()=>openTray(tray?'':tool==='build'?'bu':tool?'tools':M[sel].tab==='el'?'el':M[sel].tab==='sf'?'sf':'co');
+for(const [k,n] of [['el','Elements'],['co','Compounds'],['sf','Sci-fi'],['pt','Particles'],['bu','Builds'],['tools','Tools'],['world','World'],['look','View']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
+$('now').onclick=()=>openTray(tray?'':tool==='build'?'bu':PTS[tool]?'pt':tool?'tools':M[sel].tab==='el'?'el':M[sel].tab==='sf'?'sf':'co');
 for(const k in TOOLS){const b=document.createElement('button');b.dataset.k=k;b.textContent=TOOLS[k][0];peekOn(b,{name:TOOLS[k][0],tip:TOOLS[k][1],icon:'✦'});b.onclick=()=>{tool=k;openTray('');marks();};$('tools').append(b);}
+for(const k in PTS){const b=document.createElement('button'),i=document.createElement('i');i.style.background=`rgb(${PTS[k][2]})`;b.dataset.k=k;b.append(i,PTS[k][0]);peekOn(b,{name:PTS[k][0],tip:PTS[k][3],icon:'•'});b.onclick=()=>{tool=k;openTray('');marks();};$('parts').append(b);}
+seg('aim',[['all','Every way'],['left','←'],['up','↑'],['down','↓'],['right','→']],()=>aim,k=>aim=k);
 for(const k of ['FIRE','H2O','PLAS','CLOUD','WALL','BATT','MAGN']){const b=document.createElement('button');b.textContent=M[I[k]].name;peekOn(b,{t:I[k]});b.onclick=()=>{pick(I[k]);openTray('');};$('tools').append(b);}
 $('q').oninput=e=>{query=e.target.value;palette();};
 const atmText=v=>v<=1e-5?'vacuum':(v<.1?v.toPrecision(1):v<10?+v.toFixed(1):Math.round(v).toLocaleString('en-US'))+' atm';
@@ -746,7 +756,7 @@ function fit(){const b=$('stage').getBoundingClientRect(),dpr=Math.min(2,deviceP
 alloc(1,1);T=null;fit();setEnv(ENVS[0]);palette();info();$('tray').hidden=true;
 if(!load('pp-auto')){loadScene('Neon and lava');undo.length=0;}
 const ro=new ResizeObserver(fit);ro.observe($('stage'));
-addEventListener('pagehide',()=>save('pp-auto'));setInterval(()=>save('pp-auto'),20000);
+addEventListener('pagehide',()=>save('pp-auto'));setInterval(()=>save('pp-auto'),60000);
 let last=0,debt=0,slow=0,told=false;
 const mini=$('mini'),mx=mini.getContext('2d');
 function miniMap(){const on=view.z>1.2;mini.hidden=!on;if(!on||frameNo%6)return;const w=mini.width=200,h=mini.height=Math.round(200*Hh/W);mx.drawImage(buf,0,0,w,h);if(gasBox)mx.drawImage(gasC,0,0,w,h);mx.strokeStyle='#fff';mx.lineWidth=1.5;mx.strokeRect(view.x/W*w,view.y/Hh*h,w/view.z,h/view.z);}
@@ -761,6 +771,6 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(50,now-last);
 try{setLook(Math.max(0,Math.min(LOOKS.length-1,+localStorage.getItem('pp-look')||0)));}catch{}
 requestAnimationFrame(frame);
 setBrush(4);setShape('circle');
-window.game={pack,save,load,restore,draw,get awake(){let a=0,h=0;for(let t=0;t<NT;t++){a+=RUN[t]===1;h+=HRUN[t]===1;}return[a/NT,h/NT];},setStage,get stage(){return{x:stX,y:stY,w:stW,h:stH};},record,room,get au(){return au;},get tl(){return tl;},setShape,get pen(){return{shape,bw,bh,brush};},get tool(){return tool;},set tool(v){tool=v;},set form(v){form=v;},get sel(){return sel;},view,setView,zoomAt,openTray,zap,mushroom,get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
+window.game={launch,get parts(){return parts;},PTS,get aim(){return aim;},set aim(v){aim=v;},pack,save,load,restore,draw,get awake(){let a=0,h=0;for(let t=0;t<NT;t++){a+=RUN[t]===1;h+=HRUN[t]===1;}return[a/NT,h/NT];},setStage,get stage(){return{x:stX,y:stY,w:stW,h:stH};},record,room,get au(){return au;},get tl(){return tl;},setShape,get pen(){return{shape,bw,bh,brush};},get tool(){return tool;},set tool(v){tool=v;},set form(v){form=v;},get sel(){return sel;},view,setView,zoomAt,openTray,zap,get HA(){return HA;},setGrav(v){grav=v;},get flow(){return{FU,FV,SOL,TF,FXN,FYN,fbox,PW,PH2};},get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
   count(){const o={};for(const t of T)if(t)o[M[t].key]=(o[M[t].key]||0)+1;return o;}};
 }

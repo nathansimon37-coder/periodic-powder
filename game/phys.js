@@ -26,7 +26,7 @@ function move(i,x,y,t,k,s){
   if(F[i])return;
   const pc=(y>>2)*PW+(x>>2);
   if(s===3){ // gas: carried by the air, otherwise buoyancy plus random wandering
-    let u=AU[pc],w=AV[pc];if(flowing){u+=FXN[pc];w+=FYN[pc];if(FXN[pc]||FYN[pc]){u+=(R()-.5)*2.6;w+=(R()-.5)*2.6;}}if(wind&&!BLK[pc]){u+=wind*(1.4-y/Hh);if(abs(u)+abs(w)<=.25&&R()<abs(u)){let a=x+sgn(u);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]){swap(i,j);return;}}}if(magnetic&&t===PLAS){u+=GXM[pc]*3;w+=GYM[pc]*3;}const m=abs(u)+abs(w);
+    let u=AU[pc],w=AV[pc];if(blowy(pc)){const d=1.1;if(t===SMOK){u*=.15;w*=.15;}if(drift(i,x,y,u*1.5+FXN[pc]+(R()-.5)*d+(BLK[pc]?0:wind*(1.4-y/Hh)),w*1.5+FYN[pc]+(R()-.5)*d))return;}if(wind&&!BLK[pc]){u+=wind*(1.4-y/Hh);if(abs(u)+abs(w)<=.25&&R()<abs(u)){let a=x+sgn(u);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]){swap(i,j);return;}}}if(magnetic&&t===PLAS){u+=GXM[pc]*3;w+=GYM[pc]*3;}const m=abs(u)+abs(w);
     if(m>.25&&R()<m){const n=Math.min(4,1+(m*1.5|0));let c=i,a=x,b=y;for(let q=0;q<n;q++){const p=a+(R()*m<abs(u)?sgn(u):0),r=b+(R()*m<abs(w)?sgn(w):0),j=r*W+p;if(p<0||r<0||p>=W||r>=Hh||T[j])break;if(j!==c){swap(c,j);c=j;a=p;b=r;}}return;}
     let g=0;if(grav&&R()<.55){const d=density(t,k,3),a=AIRM?density(0,AMB[y],3):0;g=d<a*.93?-grav:d>a*1.07?grav:0;}
     let nx=x,ny=y;if(g){ny+=g;nx+=(R()*3|0)-1;}else{nx+=(R()*3|0)-1;ny+=(R()*3|0)-1;}

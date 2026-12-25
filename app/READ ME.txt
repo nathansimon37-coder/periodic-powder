@@ -11,6 +11,9 @@ Sound is worked out from the material, size, speed and surroundings. It echoes i
 Heavy things dig into soil and sand and push it up at the sides.
 Pressure slider sets the air pressure of the whole chamber. Sealed containers build up their own pressure when heated and can burst.
 Builds menu: pick a contraption, click to place it. Brush size sets how big it is. The text beside its name says how to set it off.
+Particles menu: electrons, protons, light, muons, gravitons and more. Choose a direction there to fire them as a beam. Magnets bend the charged ones.
+Hot air rises, draws fresh air in below it and carries smoke and dust along. Mushroom clouds form by themselves from this.
+World menu, world size: large is the normal size. Quiet parts of the world rest, so what costs speed is how much is going on. Choose medium if it stutters. While zoomed in, click the small map at the top right to jump somewhere.
 Black holes and white holes take their size from the brush.
 View menu: the graphics look, zoom and volume. World menu: experiments, surroundings, world size, saving. Standard is the fastest.
 The version is in the window title. The game looks for a newer version on GitHub each time it starts, and uses it the next time you open it. It works offline too.

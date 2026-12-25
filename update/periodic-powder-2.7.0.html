@@ -17,7 +17,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--dark);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden}
 button,select,input{font:600 15px/1 "Barlow Semi Condensed","Arial Narrow",sans-serif;color:inherit}
-button,select{background:var(--deep);border:0;border-radius:6px;height:38px;padding:0 12px;cursor:pointer;white-space:nowrap}
+button,select{background:var(--deep);border:0;border-radius:6px;height:38px;padding:0 11px;cursor:pointer;white-space:nowrap}
 button:hover,select:hover{background:#0f2468}
 :focus-visible{outline:3px solid #fff;outline-offset:-1px}
 [aria-pressed=true]{background:var(--hot);color:#1a0a02}
@@ -25,9 +25,10 @@ button:hover,select:hover{background:#0f2468}
 #stage{position:relative;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
 #probe{position:absolute;left:12px;top:10px;font:500 14px/1.3 Barlow,sans-serif;color:#fff;pointer-events:none;text-shadow:0 1px 3px #000,0 0 8px #000}
-#bar{background:var(--bg);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px}
+#mini{position:absolute;right:12px;top:12px;width:200px;border-radius:6px;outline:1px solid #ffffff40;cursor:pointer;image-rendering:pixelated;touch-action:none}
+#bar{background:var(--bg);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px}
 #bar .group{display:flex;gap:6px;align-items:center}
-#now{display:flex;align-items:center;gap:8px;background:#fff;color:#10131c;width:176px;text-align:left}#now:hover{background:#e3eaff}
+#now{display:flex;align-items:center;gap:8px;background:#fff;color:#10131c;width:160px;text-align:left}#now:hover{background:#e3eaff}
 #now i{width:20px;height:20px;border-radius:4px;border:1px solid #0004;flex:none}#now span{overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 #tabs{display:flex;gap:3px;margin-right:auto}
 #tray{position:absolute;left:12px;right:12px;bottom:12px;max-width:1080px;margin:0 auto;max-height:calc(100% - 24px);display:flex;flex-direction:column;gap:10px;background:var(--bg);border-radius:10px;padding:12px;box-shadow:0 10px 40px #0009}
@@ -40,6 +41,9 @@ button:hover,select:hover{background:#0f2468}
 #props{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0}#props dt{font-size:12.5px;color:var(--soft);line-height:1.2}#props dd{margin:0;font:600 15px/1.2 "Barlow Semi Condensed",sans-serif}#atmv{min-width:62px;color:#fff}
 .panel{display:flex;flex-direction:column;gap:10px;min-height:0}
 .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;flex:none}
+#keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 16px;margin:0}#keys dt{font-size:13px;color:var(--soft)}#keys dd{margin:0;font-size:15px}
+#size{width:90px}#sizev{min-width:52px;color:#fff;font-variant-numeric:tabular-nums}#mute{width:38px;padding:0;display:grid;place-items:center}#mute.quiet .on,#mute:not(.quiet) .off{display:none}
+#shape{width:38px;padding:0;font-size:17px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .seg{display:flex}.seg button{border-radius:0;padding:0 10px}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
 label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
 input[type=range]{accent-color:var(--hot);width:110px;height:38px}
@@ -57,23 +61,27 @@ input[type=range]{accent-color:var(--hot);width:110px;height:38px}
 .list i{width:16px;height:22px;border-radius:3px;flex:none;border:1px solid #0004}
 .table button:hover{filter:brightness(1.15)}
 #pal button[aria-pressed=true]{background:var(--hot)!important;outline:2px solid #fff}
+@media(max-width:1420px){#bar{gap:6px}#bar button{padding-left:8px;padding-right:8px}#bar #now{width:128px}#size{width:64px}}
 @media(max-width:760px){#bar{flex-wrap:nowrap;overflow-x:auto}#now{width:130px;flex:none}#bar button{flex:none}#tabs{margin:0}.table{width:720px}#tray{left:6px;right:6px;bottom:6px}#q{margin:0}#pal button{touch-action:manipulation}}
 </style></head><body>
-<main id="stage"><canvas id="cv" aria-label="Particle chamber. Click or drag to pour the selected material."></canvas><div id="probe"></div>
+<main id="stage"><canvas id="cv" aria-label="Particle chamber. Click or drag to pour the selected material."></canvas><div id="probe"></div><canvas id="mini" title="Click to go there" hidden></canvas>
 <section id="tray" aria-label="Menu" hidden>
 <div id="info" aria-live="polite"><div id="sym"></div><div><b id="nm"></b> <span id="st"></span><p id="fx"></p><dl id="props"></dl></div></div>
 <div class="panel" data-p="mat"><div id="pal"></div><div class="row"><div class="row" id="place"><div class="seg" id="form" role="group" aria-label="Place as"></div><div class="seg" id="heat" role="group" aria-label="Pour temperature"></div></div><input id="q" type="search" placeholder="Find a material" aria-label="Find a material"></div></div>
-<div class="panel" data-p="tools"><div class="row" id="tools"></div></div>
+<div class="panel" data-p="parts"><div class="list" id="parts"></div><div class="row"><span>Fire them</span><div class="seg" id="aim" role="group" aria-label="Direction"></div><span>Magnets bend the charged ones. Quarks and gluons are missing because they never come out on their own.</span></div></div>
+<div class="panel" data-p="tools"><div class="row" id="tools"></div>
+<dl id="keys"><div><dt>Shift + drag</dt><dd>Straight line</dd></div><div><dt>Ctrl + drag</dt><dd>Filled box</dd></div><div><dt>Ctrl + Shift + click</dt><dd>Fill an area</dd></div><div><dt>Alt while dragging</dt><dd>45° lines, square boxes</dd></div><div><dt>Scroll</dt><dd>Brush size</dd></div><div><dt>Shift or Ctrl + scroll</dt><dd>Brush width or height</dd></div><div><dt>Tab</dt><dd>Brush shape</dd></div><div><dt>Right button</dt><dd>Erase, with all of these</dd></div><div><dt>Middle click</dt><dd>Pick a material</dd></div><div><dt>Ctrl + Z</dt><dd>Undo</dd></div></dl></div>
 <div class="panel" data-p="world">
-<div class="row"><select id="scene" aria-label="Load an experiment"><option value="">Load an experiment</option></select><select id="env" aria-label="Surroundings"></select><select id="wsize" aria-label="World size"><option value="44000">World: small, fastest</option><option value="100000">World: large</option><option value="200000">World: huge, needs a fast PC</option></select></div>
+<div class="row"><select id="scene" aria-label="Load an experiment"><option value="">Load an experiment</option></select><select id="env" aria-label="Surroundings"></select><select id="wsize" aria-label="World size"><option value="44000">World: small, fastest</option><option value="100000">World: medium</option><option value="400000">World: large</option><option value="900000">World: huge, needs a fast PC</option></select></div>
 <div class="row"><label for="atm">Air pressure <input id="atm" type="range" min="-5" max="3" step="0.05" value="0"><span id="atmv">1 atm</span></label><select id="more" aria-label="More options"><option value="">Gravity, speed and saving</option><option value="g">Gravity: down</option><option value="v">Chamber: sealed</option><option value="s">Speed: normal</option><option value="save">Save this world</option><option value="load">Load saved world</option></select></div></div>
 <div class="panel" data-p="look">
 <div class="row"><div class="seg" id="view" role="group" aria-label="What to show"></div><select id="look" aria-label="Graphics look"></select></div>
-<div class="row"><button id="zout" aria-label="Zoom out">−</button><button id="zoom">Whole world</button><button id="zin" aria-label="Zoom in">+</button><span>Scroll to zoom, hold Shift or the middle button and drag to move, Ctrl + scroll for brush size.</span></div></div>
+<div class="row"><button id="zout" aria-label="Zoom out">−</button><button id="zoom">Whole world</button><button id="zin" aria-label="Zoom in">+</button><span>+ and − keys, or hold Z and scroll. Middle button drag or arrow keys to move around.</span></div>
+<div class="row"><label for="vol">Volume <input id="vol" type="range" min="0" max="100" value="70"></label></div></div>
 </section></main>
 <nav id="bar"><button id="now" title="Selected"><i></i><span></span></button><div id="tabs"></div>
-<label for="size">Brush <input id="size" type="range" min="0" max="60" value="4"></label>
-<div class="group"><button id="play" aria-pressed="false">Pause</button><button id="step">Step</button><button id="undo">Undo</button><button id="clear">Clear</button></div></nav>
+<div class="group" id="brush"><button id="shape">●</button><label for="size"><span class="vh">Brush size</span><input id="size" type="range" min="0" max="60" value="4"><span id="sizev"></span></label></div>
+<div class="group"><button id="play" aria-pressed="false">Pause</button><button id="step">Step</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="mute" title="Sound (M)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div></nav>
 <script>
 // symbol|name|atomic mass|melting K|boiling K|density g/cm3|colour|category|fact
 // Categories: a alkali, e alkaline earth, t transition, p post-transition, m metalloid, n nonmetal, h halogen, g noble gas, l lanthanide, c actinide, u superheavy (values predicted)
@@ -439,9 +447,16 @@ for(const m of M)if(m){const t=m.id,el=t<=NZ,d=Math.max(.05,Math.min(25,m.den));
 const capAt=(t,k,c)=>{let q=HCV[t];if(PH[t])return q;const a=k-ML[t],w=WM[t];if(a>-w&&a<w)q+=LF[t];const e=k-boilAt(t,LP[c]),z=WB[t];if(e>-z&&e<z)q+=LV[t];return q;};
 
 /* ---------- grid ---------- */
+/* Tiles: the world is watched in 16 by 16 squares. A square where nothing moves is only looked at every 8th tick, one where the temperature is even
+   the same for heat. Anything that changes wakes its square, so a big world costs what happens in it and not what it holds. */
+let TW=0,TH=0,NT=0,CT,AW,RUN,HA,HRUN,LQ,HOTT,LZ=1,frameNo=0,fresh0=true;
+const WETT=new Uint8Array(N).fill(1);const wake=i=>{const t=CT[CI[i]];AW[t]=30;if(WETT[T[i]])LQ[t]=1;},warm=i=>{HA[CT[CI[i]]]=12;};
+function tiles(){TW=Math.ceil(W/16);TH=Math.ceil(Hh/16);NT=TW*TH;AW=new Uint8Array(NT).fill(30);RUN=new Uint8Array(NT);HA=new Uint8Array(NT).fill(12);HRUN=new Uint8Array(NT);LQ=new Uint8Array(NT).fill(1);HOTT=new Uint8Array(NT);CT=new Int32Array(PW*PH2);for(let c=0;c<CT.length;c++)CT[c]=((c/PW|0)>>2)*TW+(c%PW>>2);fresh0=true;}
+// 1: awake or beside something awake, 2: asleep, but due for its regular look
+function spreadTo(on,run){for(let b=0,t=0;b<TH;b++)for(let a=0;a<TW;a++,t++){let v=on[t];if(!v){const l=a>0,r=a<TW-1;if(l&&on[t-1]||r&&on[t+1])v=1;else if(b>0&&(on[t-TW]||l&&on[t-TW-1]||r&&on[t-TW+1]))v=1;else if(b<TH-1&&(on[t+TW]||l&&on[t+TW-1]||r&&on[t+TW+1]))v=1;}run[t]=v?1:(tick+t*5)%8===0?2:0;}for(let t=0;t<NT;t++)if(on[t])on[t]--;}
 let W=0,Hh=0,NC=0,T,K,L,C,F,A,S,VX,VY,B,WET,PW,PH2,AP,AU,AV,BLK,imp;
 let runs=null,nextB=1,held=0,jit=0;const bod=new Map(); // bod: rigid chunks by id
-const alloc = (w,h) => { W=w;Hh=h;NC=w*h;T=new Uint8Array(NC);K=new Float32Array(NC).fill(env.K);L=new Float32Array(NC);C=new Uint8Array(NC);F=new Uint8Array(NC);A=new Uint8Array(NC);S=new Uint8Array(NC);VX=new Float32Array(NC);VY=new Float32Array(NC);B=new Uint16Array(NC);WET=new Uint8Array(NC);PW=Math.ceil(w/4);PH2=Math.ceil(h/4);AP=new Float32Array(PW*PH2);AU=new Float32Array(PW*PH2);AV=new Float32Array(PW*PH2);BLK=new Uint8Array(PW*PH2);imp=new Float32Array(w);LP=new Float32Array(PW*PH2).fill(LPA);PT=new Float32Array(PW*PH2).fill(atm);RP=new Float32Array(PW*PH2);CI=new Int32Array(NC);for(let i=0;i<NC;i++)CI[i]=((i/w|0)>>2)*PW+(i%w>>2);runs=null;bod.clear();coarse(); };
+const alloc = (w,h) => { W=w;Hh=h;NC=w*h;T=new Uint8Array(NC);K=new Float32Array(NC).fill(env.K);L=new Float32Array(NC);C=new Uint8Array(NC);F=new Uint8Array(NC);A=new Uint8Array(NC);S=new Uint8Array(NC);VX=new Float32Array(NC);VY=new Float32Array(NC);B=new Uint16Array(NC);WET=new Uint8Array(NC);PW=Math.ceil(w/4);PH2=Math.ceil(h/4);AP=new Float32Array(PW*PH2);AU=new Float32Array(PW*PH2);AV=new Float32Array(PW*PH2);BLK=new Uint8Array(PW*PH2);imp=new Float32Array(w);LP=new Float32Array(PW*PH2).fill(LPA);PT=new Float32Array(PW*PH2).fill(atm);RP=new Float32Array(PW*PH2);CI=new Int32Array(NC);for(let i=0;i<NC;i++)CI[i]=((i/w|0)>>2)*PW+(i%w>>2);runs=null;bod.clear();tiles();coarse(); };
 const ENVS=[['Lab bench, 20 °C',293,AIR,1,1],['Pluto, −229 °C',44,28,0,1,1e-5],['Mars, −63 °C',210,44,0,1,.006],['Venus, 464 °C',737,44,0,1,92],['Deep space, −270 °C',3,0,0,0,1e-6],['Surface of the Sun',5772,1.3,0,1,.001],['Outdoors, warm day',294,AIR,1,1,1,28],['Outdoors, cold day',277,AIR,1,1,1,22]].map(([n,K,m,ox,g,p=1,lapse=0])=>({n,K,m,ox,g,p,lapse,sky:lapse>0}));
 let atm=1,LPA=0,AIRM=AIR,AMB=null,LP=null,PT,CI,RP,regions=0;
 let env=ENVS[0], grav=1, sealed=true, speed=1, paused=false, tick=0, stamp=0, dir=1, booms=0, fissions=0, shake=0, vent=0;
@@ -455,8 +470,8 @@ const stateOf=(t,k,j)=>{if(PH[t])return PH[t];const c=j===undefined?-1:CI[j];if(
 const setAtm=v=>{atm=Math.max(1e-6,v);LPA=Math.log(atm);AIRM=atm>1e-5?(env.m||AIR):0;if(LP){LP.fill(LPA);PT.fill(atm);}};
 const thick=()=>atm>50?50:atm<.05?.05:atm;
 const density=(t,k,s)=>t===0?AIRM*.0122/k*thick():s===3?MS[t]*.0122/k*thick():DN[t];
-const put=(i,t,k)=>{if(!T[i]||!t)VX[i]=VY[i]=0;T[i]=t;L[i]=0;C[i]=0;A[i]=0;if(k!==undefined)K[i]=k;F[i]=FIX[t]||(F[i]===2&&t&&stateOf(t,K[i],i)===1?2:0);if(t===FIRE)L[i]=12+R()*22;if(t===HOLE)L[i]=480;if(t===id('ENER'))L[i]=250;};
-const swap=(i,j)=>{let v;v=T[i];T[i]=T[j];T[j]=v;v=K[i];K[i]=K[j];K[j]=v;v=L[i];L[i]=L[j];L[j]=v;v=C[i];C[i]=C[j];C[j]=v;v=F[i];F[i]=F[j];F[j]=v;v=A[i];A[i]=A[j];A[j]=v;v=VX[i];VX[i]=VX[j];VX[j]=v;v=VY[i];VY[i]=VY[j];VY[j]=v;S[j]=stamp;};
+const put=(i,t,k)=>{if(WETT[t])LQ[CT[CI[i]]]=1;wake(i);if(k!==undefined&&(k>K[i]+3||k<K[i]-3))warm(i);if(!T[i]||!t)VX[i]=VY[i]=0;T[i]=t;L[i]=0;C[i]=0;A[i]=0;if(k!==undefined)K[i]=k;F[i]=FIX[t]||(F[i]===2&&t&&stateOf(t,K[i],i)===1?2:0);if(t===FIRE)L[i]=12+R()*22;if(t===HOLE)L[i]=480;if(t===id('ENER'))L[i]=250;};
+const swap=(i,j)=>{let v;const ti=CT[CI[i]],tj=CT[CI[j]];AW[ti]=AW[tj]=30;if(WETT[T[i]]||WETT[T[j]])LQ[ti]=LQ[tj]=1;v=K[i]-K[j];if(v>4||v<-4)HA[ti]=HA[tj]=12;v=T[i];T[i]=T[j];T[j]=v;v=K[i];K[i]=K[j];K[j]=v;v=L[i];L[i]=L[j];L[j]=v;v=C[i];C[i]=C[j];C[j]=v;v=F[i];F[i]=F[j];F[j]=v;v=A[i];A[i]=A[j];A[j]=v;v=VX[i];VX[i]=VX[j];VX[j]=v;v=VY[i];VY[i]=VY[j];VY[j]=v;S[j]=stamp;};
 const DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
 const nb=(x,y)=>{const d=R()*8|0,a=x+DX[d],b=y+DY[d];return a<0||b<0||a>=W||b>=Hh?-1:b*W+a;};
 const cell4=i=>CI[i];
@@ -466,11 +481,11 @@ const shoot=(x,y,kind,sp=1.6)=>{if(parts.length>(kind===3?700:2400))return;const
 
 const tough=t=>Math.max(.12,Math.min(1,3000/STR[t][1])); // strong metals mostly stay whole in a blast
 function boom(i,r,k){
-  if(!r||booms++>14){K[i]=Math.max(K[i],k*.5);if(r&&AIRM)AP[cell4(i)]=Math.min(400,AP[cell4(i)]+r*3);return;}
-  const cx=i%W+.5,cy=(i/W|0)+.5,n=Math.ceil(r*6.5);if(k&&bangE>=0){bangE+=r*r;bangX+=r*r*cx;bangY+=r*r*cy;}
+  if(!r||booms++>14){if(r)heard('boom',i%W,i/W|0,r,!k);K[i]=Math.max(K[i],k*.5);if(r&&AIRM)AP[cell4(i)]=Math.min(400,AP[cell4(i)]+r*3);return;}
+  const cx=i%W+.5,cy=(i/W|0)+.5,n=Math.ceil(r*6.5);heard('boom',cx,cy,r,!k);
   if(!k)rings.push({x:cx,y:cy,r,l:1,cold:1}); if(AIRM){const h=r>20?r*.09|0:0,px=i%W>>2,py=(i/W|0)>>2,v=Math.min(160,r*r*.5+r*2);for(let b=-h;b<=h;b++)for(let a=-h;a<=h;a++)if(a*a+b*b<=h*h&&px+a>=0&&py+b>=0&&px+a<PW&&py+b<PH2){const c=(py+b)*PW+px+a;if(!BLK[c]||!a&&!b)AP[c]=Math.min(600,AP[c]+v);}} shake=Math.min(9,shake+r/5);
   for(let a=0;a<n;a++){const g=(a+R())/n*6.283,dx=Math.cos(g),dy=Math.sin(g);let e=r,x=cx,y=cy;
-    while(e>0){x+=dx;y+=dy;if(x<0||y<0||x>=W||y>=Hh)break;const j=(y|0)*W+(x|0),t=T[j],q=e/r;
+    while(e>0){x+=dx;y+=dy;if(x<0||y<0||x>=W||y>=Hh)break;const j=(y|0)*W+(x|0),t=T[j],q=e/r;wake(j);if(k)warm(j);
       if(!t){if(k){K[j]=Math.max(K[j],k*q);if(R()<.3*q)put(j,FIRE,Math.max(1400,k*q));}e-=1;continue;}
       if(t===VIB){L[j]=Math.min(L[j]+e*4,3000);break;}
       if(HARD[t]||t===ANTI&&!k)break;
@@ -486,7 +501,7 @@ function boom(i,r,k){
 function detonate(i,t){const r=EX[t][1]; if(t===id('RED')){put(i,HOLE,3);L[i]=500;rings.push({x:i%W,y:i/W|0,r:16,l:1,cold:1});return;}
   put(i,FIRE,2600); boom(i,r,t===id('NAQ')?6000:3000);}
 function react(i,n,r){
-  if(R()>r.p||r.min&&Math.max(K[i],K[n])<r.min||r.when&&!r.when(i,n))return false;
+  if(R()>r.p*LZ||r.min&&Math.max(K[i],K[n])<r.min||r.when&&!r.when(i,n))return false;
   const k=Math.min(6000,r.dk?Math.max(K[i],K[n])+r.dk:Math.max(K[i],K[n])),was=T[i],was2=T[n],pa=A[i],pb=A[n];
   if(r.a!==undefined)put(i,r.a,r.dk?k:K[i]); if(r.b!==undefined)put(n,r.b,r.dk?k:K[n]); if(r.dk>0){K[i]=K[n]=k;}
   if(r.ap)A[i]=r.ap;if(r.bp)A[n]=r.bp;if(r.al)L[i]=r.al;if(r.bl)L[n]=r.bl;if(r.keep)A[r.a===0?n:i]=r.a===0?pa:pb;
@@ -504,7 +519,7 @@ function fission(i,x,y){fissions++;if(!surge&&fissions<2){fx=x;fy=y;}fx+=(x-fx)*
 const spec=(k,f)=>SP[I[k]]=f;
 spec('FIRE',(i,x,y)=>{if(--L[i]<=0){const a=A[i];if((a===I.WOOD||a===I.OIL||a===I.PLANT||a===I.C||a===I.S||a===I.FUEL)&&R()<.4&&AIRM){put(i,I.SMOK,Math.min(K[i],650));L[i]=120+R()*260;}else T[i]=0;return true;}const n=nb(x,y);if(n>=0&&T[n]&&T[n]!==FIRE){if(CO[T[n]]>0&&K[n]<K[i])K[n]+=(K[i]-K[n])*.12*Math.min(1.6,2.4/capAt(T[n],K[n],CI[n]));const u=T[n]>NZ&&FC[A[n]]?A[n]:T[n];if(FC[u])A[i]=u;}});
 spec('FUEL',(i,x,y)=>{if(K[i]>600&&R()<.16){for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a;if(T[n]&&T[n]!==FIRE)continue;put(i,FIRE,2400);A[i]=I.FUEL;if(AIRM||1)AP[CI[n]]=Math.min(240,AP[CI[n]]+26);for(let e=0;e<8;e++){const p=x+DX[e],q=y+DY[e];if(p>=0&&q>=0&&p<W&&q<Hh&&T[q*W+p]===I.FUEL&&R()<.7)K[q*W+p]=900;}return true;}}return true;});
-spec('Po',(i,x,y)=>{if(K[i]>700&&R()<.3){const n=nb(x,y);if(n>=0&&T[n]===I.Be)shoot(x,y,0);}});
+spec('Po',(i,x,y)=>{if(K[i]>700&&L[i]<3){for(let q=0;q<4;q++){const n=nb(x,y);if(n>=0&&T[n]===I.Be){L[i]++;for(let z=0;z<6;z++)shoot(x,y,0);break;}}}});
 spec('SAND',(i,x,y,s)=>{if(s===2)T[i]=I.GLASS;});
 spec('BATT',(i,x,y)=>{if((tick+x)%10===0)for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a>=0&&b>=0&&a<W&&b<Hh){const n=b*W+a;if(CD[T[n]]&&!C[n])C[n]=4;}}return true;});
 spec('ENER',(i,x,y)=>{if(tick%8===0){const n=nb(x,y);if(n>=0&&CD[T[n]]&&!C[n]){C[n]=4;if(--L[i]<=0)put(i,I.GLASS);}}});
@@ -549,7 +564,7 @@ const burst=(x,y)=>{const a=x>>2,b=y>>2;let m=0;for(let d=0;d<4;d++){const p=a+D
 const passes=(j,den,s)=>{const t=T[j];if(!t)return true;if(F[j])return false;const u=stateOf(t,K[j],j);return u===3||u===2&&DN[t]<den*.98;};
 // something hits a liquid surface: push the water outward and throw some of it up
 function impact(x,y,v,den){
-  imp[x]+=v*Math.min(den,14)*.03;if(abs(v)<1.4)return;
+  imp[x]+=v*Math.min(den,14)*.03;if(abs(v)<1.4)return;tally('water',x,y,abs(v)*Math.min(2,.3+den*.2));
   for(let q=0;q<2;q++){const d=(R()<.5?-1:1)*(1+(R()*4|0)),a=x+d;if(a<0||a>=W)continue;
     for(let h=-3;h<4;h++){const b=y+h*grav,j=b*W+a;if(b<1||b>=Hh-1)continue;if(liquid(j)){if(!T[j-W*grav]&&R()<Math.min(.9,den*.12)){VY[j]=-v*(.2+R()*.5);VX[j]=sgn(d)*R()*abs(v)*.4;}break;}}}
 }
@@ -557,18 +572,20 @@ function hit(c,j,t,s,vx,vy,vert){ // cell c, moving at (vx,vy), runs into cell j
   const v=vert?vy:vx,u=T[j],den=DN[t]>50?20:DN[t],flub=t===I.FLUB||u===I.FLUB;
   if(u===VIB||t===VIB){const k=u===VIB?j:c;L[k]=Math.min(3000,L[k]+den*v*v*.5);return 0;}
   const e=flub?1.06:s===2?.05:BNC[t];
+  if(vert&&(v>1.1||v<-1.1))tally(s===2?'rain':METAL[t]?'tink':'sand',c%W,c/W|0,abs(v));
   if(F[j]===2){const b=bod.get(B[j]);if(b){const f=v*den*b.m/(b.m+den),rx=j%W-b.x,ry=(j/W|0)-b.y;if(vert){b.vy+=f/b.m;b.om+=rx*f/b.I;}else{b.vx+=f/b.m;b.om-=ry*f/b.I;}if(abs(f)/b.m>.05)b.still=0;}return -v*e;}
   if(F[j])return -v*e;
   const V=vert?VY:VX,rel=v-V[j]; if(rel*v<=0)return v;   // already moving together
   if(WET[j]&&vert&&v*grav>0){impact(j%W,j/W|0,v,den);return flub?-v:0;}
   if(abs(rel)<.35)return flub?-v:V[j];
+  if(vert&&s===1&&abs(v)>1.6&&den>1.4*DN[u]&&loose(j)){VX[j]+=(R()-.5)*abs(v)*1.3;VY[j]=-v*R()*.45;return -v*e*.5;} // a heavy grain kicks lighter ones aside
   const md=DN[u]>50?20:DN[u],f=rel*(1+e)/(den+md);V[j]+=f*den*.92;return v-f*md;
 }
 function move(i,x,y,t,k,s){
   if(F[i])return;
   const pc=(y>>2)*PW+(x>>2);
   if(s===3){ // gas: carried by the air, otherwise buoyancy plus random wandering
-    let u=AU[pc],w=AV[pc];if(flowing){u+=FXN[pc];w+=FYN[pc];if(FXN[pc]||FYN[pc]){u+=(R()-.5)*2.6;w+=(R()-.5)*2.6;}}if(wind&&!BLK[pc]){u+=wind*(1.4-y/Hh);if(abs(u)+abs(w)<=.25&&R()<abs(u)){let a=x+sgn(u);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]){swap(i,j);return;}}}if(magnetic&&t===PLAS){u+=GXM[pc]*3;w+=GYM[pc]*3;}const m=abs(u)+abs(w);
+    let u=AU[pc],w=AV[pc];if(blowy(pc)){const d=1.1;if(t===SMOK){u*=.15;w*=.15;}if(drift(i,x,y,u*1.5+FXN[pc]+(R()-.5)*d+(BLK[pc]?0:wind*(1.4-y/Hh)),w*1.5+FYN[pc]+(R()-.5)*d))return;}if(wind&&!BLK[pc]){u+=wind*(1.4-y/Hh);if(abs(u)+abs(w)<=.25&&R()<abs(u)){let a=x+sgn(u);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]){swap(i,j);return;}}}if(magnetic&&t===PLAS){u+=GXM[pc]*3;w+=GYM[pc]*3;}const m=abs(u)+abs(w);
     if(m>.25&&R()<m){const n=Math.min(4,1+(m*1.5|0));let c=i,a=x,b=y;for(let q=0;q<n;q++){const p=a+(R()*m<abs(u)?sgn(u):0),r=b+(R()*m<abs(w)?sgn(w):0),j=r*W+p;if(p<0||r<0||p>=W||r>=Hh||T[j])break;if(j!==c){swap(c,j);c=j;a=p;b=r;}}return;}
     let g=0;if(grav&&R()<.55){const d=density(t,k,3),a=AIRM?density(0,AMB[y],3):0;g=d<a*.93?-grav:d>a*1.07?grav:0;}
     let nx=x,ny=y;if(g){ny+=g;nx+=(R()*3|0)-1;}else{nx+=(R()*3|0)-1;ny+=(R()*3|0)-1;}
@@ -634,6 +651,7 @@ function waves(){
         if(R0)for(let z=x*LM;z<x*LM+LM;z++)if(R0.top[z]>=0&&R0.top[z]-6<=last&&R0.bot[z]>=top-6){r.v[q]=R0.v[z];r.ac[q]=R0.ac[z];break;}
         l++;}top=-1;dep=0;gap=0;};
     for(let y=0;y<Hh&&l<LM;y++){const i=Y(y)*W+x,t=T[i];
+      if(!LQ[(Y(y)>>4)*TW+(x>>4)]){close();const g=Y(y);y+=grav>0?15-(g&15):g&15;if(y>=Hh-1)break;const j=Y(y)*W+x;prevSolid=T[j]>0&&(F[j]>0||stateOf(T[j],K[j],j)===1);continue;}
       if(t&&!F[i]){const s=stateOf(t,K[i],i);
         if(s===2){if(top<0){if(prevSolid){last=y;continue;}top=y;}dep++;last=y;gap=0;continue;}
         if(s===1){if(top<0)prevSolid=true;continue;}}
@@ -674,19 +692,23 @@ function waves(){
 function field(){for(let c=0;c<AP.length;c++){const P=Math.max(atm*.1,atm+AP[c]+RP[c]);PT[c]=P;LP[c]=P===atm?LPA:Math.log(P);}}
 const strain=(x,y)=>{const a=x>>2,b=y>>2;let m=RP[b*PW+a];for(let d=0;d<4;d++){const p=a+DX[d],q=b+DY[d];if(p>=0&&q>=0&&p<PW&&q<PH2)m=Math.max(m,RP[q*PW+p]);}return m;};
 // closed containers: gas inside obeys P = nT/V, so heating or boiling builds pressure until something gives
+let SEEN=new Uint8Array(0),VV,VS2,FS2; // squares looked at since the last count, and each coarse cell's free room and gas
 function vessels(){
-  const n=PW*PH2,lab=new Int32Array(n),old=RP.slice(),sum=[0],vol=[0],size=[0];let l=0;
-  for(let s=0;s<n;s++){if(BLK[s]||lab[s])continue;l++;sum[l]=vol[l]=size[l]=0;const st=[s];lab[s]=l;
-    while(st.length){const c=st.pop(),a=c%PW,b=c/PW|0;size[l]++;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){vol[l]++;sum[l]+=K[i]/env.K*atm;}else if(stateOf(t,K[i],i)===3){vol[l]++;sum[l]+=BL[t]<env.K?K[i]/env.K*atm:K[i]/300*45;}}
-      if(a&&!BLK[c-1]&&!lab[c-1]){lab[c-1]=l;st.push(c-1);}if(a<PW-1&&!BLK[c+1]&&!lab[c+1]){lab[c+1]=l;st.push(c+1);}if(b&&!BLK[c-PW]&&!lab[c-PW]){lab[c-PW]=l;st.push(c-PW);}if(b<PH2-1&&!BLK[c+PW]&&!lab[c+PW]){lab[c+PW]=l;st.push(c+PW);}}}
+  const n=PW*PH2,lab=new Int32Array(n),old=RP,sum=[0],vol=[0],size=[0];let l=0;RP=new Float32Array(n);
+  for(let c=0;c<n;c++){if(BLK[c]||!SEEN[CT[c]])continue;const a=c%PW,b=c/PW|0;let v=0,s=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){v++;s+=K[i]/env.K*atm;}else if(stateOf(t,K[i],i)===3){v++;s+=BL[t]<env.K?K[i]/env.K*atm:K[i]/300*45;}}VV[c]=v;VS2[c]=s;}
+  for(let s=0;s<n;s++){if(BLK[s]||lab[s])continue;l++;let sm=0,vl=0,sz=0,p=0;FS2[p++]=s;lab[s]=l;
+    while(p){const c=FS2[--p],a=c%PW;sz++;sm+=VS2[c];vl+=VV[c];
+      if(a&&!BLK[c-1]&&!lab[c-1]){lab[c-1]=l;FS2[p++]=c-1;}if(a<PW-1&&!BLK[c+1]&&!lab[c+1]){lab[c+1]=l;FS2[p++]=c+1;}if(c>=PW&&!BLK[c-PW]&&!lab[c-PW]){lab[c-PW]=l;FS2[p++]=c-PW;}if(c<n-PW&&!BLK[c+PW]&&!lab[c+PW]){lab[c+PW]=l;FS2[p++]=c+PW;}}
+    sum[l]=sm;vol[l]=vl;size[l]=sz;}
   let main=1;for(let q=2;q<=l;q++)if(size[q]>size[main])main=q;regions=l-1;
   for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*.9,Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;}}
   if(regions)for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let m=0;if(a&&!BLK[c-1])m=Math.max(m,RP[c-1]);if(a<PW-1&&!BLK[c+1])m=Math.max(m,RP[c+1]);if(c>=PW&&!BLK[c-PW])m=Math.max(m,RP[c-PW]);if(c<n-PW&&!BLK[c+PW])m=Math.max(m,RP[c+PW]);RP[c]=m;}
 }
 function air(){
-  const n=PW*PH2;if(!AIRM){AP.fill(0);AU.fill(0);AV.fill(0);RP.fill(0);field();return;}
-  if(tick%4===1){for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){let c=0,v=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x;if(F[i]){c++;if(T[i]===VIB)v++;}}BLK[b*PW+a]=c>=4?1:0;}}
-  if(tick%4===1)vessels();
+  const n=PW*PH2;if(SEEN.length!==NT||VV.length!==n){SEEN=new Uint8Array(NT).fill(1);VV=new Float32Array(n);VS2=new Float32Array(n);FS2=new Int32Array(n);}for(let t=0;t<NT;t++)if(RUN[t]||HRUN[t])SEEN[t]=1;
+  if(!AIRM){AP.fill(0);AU.fill(0);AV.fill(0);RP.fill(0);field();return;}
+  if(tick%4===1){for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){if(!SEEN[CT[b*PW+a]])continue;let c=0,v=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x;if(F[i]){c++;if(T[i]===VIB)v++;}}BLK[b*PW+a]=c>=4?1:0;}}
+  if(tick%4===1){vessels();SEEN.fill(0);}
   let any=false;for(let c=0;c<n;c++)if(AP[c]>.01||AP[c]<-.01){any=true;break;}if(!any){AU.fill(0);AV.fill(0);field();return;}
   for(let sub=0;sub<2;sub++){
     for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){
@@ -742,6 +764,12 @@ function separate(b,side){ // regroup what is still joined; side (optional) mark
   const made=out.map(l=>part(b,l));bod.delete(b.id);
   return made.filter(o=>{if(o.live<7||!o.draw.length){crumble(o);return false;}return true;});}
 const solidFor=(x,y,id)=>{if(x<0||y<0||x>=W||y>=Hh)return true;const j=y*W+x;if(!T[j]||F[j]===2&&B[j]===id)return false;return F[j]>0||stateOf(T[j],K[j],j)===1;};
+// loose ground only holds so much: past its yield load grains are shoved aside and the piece digs in. Deeper ground holds more
+const GRIP=[];for(const m of M)if(m)GRIP[m.id]=Math.max(14,Math.min(130,34*Math.sqrt(m.den/1.5)));GRIP[I.SAND]=36;GRIP[I.SOIL]=26;GRIP[I.ASH]=9;GRIP[I.SEED]=10;GRIP[I.H2O]=13;GRIP[I.PLANT]=9;GRIP[I.FLUB]=200;
+const loose=j=>T[j]>0&&!F[j]&&stateOf(T[j],K[j],j)===1&&!HARD[T[j]];
+function bed(b,l){let low=null,any=false;for(const p of l){p.soft=p.j>=0&&loose(p.j);if(p.soft){any=true;p.deep=false;if(!low||p.gy*grav>low.gy*grav)low=p;}}if(!any)return false;
+  let top=0,n=0;for(const x of [b.lo-4,b.hi+4]){if(!(x>=0&&x<W))continue;let y=low.gy,q=0;while(y>=0&&y<Hh&&q<400&&loose(y*W+x)){y-=grav;q++;}top+=y+grav*(q?1:0);n++;}top=n?top/n:low.gy;
+  const s=Math.max(1,b.nc/l.length);for(const p of l)if(p.soft)p.max=GRIP[T[p.j]]*(T[p.j]===I.SOIL&&L[p.j]>0?.7:1)*(1+Math.max(0,(p.gy-top)*grav)*.34)*s;return true;}
 function touches(b){
   const c=Math.cos(b.th),s=Math.sin(b.th),e=b.edge,out=[];
   for(let q=0;q<e.length;q+=3){const u=b.lx[e[q]]-b.cx,v=b.ly[e[q]]-b.cy,px=b.x+c*u-s*v,py=b.y+s*u+c*v,l=e[q+1]&&e[q+2]?.7071:1,ox=(c*e[q+1]-s*e[q+2])*l,oy=(s*e[q+1]+c*e[q+2])*l;
@@ -751,13 +779,13 @@ function touches(b){
     let m=Math.hypot(nx,ny);if(m<1||(nx*p.ox+ny*p.oy)/m>-.2){nx=-p.ox;ny=-p.oy;m=1;}p.nx=nx/m;p.ny=ny/m;p.deep=solidFor(Math.round(p.px),Math.round(p.py),b.id);
     const j=p.gx>=0&&p.gy>=0&&p.gx<W&&p.gy<Hh?p.gy*W+p.gx:-1;p.j=j;p.o=j>=0&&F[j]===2?bod.get(B[j]):null;p.jn=0;p.jt=0;}
   return l;}
-function solve(b,l){ // push the contacts apart and apply friction
+function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts apart and apply friction
   let hitV=0;for(const p of l){p.rx=p.px-b.x;p.ry=p.py-b.y;const o=p.o;p.sx=o?p.px-o.x:0;p.sy=o?p.py-o.y:0;
     const rn=p.rx*p.ny-p.ry*p.nx,rt=p.rx*p.nx+p.ry*p.ny;let a=1/b.m+rn*rn/b.I,t=1/b.m+rt*rt/b.I;if(o){const q=p.sx*p.ny-p.sy*p.nx,w=p.sx*p.nx+p.sy*p.ny;a+=1/o.m+q*q/o.I;t+=1/o.m+w*w/o.I;}p.kn=1/a;p.kt=1/t;
-    const vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0),vn=vx*p.nx+vy*p.ny;p.bias=vn<-.9?-vn*(p.j>=0&&T[p.j]===VIB?0:T[p.j]===I.FLUB||b.t[0]===I.FLUB?1:BNC[b.t[0]]*.7):0;hitV=Math.max(hitV,-vn);}
+    const vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0),vn=vx*p.nx+vy*p.ny;p.bias=vn<-.9?-vn*(p.j>=0&&T[p.j]===VIB?0:T[p.j]===I.FLUB||b.t[0]===I.FLUB?1:BNC[b.t[0]]*.7):0;if(p.soft){p.bias=0;p.top=p.max*share;b.dug=Math.max(b.dug,-vn);}else{p.top=1e9;hitV=Math.max(hitV,-vn);}}
   const push=(p,x,y)=>{b.vx+=x/b.m;b.vy+=y/b.m;b.om+=(p.rx*y-p.ry*x)/b.I;const o=p.o;if(o){o.vx-=x/o.m;o.vy-=y/o.m;o.om-=(p.sx*y-p.sy*x)/o.I;if(Math.hypot(x,y)/o.m>.15)o.still=0;}};
   for(let it=0;it<8;it++)for(const p of l){const o=p.o,vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0);
-    let j=(p.bias-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.max(0,was+j);j=p.jn-was;push(p,p.nx*j,p.ny*j);
+    let j=(p.bias-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.min(p.top,Math.max(0,was+j));j=p.jn-was;push(p,p.nx*j,p.ny*j);
     const tx=-p.ny,ty=p.nx,vt=(b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0))*tx+(b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0))*ty,cap=.55*p.jn,w=p.jt;p.jt=Math.max(-cap,Math.min(cap,w-vt*p.kt));push(p,tx*(p.jt-w),ty*(p.jt-w));}
   return hitV;}
 
@@ -776,7 +804,7 @@ function stress(b,l,kick){
   // share the weight between the supports so that they balance it
   let mx=0;for(const p of sup)mx+=p.px-x0;mx/=sup.length;let sq=0;for(const p of sup)sq+=(p.px-x0-mx)**2;const off=tx/tot-mx;let sum=0;
   for(const p of sup){p.q=Math.max(0,1/sup.length+(sq>.5?off*(p.px-x0-mx)/sq:0));sum+=p.q;}
-  for(const p of sup){p.q*=tot/(sum||1);add2(Math.round(p.px),Math.round(p.py)*grav,-p.q);if(p.o)p.o.next.push([p.gx,p.gy,p.q/g]);}
+  for(const p of sup){p.q*=tot/(sum||1);add2(Math.round(p.px),Math.round(p.py)*grav,-p.q);if(p.o){if(p.o.nextT!==tick&&p.o.nextT!==tick-1)p.o.next=[];p.o.nextT=tick;p.o.next.push([p.gx,p.gy,p.q/g]);}}
   let best=0,axis=0,at=0,turn=1;
   let N=0,Mx=0;for(let y=0;y<nr-1;y++){N+=r.w[y];Mx+=r.wx[y];const k=r.n[y];if(!k)continue;const xc=r.s[y]/k,J=r.ss[y]-k*xc*xc+k/12,bend=abs(Mx-N*xc)*((r.hi[y]-r.lo[y])/2+.5)/J,sg=N/k,u=Math.max((sg+bend)/(r.sc[y]/k),(bend-sg)/(r.st[y]/k));r.u[y]=u;if(u>best&&y>0){best=u;axis=0;at=y+y0;turn=Mx-N*xc;}}
   let V=0,Mm=0;for(let x=0;x<nc-1;x++){V+=q.w[x];const k=q.n[x];if(k){const yc=q.s[x]/k,J=q.ss[x]-k*yc*yc+k/12,u=abs(Mm+V*.5)*((q.hi[x]-q.lo[x])/2+.5)/J/(q.st[x]/k);q.u[x]=u;if(u>best&&x>0){best=u;axis=1;at=x+x0;turn=Mm+V*.5;}}Mm+=V;}
@@ -787,19 +815,27 @@ function stress(b,l,kick){
     if(cnt){D=best>30?0:D/cnt/100*1.3;const up=abs(c)>=.7071,col=axis?up:!up,i0=Math.round(col?ix/cnt:iy/cnt),st=col?b.sY:b.sX,off=col?b.offY:b.offX,w=off.length;
       if(st[i0]<D&&w>4){const d=Math.min(.07,.006+(best-1)*.03),f=turn<0?-1:1,sc=up?sgn(c):sgn(s);
         for(let j=0;j<w;j++){const z=j-i0,mag=Math.sqrt(z*z+9)-3;if(abs(z)<=4)st[j]+=d;if(axis)off[j]+=sc*f*grav*d*.5*mag;else if(z*sc*grav<0)off[j]+=(up?sc:-sc)*f*d*mag;}
-        b.bent=true;geom(b);props(b);b.cool=1;return false;}}}
+        if(b.live>60&&(METAL[b.t[0]]||RING[b.t[0]][1]>.3))heard('groan',b.x,b.y,Math.sqrt(b.live));b.bent=true;geom(b);props(b);b.cool=1;return false;}}}
   // crack along the worst cut, with a ragged edge and some rubble
   const side=new Uint8Array(n),rag=[];let z=0;for(let i=0;i<500;i++){z=Math.max(-2,Math.min(2,z+(R()*3|0)-1));rag.push(z);}
   let up=0,down=0;for(let i=0;i<n;i++)if(b.on[i]){const p=axis?X[i]:Y[i],e=axis?Y[i]-y0:X[i]-x0;side[i]=p>at+rag[e%500]?1:0;side[i]?up++:down++;}
   if(!up||!down)for(let i=0;i<n;i++)side[i]=(axis?X[i]:Y[i])>at?1:0;
   for(let k=0;k<b.draw.length;k++){const i=b.di[k];if(!b.on[i])continue;const p=axis?X[i]:Y[i];if(abs(p-at)<=1&&R()<.22){const j=b.draw[k];b.on[i]=0;F[j]=0;VX[j]=b.vx+(R()-.5)*2.4;VY[j]=b.vy-R()*grav;}}
-  shake=Math.min(6,shake+Math.sqrt(b.m)*.02);separate(b,side);return true;}
+  heard('snap',b.x,b.y,Math.sqrt(b.live),b.t[0]);shake=Math.min(6,shake+Math.sqrt(b.m)*.02);separate(b,side);return true;}
 
 const sideWater=c=>{const x=c%W,u=c-W*grav;return x>0&&liquid(c-1)||x<W-1&&liquid(c+1)||u>=0&&u<NC&&liquid(u);};
 function surfaceSpot(b,wide){ // an empty cell just above the water beside the body
   for(let z=0;z<8;z++){const left=R()<.5,x=Math.round(left?b.lo-1-R()*wide:b.hi+1+R()*wide);if(x<0||x>=W)continue;let y=Math.round(b.y),i=y*W+x;if(y<0||y>=Hh)continue;
     if(T[i]){let g=0;while(y>=0&&y<Hh&&T[y*W+x]&&!F[y*W+x]&&g++<200)y-=grav;if(y<0||y>=Hh||T[y*W+x])continue;}else{let g=0;while(y>=0&&y<Hh&&!T[y*W+x]&&g++<200)y+=grav;y-=grav;if(y<0||y>=Hh)continue;}
     return y*W+x;}return -1;}
+// a shoved grain rides up its own column if nothing is above it, otherwise it lands on the rim beside the hole
+function heap(b,p,v){const g0=p[6],x0=g0%W;let g=-1,j=g0,n=0;
+  while(n++<60){j-=W*grav;if(j<0||j>=NC||F[j]||T[j]&&!loose(j))break;if(!T[j]){g=j;break;}}
+  let side=0;if(g<0){const wide=3+(b.hi-b.lo)*.3+abs(v)*3,mid=(b.lo+b.hi)/2;
+    for(let z=0;z<7&&g<0;z++){side=(z>4?-1:1)*(x0<mid+(R()-.5)*(b.hi-b.lo)*.4?-1:1);const x=Math.round(side<0?b.lo-1-R()*R()*wide:b.hi+1+R()*R()*wide);if(x<0||x>=W)continue;let y=g0/W|0,q=0;while(y>=0&&y<Hh&&q++<b.h+60&&T[y*W+x]&&!F[y*W+x])y-=grav;if(y<0||y>=Hh||T[y*W+x])continue;g=y*W+x;
+      // it was hanging over a drop: let it fall from there
+    }}
+  if(g<0)return false;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];F[g]=0;S[g]=stamp;const f=abs(v);VX[g]=f>.8?(side||sgn(x0-b.x))*R()*f*.55:0;VY[g]=f>.8?-grav*R()*f*.5:0;return true;}
 function redraw(b){
   pull2(b);const c=Math.cos(b.th),s=Math.sin(b.th),rad=b.rad;mkN+=2;const old=mkN,nw=mkN+1;for(const g of b.draw)if(F[g]===2&&B[g]===b.id)MK[g]=old;
   const gs=[],is=[],cov=[];b.lo=W;b.hi=0;
@@ -809,17 +845,17 @@ function redraw(b){
   for(let y=Math.max(0,Math.floor(ay));y<=Math.min(Hh-1,Math.ceil(by));y++)for(let x=Math.max(0,Math.floor(ax));x<=Math.min(W-1,Math.ceil(bx2));x++){
     const dx=x-b.x,dy=y-b.y,pf=c*dx+s*dy+b.cx,qf=c*dy-s*dx+b.cy;let p=Math.round(pf),q=Math.round(qf);if(b.bent)for(let z=0;z<4;z++){const a=p<0?0:p>=b.w?b.w-1:p;q=Math.round(qf-b.offY[a]);const e=q<0?0:q>=b.h?b.h-1:q;p=Math.round(pf-b.offX[e]);}
     if(p<0||q<0||p>=b.w||q>=b.h)continue;const i=b.G[q*b.w+p];if(i<0||!b.on[i])continue;const g=y*W+x;
-    if(MK[g]!==old){if(solidFor(x,y,b.id))continue;cov.push(g);}
+    if(MK[g]!==old){if(solidFor(x,y,b.id)&&!loose(g))continue;cov.push(g);}
     MK[g]=nw;gs.push(g);is.push(i);if(x<b.lo)b.lo=x;if(x>b.hi)b.hi=x;}
   if(!gs.length){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);return;}
   const vac=[];for(const g of b.draw)if(MK[g]===old){vac.push(g);MK[g]=0;}
-  const fluid=[];for(const g of cov)if(T[g])fluid.push([T[g],K[g],L[g],C[g],A[g],stateOf(T[g],K[g],g)===2]);
+  const fluid=[];for(const g of cov)if(T[g])fluid.push([T[g],K[g],L[g],C[g],A[g],stateOf(T[g],K[g],g)===2,loose(g)?g:-1]);
   for(const g of vac){T[g]=0;F[g]=0;B[g]=0;C[g]=0;L[g]=0;VX[g]=VY[g]=0;K[g]=env.K;}
-  for(let z=0;z<gs.length;z++){const g=gs[z],i=is[z];T[g]=b.t[i];A[g]=b.a[i];K[g]=b.k[i];L[g]=b.l[i];C[g]=b.c[i];F[g]=2;B[g]=b.id;VX[g]=VY[g]=0;S[g]=stamp;}
+  for(let z=0;z<gs.length;z++){const g=gs[z],i=is[z];T[g]=b.t[i];A[g]=b.a[i];K[g]=b.k[i];L[g]=b.l[i];C[g]=b.c[i];F[g]=2;B[g]=b.id;VX[g]=VY[g]=0;S[g]=stamp;wake(g);}for(const g of vac)wake(g);
   b.draw=gs;b.di=is;
   // water and gas that was in the way: into the space left behind if that is under water, otherwise up beside the piece
   const sub=[],dry=[];for(const g of vac)(sideWater(g)?sub:dry).push(g);let wet=0;const v=b.vy;
-  for(const p of fluid){let g=-1,splash=false;if(p[5])wet++;
+  for(const p of fluid){let g=-1,splash=false;if(p[5])wet++;if(p[6]>=0&&heap(b,p,v))continue;
     if(sub.length)g=sub.pop();else if(p[5]){g=surfaceSpot(b,6);splash=g>=0;}
     if(g<0||T[g]){g=-1;while(dry.length&&g<0){const q=dry.pop();if(!T[q])g=q;}}
     if(g<0){g=surfaceSpot(b,20);if(g>=0&&T[g])g=-1;}
@@ -828,7 +864,7 @@ function redraw(b){
     if(g<0)continue;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];F[g]=0;S[g]=stamp;VX[g]=splash?(g%W<b.x?-1:1)*R()*abs(v)*.5:0;VY[g]=splash&&abs(v)>1.2?-v*(.15+R()*.6):0;}
   for(const g of sub){if(T[g])continue; // a rising or turning piece must not leave air pockets under water
     for(let z=0;z<5;z++){const x=Math.round(R()<.5?b.lo-1-R()*9:b.hi+1+R()*9);if(x<0||x>=W)continue;let y=grav>0?0:Hh-1,n=0;while(n<Hh&&!T[y*W+x]){y+=grav;n++;}if(n>=Hh)continue;const j=y*W+x;if(!liquid(j)||(g/W|0)*grav<=y*grav)continue;swap(j,g);VX[g]=VY[g]=0;break;}}
-  if(wet){const z=wet*Math.min(4,abs(v)+abs(b.vx)*.5)*.05;if(b.lo>0)imp[b.lo-1]+=z*.5;if(b.hi<W-1)imp[b.hi+1]+=z*.5;}
+  if(wet){const z=wet*Math.min(4,abs(v)+abs(b.vx)*.5)*.05;if(abs(v)>.9&&b.dry)heard('splash',b.x,b.y,wet*abs(v));if(b.lo>0)imp[b.lo-1]+=z*.5;if(b.hi<W-1)imp[b.hi+1]+=z*.5;}
 }
 function weld(id){ // a new stroke that touches an older chunk becomes part of it
   for(let i=0;i<NC;i++)if(F[i]===2&&B[i]===id){const x=i%W;for(const j of [x?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<NC&&F[j]===2&&B[j]!==id&&T[j]){const o=B[j];bod.delete(o);for(let z=0;z<NC;z++)if(F[z]===2&&B[z]===o)B[z]=id;}}}
@@ -838,13 +874,14 @@ let pressing=false;
 function chunks(){
   pressing=!!AIRM&&(regions>0||AP.some(v=>v>.05||v<-.05));
   if(MK.length!==NC){MK=new Int32Array(NC);SV=new Float32Array(NC);mkN=0;}
-  for(let i=0;i<NC;i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&id===held||id&&bod.has(id))continue;const n=freshB();build(flood(i,id,n),n);}
-  for(const b of [...bod.values()]){ // damage: melted, burnt or blasted cells leave the piece
+  let seen=0;for(let t=0;t<NT;t++){if(!RUN[t])continue;const x0=(t%TW)<<4,y0=(t/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&(id===seen||id===held))continue;if(id&&bod.has(id)){seen=id;continue;}const n=freshB();build(flood(i,id,n),n);}}
+  const all=[...bod.values()];for(const b of all){b.nap=b.still>24&&(tick+b.id)%6!==0&&!pressing;}
+  for(const b of all){ if(b.nap)continue; // damage: melted, burnt or blasted cells leave the piece
     let hurt=false;for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(T[g]&&F[g]===2&&B[g]===b.id){if(b.t[b.di[q]]!==T[g])b.t[b.di[q]]=T[g];}else if(b.on[b.di[q]]){b.on[b.di[q]]=0;hurt=true;}}
     if(hurt){pull2(b);if(b.on.every(v=>!v)){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);}else{for(let q=0;q<b.draw.length;q++)if(!b.on[b.di[q]]&&F[b.draw[q]]===2&&B[b.draw[q]]===b.id){T[b.draw[q]]=0;F[b.draw[q]]=0;}separate(b);}}
   }
   for(const b of [...bod.values()]){
-    if(!bod.has(b.id))continue;b.age++;b.load=b.next;b.next=[];if(b.cool)b.cool--;
+    if(!bod.has(b.id))continue;b.age++;if(b.nap&&b.still>24)continue;b.load=b.nextT>=tick-1?b.next:[];b.next=[];if(b.cool)b.cool--;
     // water holding it up, air pushing it, loose material piled on it
     const rows=new Map();let pu=0,pv=0,pt=0,mu=0,mv=0,mt=0,fuel=false,vib=-1,lo=W,hi=0;const heavy=(tick+b.id)%6===0,tops=heavy?[]:null;
     for(const g of b.draw){const x=g%W,y=g/W|0;if(x<lo)lo=x;if(x>hi)hi=x;if(T[g]===VIB)vib=g;else if(T[g]===I.FUEL)fuel=true;let w=0;if(x&&F[g-1]!==2&&liquid(g-1))w=DN[T[g-1]];else if(x<W-1&&F[g+1]!==2&&liquid(g+1))w=DN[T[g+1]];
@@ -854,13 +891,13 @@ function chunks(){
       if(pressing){for(let d=0;d<4;d++){const v=faceP(x,y,d,b.id);if(v){const fx=-DX[d]*v,fy=-DY[d]*v;pu+=fx;pv+=fy;pt+=(x-b.x)*fy-(y-b.y)*fx;}}}
       if(heavy){const u=g-W*grav;if(u>=0&&u<NC&&T[u]&&!F[u]&&stateOf(T[u],K[u],u)===1){let s=0,j=u,n=0;while(j>=0&&j<NC&&T[j]&&!F[j]&&stateOf(T[j],K[j],j)===1&&n++<80){s+=DN[T[j]];j-=W*grav;}tops.push([x,y,s]);}}}
     if(heavy)b.pile=tops;b.lo=lo;b.hi=hi;let buoy=0,wetN=0,bt=0;for(const [,q] of rows)if(q[1]){buoy+=q[0]*q[1];wetN+=q[0];bt+=q[0]*q[1]*(q[2]/q[0]-b.x);}
-    b.buoy=buoy;const f=wetN/(b.draw.length||1),all=b.m+buoy*.3;
+    b.dry=!wetN||wetN<b.draw.length*.5;b.buoy=buoy;const f=wetN/(b.draw.length||1),all=b.m+buoy*.3;
     if(mu||mv||mt){const q=Math.min(1,b.m*.22/(Math.hypot(mu,mv)+1e-6)),z=Math.min(1,b.m*G*3/(abs(mt)+1e-6));pu+=mu*q;pv+=mv*q;pt+=mt*z;b.om*=.96;}
     b.vy+=grav*G*(b.m-buoy)/all+pv/all;b.vx+=pu/all;b.om+=(-grav*G*bt+pt)/(b.I*(1+buoy/b.m*.3));
     const dr=.03*f*Math.min(3,buoy/b.m+.3);b.vx*=1-dr-.002;b.vy*=1-dr-(AIRM?.002:0);b.om*=1-dr*2-.003;
     if(fuel)b.om=b.om*.7-Math.sin(b.th)*.004; // anything carrying rocket fuel gets a simple guidance system, or it would tumble
     if(b.still&&abs(pu)+abs(pv)>b.m*G*.35)b.still=0;
-    let l=touches(b),hitV=solve(b,l),soft=false;
+    const pre=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad,parts2=1/((Math.min(12,Math.ceil(pre/.8)||1))+1);let l=touches(b),hitV=solve(b,l,parts2),soft=false,dug=b.dug;
     b.vx=Math.max(-6,Math.min(6,b.vx));b.vy=Math.max(-6,Math.min(6,b.vy));b.om=Math.max(-4/b.rad,Math.min(4/b.rad,b.om));
     const sp=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad;
     // at rest only when the centre of mass sits over the supports; otherwise it is slowly starting to tip
@@ -872,24 +909,22 @@ function chunks(){
     else{const n=Math.min(12,Math.ceil(sp/.8)||1);
       for(let z=0;z<n;z++){b.x+=b.vx/n;b.y+=b.vy/n;b.th+=b.om/n;const c=touches(b);if(!c.length)continue;l=c;
         const deep=c.filter(p=>p.deep);if(deep.length){let nx=0,ny=0;for(const p of deep){nx+=p.nx;ny+=p.ny;}const m=Math.hypot(nx,ny);if(m>.1){b.x+=nx/m*.3;b.y+=ny/m*.3;}}
-        hitV=Math.max(hitV,solve(b,c));}
+        hitV=Math.max(hitV,solve(b,c,parts2));dug=Math.max(dug,b.dug);}
       redraw(b);if(!bod.has(b.id))continue;}
-    // loose ground gives way under too much weight: grains get squeezed out sideways
-    const press=(b.m-buoy)/((b.nc||0)+1);
-    if(press>450)for(const p of l)if(p.j>=0&&T[p.j]&&!F[p.j]&&p.ny*grav<-.2&&R()<Math.min(.5,press/9000)){const d=R()<.5?-1:1,y=p.gy*W;
-      for(let q=1;q<60;q++){const x=p.gx+d*q;if(x<0||x>=W)break;const j=y+x;if(!T[j]){swap(p.j,j);VX[j]=d*.6;VY[j]=-.4*grav;b.still=0;break;}if(F[j]&&!(F[j]===2&&B[j]===b.id))break;}}
+    {const v=Math.max(hitV,dug*.8);b.hush=(b.hush||0)*.97;if(v>.35+b.hush&&b.live>5&&l.length){b.hush=v;const p=l.find(p=>p.soft===(dug*.8>hitV))||l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});}
+      if(dug>1.2&&hitV<=.9)shake=Math.min(6,shake+Math.sqrt(b.m)*dug*.008);}
     // what a knock does
     if(hitV>.9){const e=b.m*hitV*hitV;for(const p of l){if(p.j<0)continue;if(T[p.j]===VIB){soft=true;L[p.j]=Math.min(3000,L[p.j]+e/l.length*.5);}else if(T[p.j]&&!F[p.j]){VX[p.j]+=(R()-.5)*hitV*1.6;VY[p.j]-=hitV*R()*.4*grav;}}
       if(vib>=0&&F[vib]===2){L[vib]=Math.min(3000,L[vib]+e*.3);soft=true;}
       shake=Math.min(6,shake+Math.sqrt(b.m)*hitV*.012);if(AIRM&&l[0]&&l[0].j>=0)AP[cell4(l[0].j)]+=Math.min(10,Math.sqrt(b.m)*hitV*.03);
-      if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}bod.delete(b.id);continue;}}
+      if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){heard('shatter',b.x,b.y,Math.sqrt(b.live));for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}bod.delete(b.id);continue;}}
     if(l.length&&!b.cool&&(hitV>.9||heavy)){if(b.pile)b.load.push(...b.pile);stress(b,l,soft?0:Math.min(5,Math.max(0,hitV-.3)*1.1));}
   }
 }
 /* ---------- weather, smoke, plasma, magnets and mushroom clouds ---------- */
 const VAPR=I.VAPR,CLOUD=I.CLOUD,SMOK=I.SMOK,PLAS=I.PLAS,MAGN=I.MAGN,SOIL=I.SOIL,SEED=I.SEED;
-let HU,CU,QC,FXN,FYN,flowing=false,GXM,GYM,HXM,HYM,magnetic=false,magCells=0,magSeen=0,bolts=[],plumes=[],flash=0,bangE=0,bangX=0,bangY=0,day=1,wind=0;
-function coarse(){const n=PW*PH2;HU=new Uint8Array(n);CU=new Uint8Array(n);QC=new Float32Array(PW);FXN=new Float32Array(n);FYN=new Float32Array(n);GXM=new Float32Array(n);GYM=new Float32Array(n);HXM=new Float32Array(n);HYM=new Float32Array(n);magnetic=flowing=false;bolts=[];plumes=[];flash=0;bangE=0;ambient();}
+let HU,CU,QC,FXN,FYN,flowing=false,GXM,GYM,HXM,HYM,magnetic=false,magCells=0,magSeen=0,bolts=[],plumes=[],flash=0,day=1,wind=0;
+function coarse(){const n=PW*PH2;HU=new Uint8Array(n);CU=new Uint8Array(n);QC=new Float32Array(PW);FXN=new Float32Array(n);FYN=new Float32Array(n);flowReset(n);GXM=new Float32Array(n);GYM=new Float32Array(n);HXM=new Float32Array(n);HYM=new Float32Array(n);magnetic=flowing=false;bolts=[];plumes=[];flash=0;ambient();}
 // air temperature by height: outdoors it gets colder as you go up, and follows the sun
 function ambient(){day=env.sky?.5+.5*Math.sin(tick/1500+.9):1;if(!AMB||AMB.length!==Hh)AMB=new Float32Array(Hh);for(let y=0;y<Hh;y++)AMB[y]=env.K+(env.sky?4*(day-.5)-env.lapse*(1-y/Hh):0);}
 // how many cells in 16 can be water vapour before the air is full: doubles about every 10 degrees, like the real curve
@@ -897,15 +932,15 @@ const holds=k=>2.2*Math.exp((k-293)/14.4);
 const airy=()=>atm>.05&&atm<20;
 spec('H2O',(i,x,y,s)=>{
   if(s===3){const c=CI[i];if(RP[c]<.5&&airy()&&R()<.12&&emptyNb(x,y)>=0){T[i]=VAPR;L[i]=0;return true;}return;}
-  if(s===2&&y&&!T[i-W]&&R()<.0035&&airy()){const c=CI[i-W],h=holds(K[i]);if(HU[c]<h&&R()<(1-HU[c]/h)*Math.min(4,.35*Math.exp((K[i]-293)/22))){const k=K[i];put(i,VAPR,k);swap(i,i-W);return true;}}});
+  if(s===2&&y&&!T[i-W]&&R()<.0035*LZ&&airy()){const c=CI[i-W],h=holds(K[i]);if(HU[c]<h&&R()<(1-HU[c]/h)*Math.min(4,.35*Math.exp((K[i]-293)/22))){const k=K[i];put(i,VAPR,k);swap(i,i-W);return true;}}});
 // outdoors, moisture mixes through the lower and middle air rather than shooting straight to the top
-const mix=(i,x,y)=>{if(!env.sky||flowing||K[i]>AMB[y]+15)return false;if(R()<.5)return true;const h=y/Hh-.3-.09*Math.sin(x*.043+tick*.0005)-.06*Math.sin(x*.097-tick*.0003),up=Math.max(-.45,Math.min(.45,h*2)),r=R();let a=x,b=y;if(r<.5)a+=R()<.5?-1:1;else b+=R()<.5+up?-1:1;if(a<0)a=W-1;else if(a>=W)a=0;const j=b*W+a;if(b>=0&&b<Hh&&!T[j])swap(i,j);return true;};
+const mix=(i,x,y)=>{if(!env.sky||blowy(CI[i])||K[i]>AMB[y]+15)return false;if(R()<.5)return true;const h=y/Hh-.3-.09*Math.sin(x*.043+tick*.0005)-.06*Math.sin(x*.097-tick*.0003),up=Math.max(-.45,Math.min(.45,h*2)),r=R();let a=x,b=y;if(r<.5)a+=R()<.5?-1:1;else b+=R()<.5+up?-1:1;if(a<0)a=W-1;else if(a>=W)a=0;const j=b*W+a;if(b>=0&&b<Hh&&!T[j])swap(i,j);return true;};
 spec('VAPR',(i,x,y)=>{if(R()>.3)return mix(i,x,y);const h=HU[CI[i]]||1,n=holds(K[i]);
   const j=nb(x,y);if(j>=0&&T[j]&&T[j]!==VAPR&&T[j]!==CLOUD&&T[j]!==FIRE&&T[j]!==SMOK&&h>holds(K[j])*1.3&&K[j]<350&&R()<.2){put(i,WATER,Math.min(K[i],K[j]+6));return true;}
   if(h>n&&R()<.5*(1-n/h)){put(i,CLOUD,K[i]);return true;}});
 spec('CLOUD',(i,x,y)=>{const c=CI[i];if(R()<.06){const n=holds(K[i]);if(HU[c]<n*.6&&CU[c]<n*4){T[i]=VAPR;return true;}}
   if(CU[c]>10&&R()<.00028*(CU[c]-10)*(c>=PW&&CU[c-PW]>6?1.6:.6)){const k=K[i];put(i,WATER,k<267?Math.min(k,262):Math.max(k,275));return true;}
-  if(flowing||K[i]>AMB[y]+12)return; // hot cloud rises like any gas, cool cloud just floats
+  if(blowy(c)||K[i]>AMB[y]+12)return; // hot cloud rises like any gas, cool cloud just floats
   if(wind&&R()<Math.abs(wind)*(1.5-y/Hh)){let a=x+Math.sign(wind);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]||T[j]===VAPR)swap(i,j);return true;}
   if(R()>.45)return true;
   // droplets drift towards thicker cloud nearby, so it gathers into heaps instead of thinning to haze
@@ -914,14 +949,15 @@ spec('CLOUD',(i,x,y)=>{const c=CI[i];if(R()<.06){const n=holds(K[i]);if(HU[c]<n*
   else if(a>=0&&b>=0&&a<PW&&b<PH2&&CU[b*PW+a]>CU[c]){dx=Math.sign(a-cx);dy=R()<.6?Math.sign(b-cy):0;}
   else if(R()<.12){const d=R()*4|0;dx=DX[d];dy=DY[d];}else return true;
   const u=x+dx,v=y+dy,j=v*W+u;if(u>=0&&v>=0&&u<W&&v<Hh&&(!T[j]||T[j]===VAPR)&&(CI[j]===c||CU[CI[j]]<13))swap(i,j);return true;});
-spec('SMOK',(i,x,y)=>{if(L[i]<=0)L[i]=260+R()*340;if(--L[i]<=1){T[i]=0;return true;}if(!plumes.length&&K[i]<AMB[y]+25&&R()>.3)return true;});
+// cold smoke just hangs there; lifted dust comes down again as what it was
+spec('SMOK',(i,x,y)=>{if(L[i]<=0)L[i]=260+R()*340;if(--L[i]<=1){const a=A[i];if(a===I.SAND||a===SOIL||a===I.ASH||a===I.STONE)put(i,a,K[i]);else T[i]=0;return true;}if(!blowy(CI[i])&&K[i]<AMB[y]+25){if(R()<.12)drift(i,x,y,(R()-.5)*3+wind*4*(1.4-y/Hh),(R()-.47)*3);return true;}});
 spec('PLAS',(i,x,y)=>{K[i]*=.988;if(K[i]<3600){const a=A[i];if(a){T[i]=a;A[i]=0;}else put(i,R()<.3?FIRE:0,Math.min(K[i],2500));return true;}
   const n=nb(x,y);if(n>=0&&T[n]&&T[n]!==PLAS&&CO[T[n]]>0){K[n]+=(K[i]-K[n])*.02*Math.min(1.6,2.4/capAt(T[n],K[n],CI[n]));if(CD[T[n]]&&!C[n]&&R()<.02)C[n]=4;}
   if(R()<.004)shoot(x,y,3,1.5);});
 spec('SOIL',(i,x,y)=>{if(K[i]>420){if(L[i]>0){const n=emptyNb(x,y);if(n>=0){L[i]--;put(n,VAPR,K[i]);}}return;}
-  const n=nb(x,y);if(n<0)return;if(T[n]===WATER&&L[i]<3&&stateOf(WATER,K[n],n)===2&&R()<.05){put(n,0,K[n]);L[i]++;}
-  else if(T[n]===SOIL&&L[i]>L[n]+1&&R()<.1){L[i]--;L[n]++;}
-  else if(!T[n]&&L[i]>0&&R()<.0002){L[i]--;put(n,VAPR,K[i]);}});
+  const n=nb(x,y);if(n<0)return;if(T[n]===WATER&&L[i]<3&&stateOf(WATER,K[n],n)===2&&R()<.05*LZ){put(n,0,K[n]);L[i]++;}
+  else if(T[n]===SOIL&&L[i]>L[n]+1&&R()<.1*LZ){L[i]--;L[n]++;}
+  else if(!T[n]&&L[i]>0&&R()<.0002*LZ){L[i]--;put(n,VAPR,K[i]);}});
 // a seed on damp soil sends up a stem; the water it drinks leaves again through the leaves
 spec('SEED',(i,x,y)=>{if(K[i]>420){put(i,I.ASH);return true;}if(K[i]<276||L[i]>70||R()>.02)return;
   let s=-1;for(let q=0;q<4;q++){const n=nb(x,y);if(n>=0&&T[n]===SOIL&&L[n]>0){s=n;break;}}if(s<0)return;F[i]=1;
@@ -933,7 +969,7 @@ spec('SEED',(i,x,y)=>{if(K[i]>420){put(i,I.ASH);return true;}if(K[i]<276||L[i]>7
   if(L[i]>5){const h=y-b,at=R()*h*.85|0,s=R()<.5?-1:1,n=Math.min(7,2+(h-at)*.16)|0;let a0=-1;for(let q=x-4;q<=x+4;q++)if(q>=0&&q<W&&T[(b+at)*W+q]===I.PLANT)a0=q;if(a0>=0)for(let q=1;q<=n;q++){const e=a0+s*q,g=b+at-(q>n*.6?(n*.6-(q-n*.6))|0:q*.6|0);if(e<1||e>=W-1||g<1||T[g*W+e]&&T[g*W+e]!==VAPR)break;const k=g*W+e;if(T[k]===VAPR)break;put(k,I.PLANT,K[i]);F[k]=1;}}});
 
 // wood and plants keep their own fire going: a burning cell stays hot, flames into open air and dries out its neighbours until they catch
-const smoulder=(ig,eat,push)=>(i,x,y)=>{if(K[i]<ig||!env.ox||!AIRM)return;let air=-1;
+const smoulder=(ig,eat,push)=>(i,x,y)=>{if(K[i]<ig||!env.ox||!AIRM)return;wake(i);warm(i);let air=-1;
   for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a,t=T[n];if(t===WATER&&K[n]<373){K[i]-=70;K[n]+=8;return;}if(!t||t===FIRE||t===SMOK||t===VAPR)air=n;}
   if(air<0){if(R()<.04)K[i]+=20;return;}
   K[i]=Math.min(1150,K[i]+70);if(!T[air]&&R()<.09){put(air,FIRE,1250);A[air]=I.WOOD;}
@@ -950,28 +986,10 @@ function zap(x,y,len=Hh){
       if(t===0||t===CLOUD||t===VAPR){K[j]=Math.max(K[j],main?7000:2600);if(t===CLOUD)T[j]=VAPR;}if(q%8===0&&AIRM)AP[CI[j]]+=main?7:1.5;
       if(main&&R()<.035)walk(a,b,8+R()*26|0,false);}
     bolts.push({p:pts,l:main?1:.7,w:main?1:.45});};
-  walk(x,y,len,true);flash=Math.min(1,flash+.4);shake=Math.min(6,shake+2);}
+  heard('thunder',x,y,1);walk(x,y,len,true);flash=Math.min(1,flash+.4);shake=Math.min(6,shake+2);}
 function struck(j,a,b){const t=T[j];if(CD[t]&&t!==WATER&&!C[j])C[j]=4;if(EX[t]||IG[t]&&!METAL[t])K[j]=Math.max(K[j],(EX[t]?EX[t][0]:IG[t])+500);
   if(t===I.SAND||t===SOIL)for(let q=0,c=j;q<9&&c<NC;q++){if(T[c]!==t)break;K[c]=Math.max(K[c],2600);c+=W+(R()*3|0)-1;}else if(!EX[t])K[j]+=t===WATER?40:400;
   if(AIRM)AP[CI[j]]+=26;for(let q=0;q<10;q++)shoot(a,Math.max(0,b-1),3,2);}
-
-// a big blast leaves a hot bubble that rises as a ring of rolling air: up through the middle, out over the top, down the sides
-function mushroom(x,y,r){if(!AIRM||grav<=0)return;if(plumes.length>2)plumes.shift();let g=y|0;const gx=Math.max(0,Math.min(W-1,x|0));while(g<Hh-1&&GASY(T[g*W+gx]))g++;plumes.push({x,y:Math.min(y,g),g,r,R:r*.42,age:0,top:Math.max(r*.6,Hh*.36),life:320+r*4,dust:T[g*W+gx]||I.STONE});}
-function plume(){
-  if(bangE>1500&&plumes.length<2){mushroom(bangX/bangE,bangY/bangE,Math.min(30,Math.sqrt(bangE)*.42));bangE=-3000;}bangE*=.82;if(Math.abs(bangE)<20){bangE=0;}bangX*=.82;bangY*=.82;if(bangE<=0)bangX=bangY=0;
-  if(!plumes.length){flowing=false;return;}flowing=true;FXN.fill(0);FYN.fill(0);
-  for(const p of plumes){p.age++;const f=p.age/p.life,fade=Math.min(1,p.age/12)*Math.min(1,(1-f)*2.2);if(p.y>p.top)p.y-=(.3+p.r*.0075)*Math.min(1,fade+.1);p.R=Math.min(p.r*.62,p.R+p.r*.0012);
-    const v=(1.5+p.r*.034)*fade,G2=v*p.R*.62,a2=p.R*p.R*.16,reach=p.r*2.6,x0=Math.max(0,(p.x-reach)>>2),x1=Math.min(PW-1,(p.x+reach)>>2);
-    for(let b=0;b<PH2;b++){const Y=b*4+2;if(Y>p.g+8)break;for(let a=x0;a<=x1;a++){const c=b*PW+a;if(BLK[c])continue;const X=a*4+2,yc=p.y,dy=Y-yc;let u=0,w=0;
-      for(const s of [-1,1]){const dx=X-(p.x+s*p.R),q=G2/(dx*dx+dy*dy+a2);u+=-s*dy*q;w+=s*dx*q;}
-      if(Y>yc){const e=(X-p.x)/(p.r*.2+2),st=Math.exp(-e*e)*v*1.15;w-=st;const near=Math.exp(-(((p.g-Y)/(p.r*.14+3))**2)),far=(X-p.x)/p.r;if(Math.abs(far)<1.7)u-=Math.sign(far)*Math.min(1,Math.abs(far)*3)*near*v*.55;}
-      const e2=(X-p.x)/(p.R*2.5),over=(yc-Y)/(p.R*1.25*Math.sqrt(Math.max(.06,1-e2*e2)));if(over>.55){const q=Math.exp(-(((over-.55)*3)**2));w=w*q+(over>1?.35*fade:0);u*=.4+.6*q;}
-      FXN[c]+=u;FYN[c]+=w;}}
-    const n=p.age<p.life*.5?p.r*1.05*fade:0;for(let q=0;q<n;q++){const top=R()<.68,X=Math.round(p.x+(top?(R()+R()+R()-1.5)*p.R*1.75:(R()+R()-1)*p.r*.24)),Y=Math.round(top?p.y-p.R*.12+(R()+R()-1)*p.R*.8:p.g-R()*p.r*.3);if(X<0||Y<0||X>=W||Y>=Hh)continue;const j=Y*W+X;if(!GASY(T[j])||T[j]===SMOK)continue;
-      put(j,SMOK,top?Math.max(500,2700*(1-f*2.1)+R()*900):600+R()*900);A[j]=p.dust;L[j]=p.life*(.55+R()*.6);}
-    // loose ground gets sucked up the stem
-    for(let q=0;q<p.r*.5*fade;q++){const X=Math.round(p.x+(R()+R()-1)*p.r*.6);if(X<0||X>=W)continue;let Y=Math.max(0,p.g-p.r*.5|0);while(Y<Hh-1&&GASY(T[Y*W+X]))Y++;const j=Y*W+X;if(!F[j]&&T[j]&&DN[T[j]]<6){VY[j]=-(1.2+R()*v);VX[j]=(p.x-X)*.05;}}}
-  plumes=plumes.filter(p=>p.age<p.life);}
 
 // magnets: every magnet is half north, half south, and the poles turn with the piece
 const FERRO=[],CURIE=[];for(const [k,s,c] of [['Fe',1,1043],['Co',.9,1388],['Ni',.45,631],['STEEL',.95,1040],['MAGN',.6,585],['Gd',.8,293]]){FERRO[I[k]]=s;CURIE[I[k]]=c;}
@@ -988,16 +1006,144 @@ function magnets(){
 // once per step: count moisture, blow the wind, shine the sun, build up charge
 function weather(){
   if(tick%30===0)ambient();
-  if(tick%4===2){HU.fill(0);CU.fill(0);for(let i=0;i<NC;i++){const t=T[i];if(t===VAPR)HU[CI[i]]++;else if(t===CLOUD)CU[CI[i]]++;}
+  if(tick%4===2){for(let c=0;c<HU.length;c++)if(RUN[CT[c]])HU[c]=CU[c]=0;for(let t0=0;t0<NT;t0++){if(!RUN[t0])continue;const x0=(t0%TW)<<4,y0=(t0/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++){const t=T[i];if(t===VAPR)HU[CI[i]]++;else if(t===CLOUD)CU[CI[i]]++;}}
     for(let a=0;a<PW;a++){let s=0,low=-1;for(let b=0;b<PH2;b++)if(CU[b*PW+a]>4){s+=CU[b*PW+a];low=b;}QC[a]=Math.max(0,QC[a]+(s>30?Math.min(160,s-30)*.00017:-.006));if(QC[a]>1&&R()<.05){for(let z=Math.max(0,a-9);z<Math.min(PW,a+10);z++)QC[z]*=.15;zap(a*4+(R()*4|0),Math.min(Hh-2,low*4+3));}}
-    if(plumes.length&&R()<.05){const p=plumes[0];if(p.r>40&&p.age>40&&p.age<p.life*.7)zap(Math.max(0,Math.min(W-1,p.x+(R()-.5)*p.R*2|0)),Math.max(1,p.y|0),p.r|0);}}
+    if(plumes.length&&R()<.05){const p=plumes[0];if(p.r>40&&p.age>40&&p.age<p.life*.7)zap(Math.max(0,Math.min(W-1,p.x+(R()-.5)*p.r|0)),Math.max(1,p.y|0),p.r|0);}}
   wind=env.sky?.13*Math.sin(tick/1100)+.05*Math.sin(tick/310):0;
   if(env.sky&&tick%2===0&&day>.35)for(let q=0;q<W/4;q++){const x=R()*W|0;for(let y=0;y<Hh;y++){const i=y*W+x,t=T[i];if(!t||t===VAPR)continue;if(t===CLOUD||t===SMOK){if(R()<.12)break;continue;}if(PH[t]===3)continue;if(K[i]<env.K+16*day)K[i]+=.9*HS[t];break;}}
   plume();magSeen=magCells;magCells=0;magnets();}
+/* ---------- moving air: hot air is lighter, so it is pushed up; air cannot pile up or leave a gap, so more is drawn in below; and the flow carries itself, its heat
+   and its smoke along. Campfires, chimneys, thermals and mushroom clouds all come out of these three rules, none of them is drawn by hand. ---------- */
+let SOOT=null,FU,FV,FP,TF,F1,F2,F3,SOL,fbox=null;
+function flowReset(n){FU=new Float32Array(n);FV=new Float32Array(n);FP=new Float32Array(n);TF=new Float32Array(n);F1=new Float32Array(n);F2=new Float32Array(n);F3=new Float32Array(n);SOL=new Uint8Array(n);fbox=null;SOOT=null;flowing=false;}
+const still=()=>{if(flowing||fbox){FU.fill(0);FV.fill(0);FP.fill(0);TF.fill(0);FXN.fill(0);FYN.fill(0);}flowing=false;fbox=null;SOOT=null;};
+function flow(){
+  if(!AIRM||!grav||!VV||VV.length!==TF.length){still();return;}if(tick&1)return;const dt=2,s=dt/4,P=PW,Q=PH2;
+  // heat from fire, blasts and hot surfaces gets into the air
+  let x0=1e9,y0=1e9,x1=-1,y1=-1;const grow=(a,b)=>{if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;};
+  for(let t=0;t<NT;t++){if(HRUN[t]!==1)continue;const ta=(t%TW)<<2,tb=(t/TW|0)<<2;for(let b=tb;b<tb+4&&b<Q;b++)for(let a=ta;a<ta+4&&a<P;a++){const c=b*P+a;if(BLK[c]||VV[c]<5)continue;const amb=AMB[Math.min(Hh-1,b*4+2)];let e=0,n=0;
+      for(let y=b*4;y<b*4+4&&y<Hh;y++)for(let x=a*4,i=y*W+x;x<a*4+4&&x<W;x++,i++){const q=T[i];if(!q||PH[q]===3){e+=Math.min(9000,K[i])-amb;n++;}}
+      if(!n)continue;e/=n;const d=e-TF[c];if(d>20+abs(TF[c])*.15||d<-20-abs(TF[c])*.15&&e<0){TF[c]+=d*.4;grow(a,b);}}}
+  if(fbox){const [a0,b0,a1,b1]=fbox;for(let b=b0;b<b1;b++)for(let a=a0,c=b*P+a0;a<a1;a++,c++)if(TF[c]>2||TF[c]<-2||abs(FU[c])+abs(FV[c])>.09)grow(a,b);else if(a===a0||a===a1-1||b===b0||b===b1-1)FU[c]=FV[c]=TF[c]=FP[c]=0;}
+  if(x1<0){still();return;}
+  const old=fbox;x0=Math.max(0,x0-7);y0=Math.max(0,y0-7);x1=Math.min(P,x1+8);y1=Math.min(Q,y1+8);
+  if(old)for(let b=old[1];b<old[3];b++)for(let a=old[0],c=b*P+a;a<old[2];a++,c++)if(a<x0||a>=x1||b<y0||b>=y1)FU[c]=FV[c]=TF[c]=FP[c]=FXN[c]=FYN[c]=0;
+  fbox=[x0,y0,x1,y1];flowing=true;
+  const shut=sealed&&!env.sky; // a closed chamber has walls all round, the open air does not
+  for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++)SOL[c]=BLK[c]||VV[c]<5?1:0;
+  const at4=(A2,x,y)=>{x=x<x0?x0:x>x1-1?x1-1:x;y=y<y0?y0:y>y1-1?y1-1:y;let a=x|0,b=y|0;if(a>P-2)a=P-2;if(b>Q-2)b=Q-2;const f=x-a,g=y-b,c=b*P+a;return (A2[c]*(1-f)+A2[c+1]*f)*(1-g)+(A2[c+P]*(1-f)+A2[c+P+1]*f)*g;};
+  if(SOOT){let left=0;const cc=F1;for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){let v=SOL[c]?0:at4(SOOT,a-((FU[c]+(a?FU[c-1]:0))*.5+(env.sky?wind*(1.4-b/Q):0))*s,b-(FV[c]+(b?FV[c-P]:0))*.5*s);
+      if(v>.004&&TF[c]<4200){const x=Math.min(W-1,a*4+(R()*4|0)),y=Math.min(Hh-1,b*4+(R()*4|0)),i=y*W+x;if(R()<v*1.4*(1-TF[c]/4600)&&!T[i]){put(i,SMOK,AMB[y]+Math.max(0,TF[c]));L[i]=900+R()*1500;A[i]=I.Si;v=Math.max(0,v-.0625);}}
+      cc[c]=v;left+=v;}
+    for(let b=y0;b<y1;b++)for(let c=b*P+x0;c<b*P+x1;c++)SOOT[c]=cc[c];if(left<.5)SOOT=null;}
+  // the flow carries itself and its heat
+  // rising air expands and cools; high up lies air that is warm for its height, so a cloud that gets there is no longer lighter and spreads out flat
+  for(let b=y0;b<y1;b++){const wd=env.sky?wind*(1.4-b/Q):0,hi=Math.max(0,Math.min(1,(.56-b/Q)*3.2)),lapse=.8+34*hi*hi,cold=-.2*AMB[Math.min(Hh-1,b*4+2)];for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c]){F1[c]=F2[c]=F3[c]=0;continue;}const l=a?FU[c-1]:0,u=b?FV[c-P]:0,ur=b&&a<P-1?FV[c-P+1]:u,vr=a<P-1?FV[c+1]:FV[c],dl=a&&b<Q-1?FU[c+P-1]:l,dn=b<Q-1?FU[c+P]:FU[c];
+    F1[c]=at4(FU,a-(FU[c]+wd)*s,b-(FV[c]+vr+u+ur)*.25*s);
+    F2[c]=at4(FV,a-((FU[c]+l+dn+dl)*.25+wd)*s,b-FV[c]*s);
+    const h=at4(TF,a-((FU[c]+l)*.5+wd)*s,b-(FV[c]+u)*.5*s),z=h/6000;F3[c]=h*(1-dt*(.0025+(z>0?.05*z*z*z:0)));if(F3[c]<60&&F3[c]>-60)F3[c]*=.985;const up=(FV[c]+u)*.5*dt*lapse;if(up<0)F3[c]=Math.max(Math.min(F3[c],cold),F3[c]+up);else if(F3[c]<0)F3[c]=Math.min(0,F3[c]+up);}} // white-hot gas loses its heat fast by radiating it, cooler gas slowly
+  for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){TF[c]=F3[c];const dr=(abs(F3[c])<40?.982:.996)/(1+.007*Math.sqrt(F1[c]*F1[c]+F2[c]*F2[c])*dt);FU[c]=F1[c]*dr;FV[c]=F2[c]*dr;} // eddies too small to see eat up speed
+  // weight: a parcel of air at temperature T among air at Ta is pushed by g (T - Ta) / (T + Ta)
+  for(let b=y0;b<y1-1;b++){const am=AMB[Math.min(Hh-1,b*4+4)];for(let a=x0,c=b*P+x0;a<x1;a++,c++){const h=(TF[c]+TF[c+P])*.5;if(h>1||h<-1)FV[c]-=grav*G*dt*h/(2*am+h);}}
+  // small eddies would be lost on a grid this coarse; this gives back a little of their spin
+  for(let b=y0+1;b<y1-1;b++)for(let a=x0+1,c=b*P+x0+1;a<x1-1;a++,c++)F1[c]=(FV[c+1]-FV[c-1]-FU[c+P]+FU[c-P])*.5;
+  for(let b=y0+2;b<y1-2;b++)for(let a=x0+2,c=b*P+x0+2;a<x1-2;a++,c++){const gx=abs(F1[c+1])-abs(F1[c-1]),gy=abs(F1[c+P])-abs(F1[c-P]),m=Math.sqrt(gx*gx+gy*gy);if(m<.004)continue;const v=abs(F1[c])-.15;if(v<=0)continue;const w=(F1[c]>0?v:-v)*.14*dt/m;FU[c]+=gy*w;FV[c]-=gx*w;}
+  // walls let nothing through
+  for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c]||a<P-1&&SOL[c+1]||a===P-1&&shut)FU[c]=0;if(SOL[c]||b<Q-1&&SOL[c+P]||b===Q-1)FV[c]=0;}
+  // pressure settles until as much air enters every square as leaves it
+  const big=(x1-x0)*(y1-y0),its=big>16000?14:22;
+  for(let it=0;it<its;it++){for(let k=0;k<2;k++)for(let b=y0;b<y1;b++)for(let a=x0+((x0+b+k)&1),c=b*P+a;a<x1;a+=2,c+=2){if(SOL[c])continue;let n=0,p=0;
+      if(a>0){if(!SOL[c-1]){n++;p+=FP[c-1];}}else if(!shut)n++;if(a<P-1){if(!SOL[c+1]){n++;p+=FP[c+1];}}else if(!shut)n++;
+      if(b>0){if(!SOL[c-P]){n++;p+=FP[c-P];}}else if(!shut)n++;if(b<Q-1&&!SOL[c+P]){n++;p+=FP[c+P];}
+      if(!n)continue;const dv=FU[c]-(a?FU[c-1]:0)+FV[c]-(b?FV[c-P]:0);FP[c]+=((p-dv)/n-FP[c])*1.75;}}
+  for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c])continue;const p=FP[c];if(a<P-1){if(!SOL[c+1])FU[c]-=FP[c+1]-p;}else if(!shut)FU[c]+=p;if(b<Q-1&&!SOL[c+P])FV[c]-=FP[c+P]-p;}
+  for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c]){FXN[c]=FYN[c]=0;continue;}const cl=v=>v>8?8:v<-8?-8:v;FXN[c]=cl((FU[c]+(a?FU[c-1]:0))*.5);FYN[c]=cl((FV[c]+(b?FV[c-P]:0))*.5);}
+  // a strong wind along loose ground lifts dust
+  for(let b=y0;b<y1-1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c]||!SOL[c+P])continue;const v=abs(FXN[c])+abs(FYN[c])*.5;if(v<.55||R()>(v-.55)*.35)continue;const x=Math.min(W-1,a*4+(R()*4|0));
+    for(let y=b*4;y<b*4+8&&y<Hh;y++){const i=y*W+x,t=T[i];if(!t||PH[t]===3)continue;if(!F[i]&&(t===I.SAND||t===SOIL||t===I.ASH||t===I.STONE)&&!(L[i]>0&&t===SOIL)&&stateOf(t,K[i],i)===1){put(i,SMOK,Math.max(K[i],AMB[y]+TF[c]));A[i]=t;L[i]=500+R()*700;}break;}}
+}
+const blowy=c=>flowing&&abs(FXN[c])+abs(FYN[c])>.22;
+// a cloud of gas moves with the air around it, slipping between other gas on the way
+function drift(i,x,y,u,w){const dx=Math.floor(u+R()),dy=Math.floor(w+R()),n=Math.max(abs(dx),abs(dy));if(!n)return false;let to=-1;for(let q=1;q<=n;q++){const p=x+Math.round(dx*q/n),r=y+Math.round(dy*q/n);if(p<0||r<0||p>=W||r>=Hh){if(env.sky||!sealed){T[i]=0;K[i]=AMB[y];return true;}break;}const j=r*W+p,t=T[j];if(!t)to=j;else if(F[j]||PH[t]!==3&&stateOf(t,K[j],j)!==3)break;}if(to>=0)swap(i,to);return true;}
+// big blasts are remembered for a while, for the rumble and for lightning in the ash; the marker just floats along with the air
+function blastMark(x,y,r){if(plumes.length>3)plumes.shift();plumes.push({x,y,r,age:0,life:320+r*4});}
+function plume(){flow();for(const p of plumes){p.age++;if(flowing){const c=Math.max(0,Math.min(PH2-1,p.y>>2))*PW+Math.max(0,Math.min(PW-1,p.x>>2));p.x+=FXN[c];p.y+=FYN[c];}}plumes=plumes.filter(p=>p.age<p.life&&p.y>0);}
+/* ---------- subatomic particles ----------
+   name, colour, charge, bend in a magnet (charge over mass, squeezed so heavy ones still bend a little), speed, life, reach (cells in something as dense as water), what it does */
+const PTS={
+ neutron:['Neutron',0,[140,220,255],'No charge, so atoms hardly notice it. Splits uranium and plutonium. Boron, cadmium and water stop it; lead only bounces it. On its own it falls apart after about 15 minutes.'],
+ electron:['Electron',4,[90,170,255],'Light and negative. Curls tightly near magnets, puts a current into metal and lights up neon and the other noble gases. Slammed into a heavy metal it gives off gamma rays: that is how an X-ray tube works.'],
+ proton:['Proton',6,[255,110,90],'A bare hydrogen nucleus. Gives up most of its heat right where it stops, which is why doctors use it on tumours. Splits lithium and boron into helium.'],
+ alpha:['Alpha particle',7,[255,190,70],'Two protons and two neutrons. Hits hard but stops within a few cells of air, then becomes helium. Fired at beryllium it knocks out neutrons.'],
+ light:['Light',11,[255,250,190],'Photons you can see. Bounces off smooth metal, goes through glass and water, and warms anything dark.'],
+ gamma:['Gamma ray',1,[255,255,255],'Light with about a million times the energy. Goes through most things and heats what finally stops it. Lead works best.'],
+ muon:['Muon',9,[190,120,255],'A heavy cousin of the electron. Goes deep through rock, then decays into an electron and two neutrinos. Now and then it helps hydrogen fuse. Some pass through you every second.'],
+ neutrino:['Neutrino',10,[110,120,140],'Almost nothing stops it: it would cross a light year of lead with an even chance. Once in a very long while one hits something and leaves a spark.'],
+ positron:['Positron',5,[255,120,220],'The electron’s antimatter twin: bends the other way in a magnet. When it touches matter both vanish into two gamma rays flying apart.'],
+ antiproton:['Antiproton',8,[255,60,170],'Antimatter with real weight behind it. Destroys what it touches in a burst of heat, gamma rays and muons.'],
+ higgs:['Higgs boson',13,[255,240,120],'The ripple in the field that gives particles their mass. It falls apart at once, so all you see is the shower it leaves. This one lives far longer than a real one.'],
+ graviton:['Graviton',12,[80,255,210],'Never found: theory says it should exist and carry gravity, but nobody has caught one. Here a swarm of them drags loose things along, which takes far more than you could ever gather for real.']};
+// kind: [charge, bend, speed, life, reach]
+const PK=[];PK[4]=[-1,.05,2.8,150,11];PK[5]=[1,-.05,2.8,150,0];PK[6]=[1,-.003,2.2,190,24];PK[7]=[2,-.002,1.7,170,3];PK[8]=[-1,.003,2.2,190,0];PK[9]=[-1,.02,2.9,420,700];PK[10]=[0,0,3,900,0];PK[11]=[0,0,3.1,500,0];PK[12]=[0,0,1.5,240,0];PK[13]=[0,0,1.2,7,0];
+const PCOL=[[140,220,255],[255,255,255],[60,255,100],[255,200,90]];for(const k in PTS)PCOL[PTS[k][1]]=PTS[k][2];
+let aim='all';
+function launch(x,y,k,a){if(parts.length>3000)return;if(a===undefined)a=R()*6.283;const sp=PK[k]?PK[k][2]:1.6;parts.push({x:x+.5,y:y+.5,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,k,l:PK[k]?PK[k][3]*(.85+R()*.3):k?70:160});}
+const AIMS={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2};
+const beam=(x,y,k)=>launch(x,y,k,aim==='all'?undefined:AIMS[aim]+(R()-.5)*.03);
+const clear=(t,i)=>t===I.GLASS||stateOf(t,K[i],i)===2&&!METAL[t]&&t!==I.OIL&&K[i]<1200;
+// one tick of one particle, taken a cell at a time so that nothing is jumped over; true while it still exists
+function subatom(p){
+  const q=PK[p.k],sp=Math.hypot(p.vx,p.vy)||1,n=Math.ceil(sp);
+  if(p.k===12)return tug(p);
+  if(p.k===13){if(p.l>1){p.x+=p.vx;p.y+=p.vy;return true;}const a=R()*6.283;if(R()<.3){launch(p.x,p.y,1,a);launch(p.x,p.y,1,a+Math.PI);}else for(let z=0;z<9;z++)launch(p.x,p.y,[9,4,5,1,10,6][R()*6|0]);return false;}
+  for(let z=0;z<n;z++){
+    const ox=p.x,oy=p.y;p.x+=p.vx/n;p.y+=p.vy/n;if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)return false;
+    const x=p.x|0,y=p.y|0,i=y*W+x,t=T[i],solid=t&&stateOf(t,K[i],i)!==3;
+    if(t===HOLE)return false;
+    if(q[1]&&magnetic){const c=CI[i],h=Math.min(9,Math.hypot(HXM[c],HYM[c]));if(h>.05){const a=q[1]*h/n,co=Math.cos(a),si=Math.sin(a),u=p.vx;p.vx=u*co-p.vy*si;p.vy=u*si+p.vy*co;}}
+    if(p.k===10){if(solid&&R()<2e-5){K[i]+=300;warm(i);for(let a=0;a<6;a++)shoot(x,y,3);return false;}continue;}
+    if(!solid){
+      if(t){if(NOBLE[t]&&q[0]&&p.k!==9){L[i]=16;wake(i);}if((p.k===5||p.k===8)&&R()<.12)return vanish(p,i,x,y);if(p.k===9&&t===1&&R()<.004){put(i,2,K[i]+1500);shoot(x,y,0);}}
+      else if(AIRM&&(p.k===5||p.k===8)&&R()<.004)return vanish(p,i,x,y);
+      if(p.k===11||p.k===9)continue;p.l-=(AIRM?p.k===7?9:p.k===4?.7:.3:0)/n;if(p.l<=0)return settle(p,ox,oy);continue;}
+    // inside something dense
+    if(t===WALL||t===I.BESK){if(p.k===9)return false;p.vx*=-1;p.vy*=-1;p.x=ox;p.y=oy;break;}
+    if(p.k===5||p.k===8)return vanish(p,i,x,y);
+    if(p.k===11){if(clear(t,i)){if(R()<.004){K[i]+=2;warm(i);return false;}continue;}
+      if(METAL[t]&&K[i]<1500&&R()<.93){let nx=0,ny=0;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const X=x+a,Y=y+b;if(X<0||Y<0||X>=W||Y>=Hh)continue;const j=Y*W+X;if(!T[j]||PH[T[j]]===3||clear(T[j],j)){nx+=a;ny+=b;}}
+        const m=Math.hypot(nx,ny),d=m?(p.vx*nx+p.vy*ny)/m:0;if(m&&d<0){p.vx-=2*d*nx/m;p.vy-=2*d*ny/m;}else{p.vx*=-1;p.vy*=-1;}p.x=ox;p.y=oy;break;}
+      K[i]+=7;warm(i);wake(i);return false;}
+    if(p.k===7&&t===4&&R()<.3){put(i,6,K[i]+60);shoot(x,y,0);return false;}
+    if(p.k===6&&(t===3||t===5)&&R()<.35){put(i,2,K[i]+900);for(let a=t===5?3:2;a--;)launch(x,y,7);return false;}
+    if(p.k===4){if(CD[t]&&!C[i]){if(DN[t]>15&&R()<.12)launch(x,y,1);C[i]=4;K[i]+=4;warm(i);wake(i);return false;}}
+    const loss=q[3]*DN[t]/q[4]*sp/n;p.l-=loss;K[i]+=(p.k===9?1:p.k===4?5:p.k===7?60:14)*(p.l<loss*2?6:1)*sp/n;warm(i);
+    if(p.l<=0)return settle(p,ox,oy);
+  }
+  if(p.l<=1)return settle(p,p.x,p.y);
+  return true;
+}
+// where a particle ends up when it has run out of speed
+function settle(p,x,y){x|=0;y|=0;
+  if(p.k===9){launch(x,y,4);launch(x,y,10);launch(x,y,10);return false;}
+  if(p.k===6||p.k===7){const i=y*W+x;let j=T[i]?emptyNb(x,y):i;if(j>=0&&R()<(p.k===7?.5:.25))put(j,p.k===7?2:1,Math.max(K[j],400));}
+  if(p.k===5||p.k===8){const i=y*W+x;if(T[i]||AIRM)return vanish(p,i,x,y);}
+  return false;}
+// matter and antimatter turn into pure energy; two rays back to back so that nothing is left over in any direction
+function vanish(p,i,x,y){const a=R()*6.283;launch(x,y,1,a);launch(x,y,1,a+Math.PI);warm(i);wake(i);
+  if(p.k===8){launch(x,y,9);launch(x,y,9);K[i]=Math.min(12000,K[i]+2500);if(T[i]&&T[i]!==WALL&&R()<.5)put(i,FIRE,2600);for(let q=0;q<4;q++)shoot(x,y,3);}else K[i]+=60;return false;}
+// a graviton passes through everything and pulls what is loose
+function tug(p){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)return false;const X=p.x|0,Y=p.y|0,hit=new Set(),r=5;
+  for(let b=Math.max(0,Y-r);b<=Math.min(Hh-1,Y+r);b++)for(let a=Math.max(0,X-r);a<=Math.min(W-1,X+r);a++){const i=b*W+a,t=T[i];if(!t||F[i]===1)continue;const dx=p.x-a-.5,dy=p.y-b-.5,d=Math.hypot(dx,dy);if(d>r)continue;const f=.22/(1+d*.4);
+      if(F[i]===2){const o=bod.get(B[i]);if(o&&!hit.has(o)){hit.add(o);o.vx+=(dx/(d+1)*.6+p.vx*.5)*Math.min(.12,9/o.m);o.vy+=(dy/(d+1)*.6+p.vy*.5)*Math.min(.12,9/o.m);o.still=0;}continue;}
+      VX[i]+=(dx/(d+1)+p.vx*.6)*f;VY[i]+=(dy/(d+1)+p.vy*.6)*f;wake(i);}
+  return true;}
+// materials with a life of their own keep their square awake; these only act when something else changes
+WETT[0]=0;for(const m of M)if(m&&m.phase===3)WETT[m.id]=0;
+const BUSY=new Uint8Array(N);for(const m of M)if(m)BUSY[m.id]=SP[m.id]&&!['H2O','SOIL','WOOD','PLANT','VIB','GOO','CARB'].includes(m.key)||RD[m.id]>0||HOTK[m.key]||m.id===98||m.id===FIRE?1:0;
 function update(i,x,y){
-  let t=T[i],k=K[i],s=stateOf(t,k,i);
+  let t=T[i],k=K[i],s=stateOf(t,k,i);if(BUSY[t])AW[CT[CI[i]]]=30;if(s===2)LQ[CT[CI[i]]]=1;
   if(s!==1&&!FIX[t])F[i]=0;
-  else if(F[i]&&AIRM&&!FIX[t]&&!HARD[t]&&R()<.2&&(t===I.GLASS&&burst(x,y)>14||regions&&strain(x,y)>STR[t][1]/70)){F[i]=0;VX[i]=(R()-.5)*4;VY[i]=(R()-.5)*4;}
+  else if(F[i]&&AIRM&&!FIX[t]&&!HARD[t]&&R()<.2&&(t===I.GLASS&&burst(x,y)>14||regions&&strain(x,y)>STR[t][1]/70)){F[i]=0;VX[i]=(R()-.5)*4;VY[i]=(R()-.5)*4;heard(t===I.GLASS?'shatter':'snap',x,y,2,t===I.GLASS?0:t);}
   if(L[i]>0&&NOBLE[t])L[i]--;
   if(s===3&&k>9200&&t!==FIRE&&t!==PLAS&&M[t].tab!=='sf'){T[i]=PLAS;A[i]=t===VAPR||t===CLOUD||t===SMOK?0:t;F[i]=0;return;}
   if(t===I.C&&k>1470&&PT[CI[i]]>500&&R()<.01){T[i]=I.DIAM;return;}
@@ -1009,7 +1155,7 @@ function update(i,x,y){
   if(EX[t]&&k>EX[t][0]){detonate(i,t);return;}
   const n=nb(x,y); if(n<0){move(i,x,y,t,k,s);return;}
   const u=T[n];
-  if(IG[t]&&k>IG[t]){const ox=SELF[t]?1:u===O?1.6:(u===0||u===FIRE)&&env.ox?.45:u===I.F||u===I.Cl?1:0;
+  if(IG[t]&&k>IG[t]){wake(i);warm(i);const ox=SELF[t]?1:u===O?1.6:(u===0||u===FIRE)&&env.ox?.45:u===I.F||u===I.Cl?1:0;
     if(R()<BR[t]*ox){const hk=Math.min(4600,Math.max(k,900)+HT[t]*(u===O?1.2:1));
       if(u===0||u===O){put(n,FIRE,hk);A[n]=t;}
       if(PR[t]){put(i,PR[t],hk*.9);if(PR[t]===I.ASH)A[i]=t;}else{put(i,FIRE,hk*.9);A[i]=t;}
@@ -1018,9 +1164,9 @@ function update(i,x,y){
   move(i,x,y,t,K[i],s);
 }
 function sparks(){
-  const q=[];for(let i=0;i<NC;i++)if(C[i]){if(C[i]===4)q.push(i);else C[i]--;}
+  const q=[],four=new Uint32Array(C.buffer,0,NC>>2),see=i=>{if(C[i]){if(C[i]===4)q.push(i);else C[i]--;}};for(let z=0;z<four.length;z++)if(four[z]){const i=z<<2;see(i);see(i+1);see(i+2);see(i+3);}for(let i=four.length<<2;i<NC;i++)see(i);
   const next=[];
-  for(const i of q){const t=T[i];C[i]=3;if(!t)continue;const x=i%W,y=i/W|0;
+  for(const i of q){const t=T[i];C[i]=3;if(!t)continue;const x=i%W,y=i/W|0;wake(i);tally('hum',x,y,1);
     if(!SUPER[t]&&CO[t]>0&&METAL[t])K[i]+=t===74?45:t===24||t===28?12:t===47||t===29?.4:1.5;
     if(NOBLE[t])L[i]=16;
     if((t===WATER||t===I.BRINE)&&R()<.02&&stateOf(t,K[i],i)===2){put(i,R()<.67?H:O);continue;}
@@ -1037,20 +1183,24 @@ function sparks(){
   for(const j of next)if(!C[j])C[j]=4;
 }
 function heat(){ // energy flows with conductivity; each cell's temperature moves by energy / heat capacity
-  const airC=AIRM?.045:0,AQ=.25,cap=heatCap;if(cap.length!==NC)heatCap=new Float32Array(NC);const Q=heatCap;
-  for(let i=0;i<NC;i++){const t=T[i];Q[i]=t?capAt(t,K[i],CI[i]):AQ;}
-  for(let y=0,i=0;y<Hh;y++)for(let x=0;x<W;x++,i++){const t=T[i],c=t?CO[t]:airC;let k=K[i];const qa=Q[i];
-    if(c){for(let z=0;z<2;z++){if(z?y===Hh-1:x===W-1)continue;const j=z?i+W:i+1,d=k-K[j];if(d===0)continue;const u=T[j],e=u?CO[u]:airC;if(!e)continue;
-      const qb=Q[j],lim=.35*(qa<qb?qa:qb);let f=(c<e?c:e)*.9;if(f>lim)f=lim;f*=d;k-=f/qa;K[j]+=f/qb;}}
-    if(!t)k+=(AMB[y]-k)*.06;
-    K[i]=k>15000?15000:k<1?1:k;}
+  const airC=AIRM?.045:0,AQ=.25;if(heatCap.length!==NC)heatCap=new Float32Array(NC);const Q=heatCap;
+  for(let y=0;y<Hh;y++){const row=(y>>4)*TW,up=y>15&&!(y&15);for(let a=0;a<TW;a++){const t0=row+a,on=HRUN[t0]||a&&HRUN[t0-1]||up&&HRUN[t0-TW];if(!on)continue;const e=Math.min(W,(a<<4)+16)+y*W;for(let i=y*W+(a<<4);i<e;i++){const t=T[i];Q[i]=t?capAt(t,K[i],CI[i]):AQ;}}}
+  for(let y=0;y<Hh;y++){const row=(y>>4)*TW,amb=AMB[y],last=y===Hh-1;for(let a=0;a<TW;a++){const tl0=row+a;if(!HRUN[tl0])continue;let m=0;const x1=Math.min(W,(a<<4)+16);
+    for(let x=a<<4,i=y*W+x;x<x1;x++,i++){const t=T[i],c=t?CO[t]:airC;let k=K[i];const k0=k,qa=Q[i];
+      if(c){if(x<W-1){const j=i+1,d=k-K[j];if(d!==0){const u=T[j],e=u?CO[u]:airC;if(e){const qb=Q[j],lim=.35*(qa<qb?qa:qb);let f=(c<e?c:e)*.9;if(f>lim)f=lim;f*=d;k-=f/qa;K[j]+=f/qb;}}}
+        if(!last){const j=i+W,d=k-K[j];if(d!==0){const u=T[j],e=u?CO[u]:airC;if(e){const qb=Q[j],lim=.35*(qa<qb?qa:qb);let f=(c<e?c:e)*.9;if(f>lim)f=lim;f*=d;k-=f/qa;K[j]+=f/qb;}}}}
+      if(!t)k+=(amb+(flowing?TF[CI[i]]:0)-k)*.06;else if(flowing&&PH[t]===3&&t!==FIRE){const h=TF[CI[i]];if(h>2||h<-2)k+=(amb+h-k)*.05;}const g=k-k0;if(g>m)m=g;else if(-g>m)m=-g;
+      K[i]=k>15000?15000:k<1?1:k;}
+    if(m>.04)HA[tl0]=10;}}
 }
 function particles(){
   const out=[];
-  for(const p of parts){let alive=--p.l>0;
+  for(const p of parts){ // what is set free here still moves in the same tick, as a chain reaction needs
+    let alive=--p.l>0;
     for(const h of holeList){const dx=h.x+.5-p.x,dy=h.y+.5-p.y,d=Math.hypot(dx,dy)||1;if(d<h.h+1.5){alive=false;const j=h.y*W+h.x;if(T[j]===HOLE)L[j]=Math.min(27000,L[j]+.2);break;}
       const v=Math.hypot(p.vx,p.vy),g=Math.min(.6,h.h*h.h*1.6/(d*d)+h.h*.06/d);p.vx+=dx/d*g;p.vy+=dy/d*g;if(p.k!==1&&p.k!==2){const w=(p.vx*-dy+p.vy*dx)/d*Math.min(.12,h.h*.35/d);p.vx+=dy/d*w;p.vy-=dx/d*w;} // sideways speed bleeds off, so orbits spiral in
       const u=Math.hypot(p.vx,p.vy)||1,cap=p.k===1||p.k===2?v:Math.min(u,3.2);p.vx*=cap/u;p.vy*=cap/u;} // rays only bend; neutrons and sparks also speed up
+    if(p.k>3){if(alive&&subatom(p)||!alive&&p.l<=0&&settle(p,Math.max(0,Math.min(W-1,p.x)),Math.max(0,Math.min(Hh-1,p.y))))out.push(p);continue;}
     if(!alive)continue;p.x+=p.vx;p.y+=p.vy;
     if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)continue;
     if(p.k===3){p.vy+=.06*grav;if(alive)out.push(p);continue;}
@@ -1079,12 +1229,18 @@ function particles(){
 let heatCap=new Float32Array(0);
 function step(){
   tick++;jit=R();holesWere=holes||1;holes=0;holeList.length=0;stamp=tick%255+1;dir=-dir;booms=0;fissions=0;
-  for(let q=0;q<Hh;q++){const y=grav>=0?Hh-1-q:q;for(let z=0;z<W;z++){const x=dir>0?z:W-1-z,i=y*W+x;if(T[i]&&S[i]!==stamp)update(i,x,y);}}
-  weather();chunks();waves();air();
+  spreadTo(AW,RUN);spreadTo(HA,HRUN);for(let t=0;t<NT;t++)if(RUN[t])LQ[t]=0;
+  for(let q=0;q<Hh;q++){const y=grav>=0?Hh-1-q:q,row=(y>>4)*TW;for(let u=0;u<TW;u++){const a=dir>0?u:TW-1-u,r=RUN[row+a];if(!r)continue;LZ=r===2?8:1;const x0=a<<4,x1=Math.min(W,x0+16);
+    if(dir>0)for(let x=x0,i=y*W+x0;x<x1;x++,i++){if(T[i]&&S[i]!==stamp)update(i,x,y);}else for(let x=x1-1,i=y*W+x;x>=x0;x--,i--)if(T[i]&&S[i]!==stamp)update(i,x,y);}}
+  LZ=1;weather();chunks();waves();air();
   sparks();heat();particles();
   surge=surge*.75+fissions;
   if(surge>85&&fissions>8){const big=Math.min(W,Hh),r=Math.min(120,big*.45,74+(surge-85)*.45),x=Math.max(1,Math.min(W-2,Math.round(fx))),y=Math.max(1,Math.min(Hh-2,Math.round(fy)));
-    for(let q=0;q<4;q++){booms=0;boom(Math.round(y-q*2)*W+x,q?r*.6:r,9000);}booms=0;bangE=0;for(const v of [1,1.7,2.4])rings.push({x,y,r:r*v,l:1});flash=1.6;shake=9;plumes=[];mushroom(x,y,r);if(AIRM){const g=plumes[0]?plumes[0].g:y;for(let a=Math.max(1,x-r*2|0);a<Math.min(W-1,x+r*2);a++){const d=(a-x)/r,p=Math.exp(-d*d*.8);let b=Math.max(0,g-r|0);while(b<Hh-1&&(!T[b*W+a]||PH[T[b*W+a]]===3))b++;for(let q=0;q<r*.3*p&&b+q<Hh;q++){const j=(b+q)*W+a;if(F[j]||!T[j])continue;VY[j]=-(2+5*p)*(.35+R())*(1-q/(r*.34));VX[j]=(d+R()-.5)*3.2*p;}}// the flash itself sets fire to anything in plain sight
+    for(let q=0;q<4;q++){booms=0;boom(Math.round(y-q*2)*W+x,q?r*.6:r,9000);}booms=0;for(const v of [1,1.7,2.4])rings.push({x,y,r:r*v,l:1});heard('nuke',x,y,r);flash=1.6;shake=9;plumes=[];blastMark(x,y,r);if(AIRM){// ground and bomb turned to vapour; as it rises and cools it condenses into the soot and dust the cloud is made of
+      if(!SOOT)SOOT=new Float32Array(TF.length);for(let c=0;c<TF.length;c++){const d=Math.hypot(c%PW*4+2-x,(c/PW|0)*4+2-y)/r;if(d<.6&&!BLK[c])SOOT[c]+=1.9*(1-d*d*1.6);}
+      for(let b=Math.max(0,y-r*1.1|0);b<Math.min(Hh,y+r*1.1);b++)for(let a=Math.max(0,x-r*1.1|0);a<Math.min(W,x+r*1.1);a++){const i=b*W+a;if(T[i])continue;const d=Math.hypot(a-x,b-y)/r/.5,v=Math.exp(-d*d*d);K[i]=AMB[b]+(8500-AMB[b])*v;} // the hot core is half as wide as the reach of the blast
+      
+      let g=y;while(g<Hh-1&&GASY(T[g*W+x]))g++;for(let a=Math.max(1,x-r*2|0);a<Math.min(W-1,x+r*2);a++){const d=(a-x)/r,p=Math.exp(-d*d*.8);let b=Math.max(0,g-r|0);while(b<Hh-1&&(!T[b*W+a]||PH[T[b*W+a]]===3))b++;for(let q=0;q<r*.3*p&&b+q<Hh;q++){const j=(b+q)*W+a;if(F[j]||!T[j])continue;VY[j]=-(2+5*p)*(.35+R())*(1-q/(r*.34));VX[j]=(d+R()-.5)*3.2*p;}}// the flash itself sets fire to anything in plain sight
       for(let q=0;q<900;q++){const a=q/900*6.283,u=Math.cos(a),v=Math.sin(a);let deep=0;for(let d=2;d<r*3.6;d++){const X=x+u*d|0,Y=y+v*d|0;if(X<0||Y<0||X>=W||Y>=Hh)break;const j=Y*W+X,t=T[j];if(!t||PH[t]===3||d<r*1.1||stateOf(t,K[j],j)===3)continue;K[j]+=(IG[t]?3400:900)*Math.exp(-d/(r*1.8));if(d<r*3&&(IG[t]||t===I.GLASS)&&deep++<9){F[j]=0;VX[j]=u*(2+R()*3);VY[j]=v*3-R()*2.5;continue;}break;}}
       for(let c=0;c<AP.length;c++){const q=Math.hypot(c%PW*4+2-x,(c/PW|0)*4+2-y)/r;if(q<2.6)AP[c]+=60*Math.exp(-q*q);}}surge=-400;}
 }
@@ -1114,16 +1270,20 @@ function resizeBuffers(){buf.width=W;buf.height=Hh;img=bx.createImageData(W,Hh);
 const gasC=document.createElement('canvas'),gsx=gasC.getContext('2d');let SW,SH,gasI,GA,GB;
 const THIN=[];THIN[I.VAPR]=.035;THIN[I.H2O]=.8;THIN[I.CLOUD]=1.1;THIN[I.SMOK]=1;THIN[FIRE]=1.1;THIN[I.PLAS]=1.3;THIN[DARK]=.4;
 function gasLayer(){
-  const w=SW*4,n=GA.length;let any=false;for(let i=3;i<n;i+=4)if(GA[i]){any=true;break;}if(!any)return false;
+  if(!gasBox)return false;const [x0,y0,x1,y1]=gasBox,w=SW*4;
   for(let z=0;z<2;z++){ // two small tent blurs, across then down
-    for(let y=0;y<SH;y++){const o=y*w;for(let i=o;i<o+w;i++)GB[i]=GA[i]*.5+((i-o>=4?GA[i-4]:0)+(i-o<w-4?GA[i+4]:0))*.25;}
-    for(let i=0;i<n;i++)GA[i]=GB[i]*.5+((i>=w?GB[i-w]:0)+(i<n-w?GB[i+w]:0))*.25;}
-  const d=gasI.data;for(let x=0;x<SW;x++){let deep=0;for(let y=0;y<SH;y++){const i=(y*SW+x)*4,a=GA[i+3];if(a<.004){d[i+3]=0;deep*=.8;continue;}
+    for(let y=y0;y<y1;y++){const s=(y*SW+x0)*4,e=(y*SW+x1)*4;for(let i=s;i<e;i++)GB[i]=GA[i]*.5+((i-s>=4?GA[i-4]:0)+(i<e-4?GA[i+4]:0))*.25;}
+    for(let y=y0;y<y1;y++){const s=(y*SW+x0)*4,e=(y*SW+x1)*4;for(let i=s;i<e;i++)GA[i]=GB[i]*.5+((y>y0?GB[i-w]:0)+(y<y1-1?GB[i+w]:0))*.25;}}
+  const d=gasI.data;for(let x=x0;x<x1;x++){let deep=0;for(let y=y0;y<y1;y++){const i=(y*SW+x)*4,a=GA[i+3];if(a<.004){d[i+3]=0;deep*=.8;continue;}
     deep=deep*.93+Math.min(1.2,a*.4);const c=1.06-Math.min(.45,deep*.035),q=c/a;d[i]=GA[i]*q;d[i+1]=GA[i+1]*q;d[i+2]=GA[i+2]*q;d[i+3]=245*(1-Math.exp(-a*1.15));}} // lit from above, darker underneath
-  gsx.putImageData(gasI,0,0);return true;}
+  gsx.putImageData(gasI,0,0,x0,y0,x1-x0,y1-y0);return true;}
+let wasView=-1,wasGas=null,mask=new Uint8Array(0),gasBox=null,dots=[];
 function draw(){
-  const d=img.data;acc.fill(0);if(!heatView)GA.fill(0);const sky=env.sky&&!heatView,lit=sky?.35+.65*day:1;
-  for(let y=0,i=0;y<Hh;y++){const sh=y/Hh,dusk=sky?Math.max(0,1-Math.abs(day-.35)*5)*sh*sh:0,b0=sky?9+sh*8+day*day*(48+sh*84)+dusk*150:11+sh*10,b1=sky?12+sh*10+day*day*(96+sh*82)+dusk*60:14+sh*11,b2=sky?28+sh*18+day*day*(148+sh*46):26+sh*20,gy=(y>>2)*GW,gy4=(y>>2)*PW;for(let x=0;x<W;x++,i++){
+  const d=img.data;frameNo++;acc.fill(0);const all=fresh0||heatView||wasView!==heatView;wasView=heatView;fresh0=false;if(mask.length!==NC)mask=new Uint8Array(NC);
+  for(const t of dots)HOTT[t]=1;dots=[];
+  if(!heatView&&gasBox){const [a,b,e,f]=gasBox;for(let y=b;y<f;y++)GA.fill(0,(y*SW+a)*4,(y*SW+e)*4);}let gx0=1e9,gy0=1e9,gx1=0,gy1=0;
+  const vx0=(view.x>>4)-1,vx1=((view.x+W/view.z)>>4)+1,vy0=(view.y>>4)-1,vy1=((view.y+Hh/view.z)>>4)+1;const sky=env.sky&&!heatView,lit=sky?.35+.65*day:1;
+  for(let y=0,i=0;y<Hh;y++){const sh=y/Hh,dusk=sky?Math.max(0,1-Math.abs(day-.35)*5)*sh*sh:0,b0=sky?9+sh*8+day*day*(48+sh*84)+dusk*150:11+sh*10,b1=sky?12+sh*10+day*day*(96+sh*82)+dusk*60:14+sh*11,b2=sky?28+sh*18+day*day*(148+sh*46):26+sh*20,gy=(y>>2)*GW,gy4=(y>>2)*PW,row=(y>>4)*TW,inY=(y>>4)>=vy0&&(y>>4)<=vy1;for(let ta=0;ta<TW;ta++){const tt=row+ta,seen=inY&&ta>=vx0&&ta<=vx1;if(!(all&&(seen||fresh0))&&!(seen&&(AW[tt]||HA[tt]||HOTT[tt]))&&(frameNo+tt*3)%8)continue;let hot=0;i=y*W+(ta<<4);for(let x=ta<<4,xe=Math.min(W,x+16);x<xe;x++,i++){
     const t=T[i],k=K[i],o=i<<2;let r=b0,g=b1,b=b2,er=0,eg=0,eb=0,gas=0;
     if(heatView===3){const u=F[i]===2?SV[i]||0:0,v=t?46:16;if(F[i]===2){const q=Math.min(1,u);r=q<.5?40+q*380:230+q*25;g=q<.5?90+q*240:210-(q-.5)*340;b=q<.5?190-q*300:40;}else{r=g=v;b=v*1.15;}}
     else if(heatView===2){const p=Math.max(-1,Math.min(1,AP[gy4+(x>>2)]/8)),v=t?55:18;r=v+(p>0?200*p:0);g=v+(p>0?90*p:-90*p);b=v+(p<0?-200*p:0);}
@@ -1140,16 +1300,18 @@ function draw(){
         else if(C[i]===4){r=255;g=250;b=170;er+=130;eg+=120;eb+=50;}
         if(t===VIB&&L[i]>5){const p=Math.min(1,L[i]/500);r+=130*p;g+=40*p;b+=255*p;er+=120*p;eg+=30*p;eb+=230*p;}
         if(k>750&&t!==VIB){const c=HOTC[Math.min(127,k/60|0)],q=s===3?.6:1;r+=c[0]*q;g+=c[1]*q;b+=c[2]*q;er+=c[0]*.4*q;eg+=c[1]*.4*q;eb+=c[2]*.4*q;}
-      }else if(k>900){const c=HOTC[Math.min(127,k/60|0)];r+=c[0]*.18;g+=c[1]*.12;b+=c[2]*.1;}
-      if(gas){const q=((y>>1)*SW+(x>>1))*4;GA[q]+=Math.min(255,r)*gas;GA[q+1]+=Math.min(255,g)*gas;GA[q+2]+=Math.min(255,b)*gas;GA[q+3]+=gas;r=b0;g=b1;b=b2;}
+      }else if(k>900){const c=HOTC[Math.min(127,k/60|0)];r+=c[0]*.09;g+=c[1]*.07;b+=c[2]*.06;}
+      mask[i]=t&&!gas?255:0;
+      if(gas){hot=1;if(seen){if(x<gx0)gx0=x;if(x>gx1)gx1=x;if(y<gy0)gy0=y;if(y>gy1)gy1=y;const q=((y>>1)*SW+(x>>1))*4;GA[q]+=Math.min(255,r)*gas;GA[q+1]+=Math.min(255,g)*gas;GA[q+2]+=Math.min(255,b)*gas;GA[q+3]+=gas;}r=b0;g=b1;b=b2;}
       else if(t===SOIL&&L[i]>0){const q=1-L[i]*.13;r*=q;g*=q;b*=q;}
       if(t===MAGN&&L[i]&&F[i]){if(L[i]>0){r=r*.65+80;g*=.6;b*=.6;}else{r*=.6;g*=.75;b=b*.65+80;}}
-      if(er||eg||eb){const q=(gy+(x>>2))*3;acc[q]+=er;acc[q+1]+=eg;acc[q+2]+=eb;}
+      if(er||eg||eb){hot=1;if(seen){const q=(gy+(x>>2))*3;acc[q]+=er;acc[q+1]+=eg;acc[q+2]+=eb;}}
     }
-    d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255;}}
+    d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255;}
+    if(!(y&15))HOTT[tt]=hot;else if(hot)HOTT[tt]=1;}}
+  const pad=gasBox;gasBox=gx1>=gx0?[Math.max(0,(gx0>>1)-3),Math.max(0,(gy0>>1)-3),Math.min(SW,(gx1>>1)+4),Math.min(SH,(gy1>>1)+4)]:null;if(pad&&!heatView)gsx.clearRect(pad[0],pad[1],pad[2]-pad[0],pad[3]-pad[1]);
   if(!heatView)for(let q=0;q<AP.length;q++){const p=AP[q];if(p>.12){const v=Math.min(1300,(p-.12)*170);acc[q*3]+=v;acc[q*3+1]+=v*.9;acc[q*3+2]+=v*.75;}}
-  const PC=[[140,220,255],[255,255,255],[60,255,100],[255,200,90]];
-  for(const p of parts){const x=p.x|0,y=p.y|0;if(x<0||y<0||x>=W||y>=Hh)continue;const o=(y*W+x)<<2,c=PC[p.k];d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];const q=((y>>2)*GW+(x>>2))*3;acc[q]+=c[0];acc[q+1]+=c[1];acc[q+2]+=c[2];}
+  for(const p of parts){const x=p.x|0,y=p.y|0;if(x<0||y<0||x>=W||y>=Hh)continue;const o=(y*W+x)<<2,c=PCOL[p.k];dots.push((y>>4)*TW+(x>>4));d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];const q=((y>>2)*GW+(x>>2))*3;acc[q]+=c[0];acc[q+1]+=c[1];acc[q+2]+=c[2];}
   bx.putImageData(img,0,0);
   const w=cv.width,h=cv.height,sx=calm?0:(R()-.5)*shake*2,sy=calm?0:(R()-.5)*shake*2;shake*=.85;
   ctx.globalCompositeOperation='source-over';ctx.fillStyle='#0b0e1a';ctx.fillRect(0,0,w,h);
@@ -1166,7 +1328,9 @@ function draw(){
   ctx.lineJoin='round';for(const q of bolts){for(const [lw,c] of [[5,`rgba(120,130,255,${q.l*.25})`],[2.2,`rgba(170,190,255,${q.l*.6})`],[.9,`rgba(255,255,255,${q.l})`]]){ctx.strokeStyle=c;ctx.lineWidth=Math.max(1,z*lw*q.w);ctx.beginPath();q.p.forEach(([a,b],i)=>i?ctx.lineTo((a+.5)*z,(b+.5)*z):ctx.moveTo((a+.5)*z,(b+.5)*z));ctx.stroke();}q.l-=.06;}bolts=bolts.filter(q=>q.l>0);
   ctx.globalCompositeOperation='source-over';
   if(mouse.in&&!mouse.pan&&tool==='build'){const q=buildBox();ctx.globalAlpha=.55;ctx.imageSmoothingEnabled=false;ctx.drawImage(q.b.pv,q.x*z,q.y*z,q.w*z,q.h*z);ctx.globalAlpha=1;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.strokeRect(q.x*z,q.y*z,q.w*z,q.h*z);}
-  else if(mouse.in&&!mouse.pan){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=Math.max(1,z*.35);ctx.beginPath();ctx.arc((mouse.x+.5)*z,(mouse.y+.5)*z,(brush+.6)*z,0,7);ctx.stroke();}
+  else if(mouse.in&&!mouse.pan){const lw=Math.max(1,z*.18),ring=(x,y)=>{const p=pen();for(let q=0;q<p.length;q+=4){ctx.moveTo((x+p[q])*z,(y+p[q+1])*z);ctx.lineTo((x+p[q+2])*z,(y+p[q+3])*z);}};ctx.beginPath();
+    if(mouse.mode){const [x,y]=snapTo(),{sx,sy}=mouse;if(mouse.mode==='rect')ctx.rect(Math.min(sx,x)*z,Math.min(sy,y)*z,(abs(x-sx)+1)*z,(abs(y-sy)+1)*z);else{ring(sx,sy);ring(x,y);ctx.moveTo((sx+.5)*z,(sy+.5)*z);ctx.lineTo((x+.5)*z,(y+.5)*z);}}else ring(mouse.x,mouse.y);
+    ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=lw+2;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=lw;ctx.stroke();}
   ctx.restore();if(flash>.02){if(!calm){ctx.fillStyle=`rgba(255,250,235,${Math.min(.85,flash*.6)})`;ctx.fillRect(0,0,w,h);}flash*=.86;}
 }
 
@@ -1205,78 +1369,218 @@ function initGL(){glTried=true;try{const c=document.createElement('canvas'),g=c.
 function renderGL(gasOn){ // returns a canvas holding the finished picture, or null when the plain renderer should be used
   if(!glx&&!glTried)initGL();if(!glx)return null;const {c,g,U,t,pp,fb}=glx,s=Math.min(1,1500/Math.max(cv.width,cv.height)),w=Math.round(cv.width*s),h=Math.round(cv.height*s);
   if(glx.w!==w||glx.h!==h){c.width=glx.w=w;c.height=glx.h=h;for(let q=0;q<2;q++){g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,pp[q]);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);g.bindFramebuffer(g.FRAMEBUFFER,fb[q]);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,pp[q],0);}}
-  if(!glx.mask||glx.mask.length!==NC)glx.mask=new Uint8Array(NC);const m=glx.mask;for(let i=0;i<NC;i++){const q=T[i];m[i]=!q||q===FIRE?0:stateOf(q,K[i],i)===3?0:255;}
+  const m=mask;
   g.pixelStorei(g.UNPACK_ALIGNMENT,1);const up=(n,W1,H1,f,d)=>{g.activeTexture(g.TEXTURE0+n);g.bindTexture(g.TEXTURE_2D,t[n]);g.texImage2D(g.TEXTURE_2D,0,f,W1,H1,0,f,g.UNSIGNED_BYTE,d);};
-  up(0,W,Hh,g.RGBA,new Uint8Array(img.data.buffer));up(1,GW,GH,g.RGBA,new Uint8Array(glow.data.buffer));up(2,W,Hh,g.LUMINANCE,m);if(gasOn)up(4,SW,SH,g.RGBA,new Uint8Array(gasI.data.buffer));g.uniform1f(U.gasOn,gasOn?1:0);g.uniform4f(U.cam,view.x,view.y,W/view.z,Hh/view.z);
+  up(0,W,Hh,g.RGBA,new Uint8Array(img.data.buffer));up(1,GW,GH,g.RGBA,new Uint8Array(glow.data.buffer));up(2,W,Hh,g.LUMINANCE,m);if(gasOn){glx.gb=glx.gb&&glx.gb.length===SW*SH*4?glx.gb:new Uint8Array(SW*SH*4);glx.gb.fill(0);const [x0,y0,x1,y1]=gasBox;for(let y=y0;y<y1;y++)glx.gb.set(gasI.data.subarray((y*SW+x0)*4,(y*SW+x1)*4),(y*SW+x0)*4);up(4,SW,SH,g.RGBA,glx.gb);}g.uniform1f(U.gasOn,gasOn?1:0);g.uniform4f(U.cam,view.x,view.y,W/view.z,Hh/view.z);
   g.viewport(0,0,w,h);g.uniform2f(U.grid,W,Hh);g.uniform1f(U.time,calm?0:performance.now()/1000%1000);g.uniform1i(U.mode,look);
   const hs=[...holeList].sort((a,b)=>b.h-a.h).slice(0,8),hv=new Float32Array(32);hs.forEach((q,i)=>hv.set([q.x+.5,q.y+.5,q.h+.5,0],i*4));g.uniform1i(U.nh,hs.length);g.uniform4fv(U.holes,hv);
   g.activeTexture(g.TEXTURE3);
   if(look===4){const a=glx.flip,b=1-a;g.bindFramebuffer(g.FRAMEBUFFER,fb[b]);g.bindTexture(g.TEXTURE_2D,pp[a]);g.uniform1i(U.pass,1);g.drawArrays(g.TRIANGLES,0,3);glx.flip=b;g.bindTexture(g.TEXTURE_2D,pp[b]);}
   else g.bindTexture(g.TEXTURE_2D,null);
   g.bindFramebuffer(g.FRAMEBUFFER,null);g.uniform1i(U.pass,0);g.drawArrays(g.TRIANGLES,0,3);return c;}
+/* ---------- sound: nothing is recorded, every noise is worked out from what hit what, how big it is, how fast, and what surrounds it ---------- */
+const CELL=.05,CS=343/CELL; // one cell counts as 5 cm; sound crosses this many cells a second
+let au=null,vol=.7,mute=false,ears=0;
+const rnd=()=>Math.random()*2-1;
+// speed of sound in the solid (m/s) and how long it rings (s at 1 kHz)
+const RING=[];{const r=(q,c,t)=>q.split(' ').forEach(k=>{RING[I[k]]=[c,t];});
+  for(const m of M)if(m)RING[m.id]=METAL[m.id]?[3200,.5]:[2600,.07];
+  r('Fe STEEL STAIN Ni Co',5100,1.6);r('Ti Cr V Mo',5100,1.5);r('Al Mg',5000,1.1);r('Be',12000,1.2);r('W Re Os Ir',4700,1.8);r('Cu',3700,1.2);r('BRONZE BRASS',3500,2.4);r('Ag',2800,1.6);r('Au Pt',2300,.7);r('Zn Sn',3300,.4);r('Pb SOLDER Tl In Bi Cd AMAL',1300,.06);r('MAGN',4500,.3);
+  r('GLASS',5300,.7);r('DIAM',12000,1);r('STONE WALL',4200,.07);r('WOOD',3900,.05);r('H2O',3300,.12);r('C',2400,.05);r('PLANT SOIL SAND ASH',900,.02);r('ADAM VIB MITH BESK UNOB',5600,3.2);r('FLUB',500,.12);}
+// share of the sound a surface swallows on each bounce
+const SOAK=[];{for(const m of M)if(m)SOAK[m.id]=METAL[m.id]?.03:.14;const s=(q,a)=>q.split(' ').forEach(k=>{SOAK[I[k]]=a;});s('STEEL STAIN BRONZE BRASS MAGN ADAM MITH BESK H2O',.03);s('GLASS DIAM',.04);s('STONE WALL',.05);s('WOOD',.15);s('SAND ASH',.4);s('SOIL',.5);s('PLANT',.55);s('VIB',1);}
+const HARDN=t=>T0SOFT[t]?.12:METAL[t]||t===I.STEEL||t===I.STAIN||t===I.GLASS||HARD[t]?1:t===I.WOOD?.3:STR[t]&&STR[t][0]<900?.15:.7;
+const T0SOFT=[];for(const k of ['SAND','SOIL','ASH','PLANT','SALT','GOO','RUST'])T0SOFT[I[k]]=1;
+
+// what happened since the last frame
+const ev=[],tl={};for(const k of ['sand','tink','water','rain','fire','steam','wind','hum','rumble'])tl[k]={v:0,x:0,y:0,n:0,g:0,ax:0,ay:0};
+const heard=(k,x,y,e,o)=>{if(!au||mute&&!au.off)return;const q=ev.find(q=>q.k===k&&q.o===o);if(q&&k!=='knock'){q.n++;q.e2+=e;if(e>q.e){q.e=e;q.x=x;q.y=y;}return;}if(ev.length<40)ev.push({k,x,y,e,e2:e,n:1,o,under:k==='boom'?drowned(x,y):undefined});};
+const tally=(k,x,y,v)=>{const q=tl[k];q.v+=v;q.x+=x*v;q.y+=y*v;};
+
+/* the shape of the place: rays from the source find the walls, their distance and what they are made of */
+const drowned=(x,y)=>{x|=0;y|=0;let wet=0,n=0;for(let b=-2;b<3;b++)for(let a=-2;a<3;a++){const p=x+a,q=y+b;if(p<0||q<0||p>=W||q>=Hh)continue;const j=q*W+p;if(F[j])continue;n++;if(liquid(j))wet++;}return n>4&&wet/n>.6;};
+function room(x,y,wasWet){x=Math.max(0,Math.min(W-1,x|0));y=Math.max(0,Math.min(Hh-1,y|0));let soak=0,len=0,met=0,echo=null;const N=20,under=wasWet??drowned(x,y);
+  for(let q=0;q<N;q++){const g=(q+.5)/N*6.283,dx=Math.cos(g),dy=Math.sin(g);let d=0,a=1,out=false,own=true;
+    for(d=1;d<900;d++){const p=Math.round(x+dx*d),r=Math.round(y+dy*d);if(p<0||r<0||p>=W||r>=Hh){a=sealed&&!env.sky?.72:1;out=true;break;}const j=r*W+p,t=T[j];if(own&&F[j]===2)continue;own=own&&d<3;if(!t||PH[t]===3)continue;if(d<5&&!F[j])continue;if(!F[j]&&stateOf(t,K[j],j)===3||under&&!F[j])continue;a=SOAK[t]+(F[j]?0:.12);if(a<.09&&(METAL[t]||t===I.STEEL||t===I.STAIN||t===I.GLASS))met++;break;}
+    if(a>1)a=1;soak+=a;len+=d;if(!out&&a<.3&&d*CELL>8&&(!echo||d<echo.d))echo={d,g:1-a};}
+  soak/=N;len/=N;const rt=Math.min(6,13.8*len*CELL/343/Math.max(.02,-Math.log(1-Math.min(.99,soak))));
+  return {rt,back:1-soak,metal:met>N*.4,under,echo,size:len*CELL};}
+
+function mkAudio(ac,off){
+  const sr=ac.sampleRate,A={ac,off,t:0,voices:0,duck:1,tired:{},cache:{},buses:{},last:{}};
+  const master=ac.createGain(),comp=ac.createDynamicsCompressor(),lim=ac.createWaveShaper();A.master=master;
+  comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=7;comp.attack.value=.002;comp.release.value=.2;
+  const cv2=new Float32Array(2049);for(let i=0;i<2049;i++){const x=i/1024-1,a=abs(x);cv2[i]=sgn(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28));}lim.curve=cv2;
+  master.connect(comp);comp.connect(lim);lim.connect(ac.destination);
+  A.buf=(key,secs,ch,fill)=>{let b=A.cache[key];if(!b){const n=Math.ceil(secs*sr);b=ac.createBuffer(ch,n,sr);for(let c=0;c<ch;c++){const d=b.getChannelData(c);fill(d,n,c);for(let i=0;i<n;i++)if(!(d[i]>-4&&d[i]<4)){d[i]=0;A.bad=key;}}A.cache[key]=b;}return b;};
+  // an echo chamber for each length of ring, built the first time it is needed; high notes die sooner, more so between soft walls
+  A.bus=(rt,metal)=>{const L2=[.12,.3,.7,1.5,3,6];let z=0;for(let q=1;q<L2.length;q++)if(abs(Math.log(rt/L2[q]))<abs(Math.log(rt/L2[z])))z=q;const key=z+(metal?'m':'s');if(A.buses[key])return A.buses[key];
+    const len=L2[z],ir=A.buf('ir'+key,len*1.15,2,(d,n)=>{let lp=0,e=0;const comb=metal?[.0031,.0047,.0071].map(v=>Math.round(v*(1+z*.8)*sr)):[];for(let i=0;i<n;i++){const u=i/sr/len,c=(metal?.9:.55)*Math.exp(-u*(metal?1.4:2.6))+.04;lp+=(rnd()-lp)*c;d[i]=lp*Math.exp(-6.9*u);for(const m of comb)if(i>=m)d[i]+=d[i-m]*.24;if(i<sr*.004)d[i]*=i/(sr*.004);e+=d[i]*d[i];}const g=1/Math.sqrt(e+1e-9);for(let i=0;i<n;i++)d[i]*=g;});
+    const c=ac.createConvolver();c.normalize=false;c.buffer=ir;c.connect(master);return A.buses[key]=c;};
+  A.place=(x,y)=>{const hw=W/view.z/2,dx=x-(view.x+hw),dy=y-(view.y+Hh/view.z/2),d=Math.hypot(dx,dy);return {pan:Math.max(-.85,Math.min(.85,dx/hw*.75)),g:1/(1+(d/(hw*1.5))**2)*Math.min(1.5,.8+view.z*.2),d};};
+  A.air=()=>AIRM?Math.min(1.5,Math.sqrt(atm)):0;
+  A.play=(b,x,y,gain,o={})=>{const g0=A.air();if(!g0||A.voices>34)return;const p=A.place(x,y);let g=gain*p.g*g0;if(g<.003)return;const r=room(x,y,o.under),t=A.t+.003+p.d/CS;
+    const s=ac.createBufferSource(),v=ac.createGain(),pn=ac.createStereoPanner();s.buffer=b;s.playbackRate.value=(o.rate||1)*(1+rnd()*.03);let last=s,cut=o.cut||20000;if(r.under){cut=Math.min(cut,480);g*=.8;}
+    if(cut<16000){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;s.connect(f);last=f;}
+    v.gain.value=g;pn.pan.value=p.pan;last.connect(v);v.connect(pn);pn.connect(master);
+    const wet=r.under?0:Math.sqrt(r.back)*Math.min(1,r.rt/.25)*.85;if(wet>.05){const w=ac.createGain();w.gain.value=wet;v.connect(w);w.connect(A.bus(r.rt,r.metal));}
+    if(r.echo){const e=ac.createDelay(2),w=ac.createGain(),f=ac.createBiquadFilter();e.delayTime.value=Math.min(1.9,2*r.echo.d/CS);w.gain.value=r.echo.g*.4;f.type='lowpass';f.frequency.value=3000;v.connect(e);e.connect(f);f.connect(w);w.connect(master);}
+    A.voices++;s.onended=()=>{A.voices--;for(const q of [s,v,pn])q.disconnect();};s.start(t);A.shots=(A.shots||0)+1;return r;};
+  // steady noises: a seamless loop each, whose loudness follows what is going on
+  A.loop={};const wrap=(d,n,at,len,f)=>{for(let i=0;i<len;i++)d[(at+i)%n]+=f(i/sr);};
+  const LOOPS={
+    sand:(d,n)=>{let a=0,b=0;for(let i=0;i<n;i++){const w=rnd();a+=(w-a)*.55;b+=(a-b)*.12;d[i]=(a-b)*.35;}for(let q=0;q<n/110;q++){const g=Math.random()**3*.5;wrap(d,n,Math.random()*n|0,sr*.004|0,t=>rnd()*g*Math.exp(-t*900));}},
+    tink:(d,n)=>{for(let q=0;q<n/420;q++){const f=1800+Math.random()*5200,g=Math.random()**2*.3,k=30+Math.random()*50;wrap(d,n,Math.random()*n|0,sr*.12|0,t=>g*Math.exp(-t*k)*(Math.sin(6.283*f*t)+.5*Math.sin(6.283*f*2.76*t)));}},
+    water:(d,n)=>{for(let q=0;q<n/330;q++){const f=350+Math.random()**2*2600,g=(.12+Math.random()**2*.3)*Math.sqrt(500/f),k=.13*f*.6,up=Math.random()*3;wrap(d,n,Math.random()*n|0,Math.min(sr*.09,sr*6/k)|0,t=>g*Math.min(1,t*1200)*Math.exp(-t*k)*Math.sin(6.283*f*(1+up*t)*t));}let a=0,b=0;for(let i=0;i<n;i++){a+=(rnd()-a)*.2;b+=(a-b)*.03;d[i]+=(a-b)*.22;}}, // bubbles: a small bubble sings high, a big one low
+    rain:(d,n)=>{for(let q=0;q<n/60;q++){const g=Math.random()**3*.32,k=700+Math.random()*1500;wrap(d,n,Math.random()*n|0,sr*.006|0,t=>rnd()*g*Math.exp(-t*k));}let a=0;for(let i=0;i<n;i++){a+=(rnd()-a)*.4;d[i]+=a*.05;}},
+    fire:(d,n)=>{let a=0,b=0;for(let i=0;i<n;i++){a+=(rnd()-a)*.03;b+=(a-b)*.02;d[i]=b*3.2*(1+.4*Math.sin(i/n*6.283*7)*Math.sin(i/n*6.283*3));}for(let q=0;q<n/sr*22;q++){const g=Math.random()**3*.9,k=250+Math.random()*900,f=900+Math.random()*3000;wrap(d,n,Math.random()*n|0,sr*.03|0,t=>g*Math.exp(-t*k)*(rnd()*.7+Math.sin(6.283*f*t)*.5));}},
+    steam:(d,n)=>{let a=0,b=0;for(let i=0;i<n;i++){a+=(rnd()-a)*.7;b+=(a-b)*.25;d[i]=(a-b)*.5;}},
+    wind:(d,n)=>{let a=0,b=0,c=0;for(let i=0;i<n;i++){const u=i/n*6.283,k=.026+.013*Math.sin(u*2)+.008*Math.sin(u*5+1);a+=(rnd()-a)*k;b+=(a-b)*k;c+=(b-c)*.004;d[i]=(b-c)*5*(1+.5*Math.sin(u*3+2));}},
+    hum:(d,n)=>{const c=Math.round(120*n/sr)*sr/n;for(let i=0;i<n;i++){const u=i/sr*6.283*c;d[i]=.11*(Math.sin(u)+.6*Math.sin(u*2)+.4*Math.sin(u*3)+.3*Math.sin(u*5)+.2*Math.sin(u*8));}for(let q=0;q<n/sr*70;q++){const g=Math.random()**2*.4;wrap(d,n,Math.random()*n|0,sr*.003|0,t=>rnd()*g*Math.exp(-t*1300));}},
+    rumble:(d,n)=>{let a=0,b=0;for(let i=0;i<n;i++){a+=(rnd()-a)*.012;b+=(a-b)*.012;d[i]=b*9;}}
+  };
+  A.setLoop=(k,level,x,y)=>{level*=Math.min(1,A.air());let l=A.loop[k];if(!l){if(level<.004)return;const n=k==='wind'||k==='rumble'?6:3.7,b=A.buf('loop'+k,n,1,d=>{LOOPS[k](d,d.length);let e2=0,pk=0;for(const v of d){e2+=v*v;pk=Math.max(pk,abs(v));}const z=Math.min(.95/pk,.16/Math.sqrt(e2/d.length));for(let i=0;i<d.length;i++)d[i]*=z;const f=sr*.05|0,e=d.length;for(let i=0;i<f;i++){const q=i/f;d[e-f+i]=d[e-f+i]*(1-q)+d[0]*q;}});
+      const s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain(),p=ac.createStereoPanner(),w=ac.createGain();s.buffer=b;s.loop=true;f.type='lowpass';f.frequency.value=20000;v.gain.value=0;w.gain.value=0;s.connect(f);f.connect(v);v.connect(p);p.connect(master);v.connect(w);s.start(A.t);l=A.loop[k]={v,p,f,w,bus:null,g:0};}
+    const pl=A.place(x,y);let g=level*pl.g;if(abs(g-l.g)>.002||g<.002&&l.g>0){l.v.gain.setTargetAtTime(g,A.t,g>l.g?.05:.18);l.g=g;}
+    if(g>.003&&(l.age=(l.age||0)+1)%12===1){const r=room(x,y);l.p.pan.setTargetAtTime(pl.pan*.7,A.t,.1);l.f.frequency.setTargetAtTime(r.under?700:18000,A.t,.05);const wet=r.under?0:Math.sqrt(r.back)*Math.min(1,r.rt/.25)*.6,bus=wet>.05?A.bus(r.rt,r.metal):null;if(bus&&bus!==l.bus){if(l.bus)l.w.disconnect();l.w.connect(bus);l.bus=bus;}l.w.gain.setTargetAtTime(wet,A.t,.1);}};
+  return A;}
+
+/* single events */
+const clang=(t,len,thick,hard)=>{ // a struck bar: overtones follow its length, thickness and the speed of sound in it
+  const [c,ring]=RING[t],f1=1.028*c*(thick*CELL)/((len*CELL)**2+(thick*CELL)**2),z=Math.round(Math.log2(Math.max(30,Math.min(6000,f1)))*4),h=hard>.6?2:hard>.25?1:0,key=`c${t}_${z}_${h}`,f0=2**(z/4);
+  return au.buf(key,Math.min(3.2,.12+ring*1.6),1,(d,n)=>{const sr=au.ac.sampleRate,top=[500,1800,9000][h],ms=[];for(let q=0;q<9;q++){const f=f0*[1,2.756,5.404,8.933,13.34,18.6,24.8,31.9,39.8][q]*(1+rnd()*.01);if(f>top*1.6||f>sr*.45)break;if(f<45)continue;ms.push([f,1/(1+q*.35)/(1+(f/top)**2),6.9/(ring*Math.sqrt(1000/Math.max(200,f))+.02),Math.random()*6.283]);}
+    if(!ms.length)ms.push([Math.min(f0,top),.6,6.9/(ring*.5+.03),0]);
+    for(const [f,a,k,p] of ms){const w=6.283*f/sr;for(let i=0;i<n;i++)d[i]+=a*Math.exp(-k*i/sr)*Math.sin(w*i+p);}
+    let m=0,lp=0;const kn=top/sr*5;for(let i=0;i<sr*.03&&i<n;i++){lp+=(rnd()-lp)*Math.min(1,kn);d[i]+=lp*1.3*Math.exp(-i/sr*240);}for(let i=0;i<n;i++){if(i<24)d[i]*=i/24;const a=abs(d[i]);if(a>m)m=a;}for(let i=0;i<n;i++)d[i]*=.8/m*(i>n-600?(n-i)/600:1);});};
+const thud=z=>au.buf('thud'+z,.5,1,(d,n)=>{const sr=au.ac.sampleRate,f=[150,95,60,42][z];let lp=0;for(let i=0;i<n;i++){const t=i/sr;lp+=(rnd()-lp)*.05;d[i]=Math.min(1,i/60)*(Math.sin(6.283*(f*t+f*.02*(1-Math.exp(-t*30))))*Math.exp(-t*(16-z*2))*.8+lp*1.6*Math.exp(-t*22));}});
+const blast=r=>{const z=Math.max(0,Math.min(6,Math.round(Math.log2(Math.max(2,r)/2))));return au.buf('boom'+z,[.5,.8,1.2,1.8,2.8,4,11][z],1,(d,n)=>{const sr=au.ac.sampleRate,T9=n/sr,big=z===6;let a=0,b=0,c=0,ph=0,sl=0;for(let i=0;i<n;i++){const t=i/sr,u=t/T9,k=Math.min(.9,.9*Math.exp(-t*(16/(1+z*.9)))+.012+.03*(1-u));a+=(rnd()-a)*k;b+=(a-b)*Math.min(1,k*1.8);if(i%900===0)sl=.6+Math.random()*.8;c+=(sl-c)*.0006;ph+=6.283*(26+70*Math.exp(-t*7))*(z<3?1.7-z*.2:1)/sr;const env2=big?Math.min(1,.25+t*.9)*Math.exp(-u*3.2)+1.3*Math.exp(-t*9):Math.exp(-u*6.2);d[i]=Math.min(1,i/20)*((b*(1.7+5*(1-Math.exp(-t*8))))*env2*(z>2?c:1)+Math.sin(ph)*.9*Math.exp(-t*(big?1.1:9/(1+z*.8))));}
+    let m=0;for(const v of d)m=Math.max(m,abs(v));for(let i=0;i<n;i++)d[i]=Math.tanh(d[i]/m*(big?6:1.8))*.95*Math.min(1,(n-i)/2000);});};
+const thunder=()=>au.buf('thunder'+(Math.random()*3|0),5,1,(d,n)=>{const sr=au.ac.sampleRate,p=[[0,1.2]];for(let q=0;q<14;q++)p.push([.04+Math.random()**1.6*2.8,.25+Math.random()*.6]);for(const [t0,g] of p){let a=0;const s=t0*sr|0,k=.5*Math.exp(-t0*1.5)+.015;for(let i=0;i<sr*1.4&&s+i<n;i++){a+=(rnd()-a)*k;d[s+i]+=a*g*(k<.1?3:1)*Math.min(1,i/80)*Math.exp(-i/sr*(3.2+4/(1+t0*2)));}}let m=0;for(const v of d)m=Math.max(m,abs(v));for(let i=0;i<n;i++)d[i]=d[i]/m*.95*Math.min(1,(n-i)/4000);});
+const shards=()=>au.buf('glass'+(Math.random()*3|0),1.1,1,(d,n)=>{const sr=au.ac.sampleRate;for(let q=0;q<60;q++){const s=Math.random()**2.2*sr*.75|0,f=2200+Math.random()*7500,g=.12+Math.random()*.2,k=18+Math.random()*45;for(let i=0;i<sr*.25&&s+i<n;i++)d[s+i]+=g*Math.exp(-k*i/sr)*Math.sin(6.283*f*i/sr);}for(let i=0;i<sr*.05;i++)d[i]+=rnd()*.8*Math.exp(-i/sr*70);let m=0;for(const v of d)m=Math.max(m,abs(v));for(let i=0;i<n;i++)d[i]*=.85/m*Math.min(1,(n-i)/900);});
+const splash=z=>au.buf('splash'+z,[.35,.8,1.6][z],1,(d,n)=>{const sr=au.ac.sampleRate,T9=n/sr;let a=0,b=0;for(let i=0;i<n;i++){const t=i/sr;a+=(rnd()-a)*(.5-z*.12);b+=(a-b)*.03;d[i]=(a-b)*Math.min(1,t*(z?30:200))*Math.exp(-t/T9*5)*.8;}for(let q=0;q<10+z*22;q++){const f=(700-z*230)*(.5+Math.random()*2),s=Math.random()*n*.6|0,k=f*.05;for(let i=0;i<sr*.12&&s+i<n;i++)d[s+i]+=.25*Math.min(1,i/40)*Math.exp(-k*i/sr)*Math.sin(6.283*f*(1+1.5*i/sr)*i/sr);}let m=0;for(const v of d)m=Math.max(m,abs(v));for(let i=0;i<n;i++)d[i]*=.85/m*Math.min(1,(n-i)/900);});
+const snapping=t=>{const wood=t===I.WOOD||t===I.PLANT,met=METAL[t]||t===I.STEEL||t===I.STAIN;return au.buf('snap'+(wood?0:met?1:2),.7,1,(d,n)=>{const sr=au.ac.sampleRate;for(let q=0;q<(wood?7:5);q++){const s=q?Math.random()*sr*.3|0:0,g=q?.4*Math.random()+.1:1,f=wood?700+Math.random()*900:met?900+Math.random()*1800:300+Math.random()*500,k=met?14:wood?70:45;let a=0;for(let i=0;i<sr*.35&&s+i<n;i++){a+=(rnd()-a)*(wood?.5:.25);d[s+i]+=g*(a*1.4*Math.exp(-i/sr*(wood?160:60))+.5*Math.exp(-k*i/sr)*Math.sin(6.283*f*i/sr));}}let m=0;for(const v of d)m=Math.max(m,abs(v));for(let i=0;i<n;i++)d[i]*=.85/m*Math.min(1,(n-i)/900);});};
+const groan=()=>au.buf('groan'+(Math.random()*3|0),1.3,1,(d,n)=>{const sr=au.ac.sampleRate,f0=70+Math.random()*60,w=1+Math.random()*3;let ph=0;for(let i=0;i<n;i++){const t=i/sr,f=f0*(1+.35*Math.sin(t*w*3)+.1*Math.sin(t*37));ph+=f/sr;const saw=(ph%1)*2-1;d[i]=saw*.4+Math.sin(6.283*ph*5.4)*.25+Math.sin(6.283*ph*8.9)*.18;}let a=0,m=0;for(let i=0;i<n;i++){a+=(d[i]-a)*.22;d[i]=a*Math.sqrt(Math.sin(Math.PI*i/n));m=Math.max(m,abs(d[i]));}for(let i=0;i<n;i++)d[i]*=.7/m;});
+
+let scanAt=0;
+function sound(on=true){ // once per frame
+  if(!au)return;const A=au;if(!A.off){A.t=A.ac.currentTime;if(A.ac.state!=='running'){ev.length=0;for(const k in tl)tl[k].v=tl[k].x=tl[k].y=0;return;}}
+  if(on){ears++;
+    if(ears%4===0){const s=7;scanAt=(scanAt+3)%s;const add=(q,i,v)=>{q.n+=v;q.ax+=(i%W)*v;q.ay+=(i/W|0)*v;};for(const k of ['fire','steam','rumble']){const q=tl[k];q.n=q.ax=q.ay=0;}
+      for(let i=scanAt;i<NC;i+=s){const t=T[i];if(!t)continue;if(t===FIRE)add(tl.fire,i,s);else if((t===I.WOOD||t===I.PLANT)&&K[i]>560)add(tl.fire,i,s*.6);else if(t===WATER){if(!F[i]&&K[i]>boilAt(WATER,LP[CI[i]])-4&&stateOf(t,K[i],i)===2)add(tl.steam,i,s);}else if(t===PLAS)add(tl.rumble,i,s*.2);else if(t===I.STONE&&!F[i]&&K[i]>1500)add(tl.rumble,i,s*.25);}
+      if(plumes.length)for(const p of plumes)add(tl.rumble,(Math.max(0,Math.min(Hh-1,p.y|0)))*W+Math.max(0,Math.min(W-1,p.x|0)),p.r*22*Math.max(0,1-p.age/p.life));for(const h of holeList)add(tl.rumble,h.y*W+h.x,h.h*40);}
+    let blow=abs(wind)*2.2,bx=view.x+W/view.z/2,by=view.y+Hh/view.z/3;{let m=0,c=0;for(let q=ears%5;q<AU.length;q+=5){const v=abs(AU[q])+abs(AV[q])+(flowing?(abs(FXN[q])+abs(FYN[q]))*.1:0);if(v>m){m=v;c=q;}}if(m>.12&&m*.12>blow){blow=Math.min(1,m*.12);bx=c%PW*4;by=(c/PW|0)*4;}}
+    let mix=0;const set=(k,lv)=>{const q=tl[k];if(q.v>0){const r=q.v;q.gx=q.x/r;q.gy=q.y/r;}q.g+=(lv-q.g)*(lv>q.g?.45:.12);if(q.g<.002)q.g=0;mix+=q.g;A.setLoop(k,q.g*A.duck,q.gx??W/2,q.gy??Hh/2);};
+    for(const k of ['fire','steam','rumble']){const q=tl[k];if(q.n){q.gx=q.ax/q.n;q.gy=q.ay/q.n;}}
+    const c=(v,k,m)=>Math.min(m,Math.sqrt(v)*k);
+    set('sand',c(tl.sand.v,.028,.5));set('tink',c(tl.tink.v,.03,.5));set('water',c(tl.water.v,.05,.7));set('rain',c(tl.rain.v,.03,.45));set('hum',c(tl.hum.v,.02,.4));set('fire',c(tl.fire.n,.014,.75));set('steam',c(tl.steam.n,.008,.4));set('rumble',c(tl.rumble.n,.012,.8));
+    tl.wind.gx=bx;tl.wind.gy=by;set('wind',Math.min(.6,blow*.9));
+    A.duck=Math.min(1,1/(mix||1))*(A.t-(A.last.nuke??-99)<5?.3:1); // many noises at once share the room, and a nuclear blast drowns the rest
+  }else for(const k in A.loop){tl[k].g=0;A.setLoop(k,0,0,0);}
+  for(const k in tl)tl[k].v=tl[k].x=tl[k].y=0;
+  if(!on){ev.length=0;return;}
+  ev.sort((a,b)=>b.e-a.e);let n=0;const wait=(k,s)=>{if(A.t-(A.last[k]??-9)<s)return true;A.last[k]=A.t;const f=k[0]==='k'?'knock':k,was=A.last['~'+f]??-99;A.last['~'+f]=A.t;A.tired[f]=(A.tired[f]||0)*Math.exp((was-A.t)/1.5)+1;return false;},fresh=k=>1/(1+Math.max(0,(A.tired[k]||0)-2)*.35); // a noise that keeps repeating fades into the background
+  for(const q of ev){if(n>=6)break;const {k,x,y,e,o}=q;
+    if(k==='boom'){if(wait('boom',.045))continue;const r=Math.min(60,Math.max(e,Math.sqrt(q.e2*e)*.6));A.play(blast(r),x,y,Math.min(1,.16+r*.03),{rate:o?.6:1,cut:o?900:0,under:q.under});}
+    else if(k==='nuke'){A.last.nuke=A.t;A.play(blast(200),x,y,1.6);A.play(blast(60),x,y,1);}
+    else if(k==='thunder'){if(wait('thunder',.12))continue;A.play(thunder(),x,y,A.t-(A.last.nuke??-99)<6?.2:.75);}
+    else if(k==='shatter'){if(wait('shatter',.07))continue;A.play(shards(),x,y,Math.min(.7,.08+e*.05)*fresh('shatter'));}
+    else if(k==='snap'){if(wait('snap',.05))continue;A.play(snapping(o),x,y,Math.min(.8,.15+e*.012)*fresh('snap')*(RING[o][1]<.1&&METAL[o]?.3:1));}
+    else if(k==='groan'){if(wait('groan',.6))continue;A.play(groan(),x,y,Math.min(.4,.08+e*.006));}
+    else if(k==='splash'){if(wait('splash',.06))continue;const z=e>60?2:e>12?1:0;A.play(splash(z),x,y,Math.min(.8,.1+Math.sqrt(e)*.06));}
+    else if(k==='knock'){if(wait('k'+o.id,.07))continue;const g=Math.min(1,Math.sqrt(e)*.0045)*fresh('knock');if(g<.02)continue;const hard=Math.min(HARDN(o.t),HARDN(o.u)),z=o.m<150?0:o.m<900?1:o.m<5000?2:3;
+      A.play(clang(o.t,Math.max(o.w,o.h),Math.max(1,o.n/Math.max(o.w,o.h)),hard),x,y,g*(hard>.6?.7:.45));if(o.m>60)A.play(thud(z),x,y,g*(hard>.6?.45:.95));}
+    n++;}
+  ev.length=0;}
+function hearOn(){if(au){if(au.ac.state==='suspended'&&!document.hidden)au.ac.resume();return;}try{const X=window.AudioContext;if(!X)return;au=mkAudio(new X({latencyHint:'interactive'}),false);au.master.gain.value=mute?0:vol*vol*1.6;}catch{au=null;}}
+const setVol=(v,m=mute)=>{vol=Math.max(0,Math.min(1,v));mute=m;$('vol').value=Math.round(vol*100);$('mute').className=mute||!vol?'quiet':'';$('mute').setAttribute('aria-label',mute||!vol?'Turn sound on':'Turn sound off');if(au&&!au.off)au.master.gain.setTargetAtTime(mute?0:vol*vol*1.6,au.ac.currentTime,.03);try{localStorage.setItem('pp-vol',JSON.stringify([vol,mute]));}catch{}};
+// for the tests: run some steps and render exactly what would be heard
+async function record(secs,each,rate=44100){const was=au,ac=new OfflineAudioContext(2,Math.ceil(secs*rate),rate);au=mkAudio(ac,true);au.master.gain.value=.78;for(const k in tl)Object.assign(tl[k],{v:0,x:0,y:0,n:0,g:0});ev.length=0;const n=Math.floor(secs*60);for(let i=0;i<n;i++){au.t=i/60;if(each(i)!==false)step();sound();au.voices=0;}const shots=au.shots||0,au2=au;au=was;ev.length=0;const b=await ac.startRendering();return {bad:au2.bad,l:b.getChannelData(0),r:b.getChannelData(1),rate,shots};}
 /* ---------- painting ---------- */
 let sel=I.Cs,tool='',brush=4,form='auto',pour='room';
 const mouse={x:0,y:0,px:0,py:0,in:false,down:0,pan:null};
 const view={z:1,x:0,y:0}; // zoom, and the world cell at the top left of the screen
-const setView=(z,x,y)=>{view.z=Math.max(1,Math.min(12,z));view.x=Math.max(0,Math.min(W-W/view.z,x));view.y=Math.max(0,Math.min(Hh-Hh/view.z,y));$('zoom').textContent=view.z<1.01?'Whole world':`${view.z.toFixed(1)}×`;};
-const zoomAt=(f,cx=W/2,cy=Hh/2)=>{const z=Math.max(1,Math.min(12,view.z*f)),k=view.z/z;setView(z,cx-(cx-view.x)*k,cy-(cy-view.y)*k);};
+const zMax=()=>Math.max(12,W/36);
+const setView=(z,x,y)=>{view.z=Math.max(1,Math.min(zMax(),z));view.x=Math.max(0,Math.min(W-W/view.z,x));view.y=Math.max(0,Math.min(Hh-Hh/view.z,y));$('zoom').textContent=view.z<1.01?'Whole world':`${view.z.toFixed(1)}×`;};
+const zoomAt=(f,cx=W/2,cy=Hh/2)=>{const z=Math.max(1,Math.min(zMax(),view.z*f)),k=view.z/z;setView(z,cx-(cx-view.x)*k,cy-(cy-view.y)*k);};
 function pourK(t){const m=ML[t],b=BL[t];if(PH[t]||pour==='room')return t===FIRE?1500:env.K;
   if(pour==='solid')return Math.max(1,Math.min(env.K,m*.8));if(pour==='liquid')return b<=m?m*.95:Math.min(m+(b-m)*.5,m+400);return Math.min(9000,b*1.1+30);}
-function dab(cx,cy,erase){
+// the brush: a half-width and a half-height, so it can be a single cell, a wide bar or a tall one
+let shape='circle',bw=4,bh=4;
+const inBrush=(a,b)=>{if(shape==='square')return true;if(shape==='triangle')return bh?abs(a)<=bw*(b+bh)/(2*bh)+.25:true;return (bw?a*a/(bw*bw+bw*.6):0)+(bh?b*b/(bh*bh+bh*.6):0)<=1;};
+let penPath=null,penKey='';
+const pen=()=>{const k=shape+bw+','+bh;if(k!==penKey){penKey=k;penPath=[];const on=(a,b)=>abs(a)<=bw&&abs(b)<=bh&&inBrush(a,b);for(let b=-bh;b<=bh;b++)for(let a=-bw;a<=bw;a++)if(on(a,b)){if(!on(a-1,b))penPath.push(a,b,a,b+1);if(!on(a+1,b))penPath.push(a+1,b,a+1,b+1);if(!on(a,b-1))penPath.push(a,b,a+1,b);if(!on(a,b+1))penPath.push(a,b+1,a+1,b+1);}}return penPath;};
+function paint(i,x,y,erase,thin){const t=sel; // one cell
+  if(erase||tool==='erase'){put(i,0,env.K);return;}
+  if(tool==='hot'){const q=T[i]?Math.min(2.5,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.min(12000,K[i]+(K[i]*.03+25)*q);return;}
+  if(tool==='cold'){const q=T[i]?Math.min(2,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.max(1,K[i]-(K[i]*.04+6)*q);return;}
+  if(tool==='spark'){if(T[i]===I.FUEL)K[i]=900;else if(CD[T[i]]&&!C[i])C[i]=4;else if(EX[T[i]]||T[i]&&IG[T[i]]&&stateOf(T[i],K[i],i)===3)K[i]=Math.max(K[i],(EX[T[i]]?EX[T[i]][0]:IG[T[i]])+200);return;}
+  if(PTS[tool]){if(R()<Math.min(1,8/(bw*bh+1))*(bw*bh<9?.25:1)*(bw*bh>200?1:.5))beam(x,y,PTS[tool][1]);return;}
+  if(T[i])return;
+  const solid=stateOf(t,pourK(t))===1,chunk=solid&&!FIX[t]&&form==='chunk',block=chunk||FIX[t]||solid&&(form==='block'||form==='auto'&&M[t].block);
+  if(!block&&thin&&R()>.35)return;
+  put(i,t,pourK(t));if(block)F[i]=1;if(chunk){F[i]=2;B[i]=held;}}
+const single=()=>!tool&&(sel===HOLE||sel===I.WHITE);
+function dab(cx,cy,erase,full){
   const r=brush,t=sel;
   if(!erase&&(tool==='build'||tool==='bolt'))return;
-  if(!erase&&!tool&&(t===HOLE||t===I.WHITE)){const i=cy*W+cx;if(cx<0||cy<0||cx>=W||cy>=Hh||T[i]===t)return;for(let y=Math.max(0,cy-r);y<=Math.min(Hh-1,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++)if(T[y*W+x]===t)return;
+  if(!erase&&single()){const i=cy*W+cx;if(cx<0||cy<0||cx>=W||cy>=Hh||T[i]===t)return;for(let y=Math.max(0,cy-r);y<=Math.min(Hh-1,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++)if(T[y*W+x]===t)return;
     const h=Math.max(1,Math.min(30,r));put(i,t,env.K);L[i]=t===HOLE?30*h*h:h;return;}
-  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(x<0||y<0||x>=W||y>=Hh||(x-cx)**2+(y-cy)**2>r*r+r*.6)continue;const i=y*W+x;
-    if(erase||tool==='erase'){put(i,0,env.K);continue;}
-    if(tool==='hot'){{const q=T[i]?Math.min(2.5,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.min(12000,K[i]+(K[i]*.03+25)*q);}continue;}
-    if(tool==='cold'){{const q=T[i]?Math.min(2,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.max(1,K[i]-(K[i]*.04+6)*q);}continue;}
-    if(tool==='spark'){if(T[i]===I.FUEL)K[i]=900;else if(CD[T[i]]&&!C[i])C[i]=4;else if(EX[T[i]]||T[i]&&IG[T[i]]&&stateOf(T[i],K[i],i)===3)K[i]=Math.max(K[i],(EX[T[i]]?EX[T[i]][0]:IG[T[i]])+200);continue;}
-    if(tool==='neutron'){if(R()<Math.min(.04,8/(r*r+1)))shoot(x,y,0);continue;}
-    if(T[i])continue;
-    const solid=stateOf(t,pourK(t))===1,chunk=solid&&!FIX[t]&&form==='chunk',block=chunk||FIX[t]||solid&&(form==='block'||form==='auto'&&M[t].block);
-    if(!block&&r>0&&R()>.35)continue;
-    put(i,t,pourK(t));if(block)F[i]=1;if(chunk){F[i]=2;B[i]=held;}}
+  for(let b=-bh;b<=bh;b++)for(let a=-bw;a<=bw;a++){const x=cx+a,y=cy+b;if(x<0||y<0||x>=W||y>=Hh||!inBrush(a,b))continue;paint(y*W+x,x,y,erase,!full&&brush>0);}
 }
-function stroke(){const n=Math.max(1,Math.ceil(Math.max(Math.abs(mouse.x-mouse.px),Math.abs(mouse.y-mouse.py))/Math.max(1,brush/4)));for(let q=1;q<=n;q++)dab(Math.round(mouse.px+(mouse.x-mouse.px)*q/n),Math.round(mouse.py+(mouse.y-mouse.py)*q/n),mouse.down===2);mouse.px=mouse.x;mouse.py=mouse.y;}
+// Alt snaps lines to 45 degree steps and boxes to squares
+function snapTo(){let x=mouse.x-mouse.sx,y=mouse.y-mouse.sy;if(mouse.alt){if(mouse.mode==='rect'){const n=Math.max(abs(x),abs(y));x=n*(x<0?-1:1);y=n*(y<0?-1:1);}else{const g=Math.round(Math.atan2(y,x)/Math.PI*4)*Math.PI/4,n=Math.max(abs(x),abs(y));x=Math.round(Math.sign(Math.round(Math.cos(g)*9))*n);y=Math.round(Math.sign(Math.round(Math.sin(g)*9))*n);}}return [mouse.sx+x,mouse.sy+y];}
+function dragLine(x0,y0,x1,y1,erase,full){const s=full?1:Math.max(1,Math.min(bw,bh)/4),n=Math.max(1,Math.ceil(Math.max(abs(x1-x0),abs(y1-y0))/s));for(let q=full?0:1;q<=n;q++)dab(Math.round(x0+(x1-x0)*q/n),Math.round(y0+(y1-y0)*q/n),erase,full);}
+function stroke(){if(mouse.mode)return;dragLine(mouse.px,mouse.py,mouse.x,mouse.y,mouse.down===2,false);mouse.px=mouse.x;mouse.py=mouse.y;}
+function finish(){const [x1,y1]=snapTo(),er=mouse.down===2,{sx,sy}=mouse;if(tool==='build'&&!er)return;
+  if(mouse.mode==='line')dragLine(sx,sy,x1,y1,er,true);
+  else if(!er&&single())dab(x1,y1,false);
+  else for(let y=Math.max(0,Math.min(sy,y1));y<=Math.min(Hh-1,Math.max(sy,y1));y++)for(let x=Math.max(0,Math.min(sx,x1));x<=Math.min(W-1,Math.max(sx,x1));x++)paint(y*W+x,x,y,er,false);}
+function fillFrom(x,y,er){if(x<0||y<0||x>=W||y>=Hh||!er&&single())return;const s=y*W+x,t=T[s],seen=new Uint8Array(NC),st=[s];seen[s]=1;const l=[];while(st.length){const i=st.pop();l.push(i);const a=i%W;for(const j of [a?i-1:-1,a<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<NC&&!seen[j]&&T[j]===t){seen[j]=1;st.push(j);}}
+  for(const i of l){if(t&&!tool&&!er&&t!==sel)put(i,0,env.K);paint(i,i%W,i/W|0,er,false);}}
 const undo=[];
-const snap=()=>{undo.push([W,Hh,T.slice(),K.slice(),L.slice(),C.slice(),F.slice(),A.slice(),B.slice()]);if(undo.length>15)undo.shift();};
+const snap=()=>{undo.push([W,Hh,T.slice(),K.slice(),L.slice(),C.slice(),F.slice(),A.slice(),B.slice()]);while(undo.length>Math.max(3,Math.min(15,9e6/NC)))undo.shift();};
 const at=e=>{const b=cv.getBoundingClientRect();const wx=(e.clientX-b.left)/b.width*W/view.z,wy=(e.clientY-b.top)/b.height*Hh/view.z;if(mouse.pan){setView(view.z,mouse.pan[0]-wx,mouse.pan[1]-wy);mouse.pan[2]=mouse.pan[2]||Math.hypot(e.clientX-mouse.pan[3],e.clientY-mouse.pan[4])>4;}mouse.x=Math.floor(view.x+wx);mouse.y=Math.floor(view.y+wy);mouse.wx=wx;mouse.wy=wy;mouse.in=true;};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch{}at(e);
   if(tray){openTray('');}
-  if(e.button===1||e.shiftKey){mouse.pan=[view.x+mouse.wx,view.y+mouse.wy,false,e.clientX,e.clientY,e.button];return;}
-  mouse.px=mouse.x;mouse.py=mouse.y;snap();held=nextB=nextB%65000+1;bod.delete(held);if(tool==='build'&&e.button===0){held=0;placeBuild();return;}if(tool==='bolt'&&e.button===0){held=0;zap(Math.max(0,Math.min(W-1,mouse.x)),Math.max(0,Math.min(Hh-2,mouse.y)));return;}mouse.down=e.button===2?2:1;});
-cv.addEventListener('pointermove',at);
-for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{if(mouse.pan){const p=mouse.pan;mouse.pan=null;if(!p[2]&&p[5]===1){const t=T[mouse.y*W+mouse.x];if(t)pick(t);}}mouse.down=0;if(held)weld(held);held=0;});
+  if(e.button===1){mouse.pan=[view.x+mouse.wx,view.y+mouse.wy,false,e.clientX,e.clientY,e.button];return;}
+  mouse.px=mouse.x;mouse.py=mouse.y;snap();held=nextB=nextB%65000+1;bod.delete(held);if(tool==='build'&&e.button===0){held=0;placeBuild();return;}if(tool==='bolt'&&e.button===0){held=0;zap(Math.max(0,Math.min(W-1,mouse.x)),Math.max(0,Math.min(Hh-2,mouse.y)));return;}mouse.down=e.button===2?2:1;mouse.mode='';mouse.sx=mouse.x;mouse.sy=mouse.y;mouse.alt=e.altKey;
+  if(e.shiftKey&&(e.ctrlKey||e.metaKey)){fillFrom(mouse.x,mouse.y,mouse.down===2);mouse.down=0;if(held)weld(held);held=0;}else if(e.shiftKey)mouse.mode='line';else if(e.ctrlKey||e.metaKey)mouse.mode='rect';else stroke();});
+cv.addEventListener('pointermove',e=>{mouse.alt=e.altKey;at(e);});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{if(mouse.pan){const p=mouse.pan;mouse.pan=null;if(!p[2]&&p[5]===1){const t=T[mouse.y*W+mouse.x];if(t)pick(t);}}if(mouse.down&&mouse.mode&&n==='pointerup')finish();mouse.mode='';mouse.down=0;if(held)weld(held);held=0;});
 cv.addEventListener('pointerleave',()=>{mouse.in=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY||e.deltaX;if(e.ctrlKey||e.shiftKey)setBrush(brush-Math.sign(d)*Math.max(1,Math.round(brush*.12)));else{at(e);zoomAt(d<0?1.2:1/1.2,view.x+mouse.wx,view.y+mouse.wy);}},{passive:false});
+let zHeld=false;
+cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY||e.deltaX;if(!d)return;if(zHeld){at(e);zoomAt(d<0?1.2:1/1.2,view.x+mouse.wx,view.y+mouse.wy);return;}
+  const n=-Math.sign(d)*Math.max(1,Math.round(brush*.12));if(e.shiftKey&&!e.ctrlKey)setBrush(brush,bw+n,bh);else if(e.ctrlKey&&!e.shiftKey)setBrush(brush,bw,bh+n);else setBrush(0,bw+n,bh+n);},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false}); // the page itself never zooms
 
 /* ---------- experiments ---------- */
-const rect=(x0,y0,x1,y1,k,o={})=>{const t=I[k];for(let y=Math.round(y0*Hh);y<Math.round(y1*Hh);y++)for(let x=Math.round(x0*W);x<Math.round(x1*W);x++){if(x<0||y<0||x>=W||y>=Hh)continue;const i=y*W+x;put(i,t,o.K||env.K);if(o.f||M[t].fix)F[i]=1;if(o.c)F[i]=2;}};
+// experiments are laid out on a stage in the bottom middle of the world; ground and water that reach its edge carry on to the edge of the world
+let stX=0,stY=0,stW=1,stH=1;const setStage=full=>{const m=full?1:Math.min(1,450/W);stW=m===1?W:450;stH=m===1?Hh:Math.round(Hh*m);stX=(W-stW)>>1;stY=Hh-stH;};
+const rect=(x0,y0,x1,y1,k,o={})=>{const t=I[k],X=v=>v<=0?0:v>=1?W:stX+Math.round(v*stW),Yy=v=>v<=0?0:v>=1?Hh:stY+Math.round(v*stH);for(let y=Yy(y0);y<Yy(y1);y++)for(let x=X(x0);x<X(x1);x++){if(x<0||y<0||x>=W||y>=Hh)continue;const i=y*W+x;put(i,t,o.K||env.K);if(o.f||M[t].fix)F[i]=1;if(o.c)F[i]=2;}};
 // box with walls a few cells thick, open at the top when asked
-const box=(x0,y0,x1,y1,k,open,n=2)=>{const a=n/W,b=n/Hh,f={f:1};rect(x0,y0,x0+a,y1,k,f);rect(x1-a,y0,x1,y1,k,f);rect(x0,y1-b,x1,y1,k,f);if(!open)rect(x0,y0,x1,y0+b,k,f);};
+const box=(x0,y0,x1,y1,k,open,n=2)=>{const a=n/stW,b=n/stH,f={f:1};rect(x0,y0,x0+a,y1,k,f);rect(x1-a,y0,x1,y1,k,f);rect(x0,y1-b,x1,y1,k,f);if(!open)rect(x0,y0,x1,y0+b,k,f);};
 const SCENES={
- 'Neon and lava':()=>{['He','Ne','Ar','Kr','Xe'].forEach((g,q)=>{const x=.07+q*.18;box(x,.1,x+.13,.2,'GLASS');rect(x+2/W,.1+2/Hh,x+.13-2/W,.2-2/Hh,g);rect(x,.13,x+2/W,.17,'BATT');});
+ 'Neon and lava':()=>{['He','Ne','Ar','Kr','Xe'].forEach((g,q)=>{const x=.07+q*.18;box(x,.1,x+.13,.2,'GLASS');rect(x+2/stW,.1+2/stH,x+.13-2/stW,.2-2/stH,g);rect(x,.13,x+2/stW,.17,'BATT');});
    rect(0,.9,1,1,'STONE',{f:1});rect(0,.72,.06,.9,'STONE',{f:1});rect(.4,.66,.45,.9,'STONE',{f:1});rect(.94,.72,1,.9,'STONE',{f:1});rect(.06,.78,.4,.9,'H2O');rect(.45,.78,.94,.9,'STONE',{K:2100});
    rect(.1,.5,.16,.6,'Au');rect(.2,.5,.26,.6,'Cu');rect(.3,.45,.36,.55,'SAND');rect(.56,.36,.6,.46,'S');rect(.66,.3,.7,.4,'Mg');rect(.78,.34,.82,.44,'Bi');rect(.12,.62,.2,.64,'WOOD',{f:1});rect(.02,.66,.05,.72,'PLANT',{f:1});},
  'Drop test':()=>{rect(0,.94,1,1,'STONE',{f:1});rect(0,.5,.03,.94,'STONE',{f:1});rect(.97,.5,1,.94,'STONE',{f:1});rect(.03,.66,.97,.94,'H2O');rect(.3,.08,.38,.18,'Fe',{c:1});rect(.62,.2,.76,.25,'WOOD',{c:1});rect(.8,.05,.84,.1,'Au',{c:1});},
  'Pillar demolition':()=>{rect(0,.94,1,1,'STONE',{f:1});rect(.3,.3,.41,.94,'Fe',{c:1});rect(.41,.8,.47,.94,'TNT',{f:1});rect(.47,.925,.93,.94,'GUN');rect(.9,.9,.93,.925,'THERM',{K:1300});},
  'Overloaded bridge':()=>{rect(0,.94,1,1,'STONE',{f:1});rect(0,.6,.16,.94,'STONE',{f:1});rect(.84,.6,1,.94,'STONE',{f:1});rect(.1,.565,.9,.6,'Fe',{c:1});rect(.16,.8,.84,.94,'H2O');rect(.36,.02,.64,.42,'Pb');},
  'Burning tower':()=>{rect(0,.94,1,1,'STONE',{f:1});for(let q=0;q<4;q++){const y=.94-q*.19;rect(.3,y-.165,.335,y,'STEEL',{c:1});rect(.665,y-.165,.7,y,'STEEL',{c:1});rect(.27,y-.19,.73,y-.165,'STEEL',{c:1});}rect(.3,.01,.7,.18,'Pb',{c:1});rect(.16,.8,.3,.94,'THERM');rect(.335,.8,.5,.94,'THERM');rect(.2,.78,.3,.8,'THERM',{K:1400});rect(.335,.78,.44,.8,'THERM',{K:1400});},
- 'Pressure cooker':()=>{rect(0,.94,1,1,'STONE',{f:1});const pot=(x,k)=>{box(x,.66,x+.3,.94,k,false,3);rect(x+3/W,.83,x+.3-3/W,.94-3/Hh,'H2O',{K:365});rect(x+.07,.85,x+.23,.905,'W',{K:3300,f:1});};pot(.12,'GLASS');pot(.58,'STEEL');},
+ 'Pressure cooker':()=>{rect(0,.94,1,1,'STONE',{f:1});const pot=(x,k)=>{box(x,.66,x+.3,.94,k,false,3);rect(x+3/stW,.83,x+.3-3/stW,.94-3/stH,'H2O',{K:365});rect(x+.07,.85,x+.23,.905,'W',{K:3300,f:1});};pot(.12,'GLASS');pot(.58,'STEEL');},
  'Bending metals':()=>{rect(0,.94,1,1,'STONE',{f:1});['Cu','STEEL','STONE'].forEach((k,q)=>{const y=.3+q*.24;rect(.06,y,.14,y+.05,'WALL');rect(.86,y,.94,y+.05,'WALL');rect(.08,y-.022,.92,y,k,{c:1});rect(.44,y-.07,.56,y-.024,'Fe',{c:1});});},
- 'Smelting':()=>{rect(0,.92,1,1,'STONE',{f:1});box(.08,.55,.42,.92,'W',true,3);rect(.08+3/W,.66,.42-3/W,.92-3/Hh,'RUST',{K:1500});for(let i=0;i<NC;i++)if(T[i]===I.RUST&&R()<.42)put(i,6,1500);box(.56,.55,.9,.92,'W',true,3);rect(.56+3/W,.72,.9-3/W,.92-3/Hh,'Cu',{K:1600});rect(.66,.5,.8,.56,'Sn');},
+ 'Smelting':()=>{rect(0,.92,1,1,'STONE',{f:1});box(.08,.55,.42,.92,'W',true,3);rect(.08+3/stW,.66,.42-3/stW,.92-3/stH,'RUST',{K:1500});for(let i=0;i<NC;i++)if(T[i]===I.RUST&&R()<.42)put(i,6,1500);box(.56,.55,.9,.92,'W',true,3);rect(.56+3/stW,.72,.9-3/stW,.92-3/stH,'Cu',{K:1600});rect(.66,.5,.8,.56,'Sn');},
  'Alkali metals and water':()=>{rect(0,.72,1,1,'H2O');['Li','Na','K','Rb','Cs'].forEach((k,q)=>{const x=.08+q*.18;rect(x,.1+q*.0,x+.05,.18,k);});},
- 'Fission reactor':()=>{box(.2,.3,.8,.95,'STONE',true,4);rect(.2+4/W,.42,.8-4/W,.95-4/Hh,'H2O');for(let q=0;q<5;q++){const x=.27+q*.1;rect(x,.5,x+.03,.88,'U',{f:1});if(q<4)rect(x+.055,.2,x+.07,.66,'B',{f:1});}rect(.48,.89,.52,.915,'Cf',{f:1});},
+ 'Fission reactor':()=>{box(.2,.3,.8,.95,'STONE',true,4);rect(.2+4/stW,.42,.8-4/stW,.95-4/stH,'H2O');for(let q=0;q<5;q++){const x=.27+q*.1;rect(x,.5,x+.03,.88,'U',{f:1});if(q<4)rect(x+.055,.2,x+.07,.66,'B',{f:1});}rect(.48,.89,.52,.915,'Cf',{f:1});},
  'Thermite pour':()=>{rect(0,.92,1,1,'STONE',{f:1});rect(.3,.62,.7,.66,'Fe',{f:1});rect(.36,.36,.64,.62,'THERM');rect(.34,.3,.36,.62,'W',{f:1});rect(.64,.3,.66,.62,'W',{f:1});rect(.48,.28,.52,.35,'Mg',{K:900});rect(.1,.84,.9,.92,'H2O');},
- 'Antimatter bottle':()=>{box(.4,.15,.6,.4,'WALL',false,3);rect(.4+3/W,.25,.6-3/W,.4-3/Hh,'ANTI');rect(0,.8,1,1,'STONE',{f:1});rect(.1,.7,.9,.8,'Fe',{f:1});rect(.05,.55,.12,.7,'WOOD',{f:1});rect(.7,.6,.74,.7,'DILI',{f:1});},
+ 'Antimatter bottle':()=>{box(.4,.15,.6,.4,'WALL',false,3);rect(.4+3/stW,.25,.6-3/stW,.4-3/stH,'ANTI');rect(0,.8,1,1,'STONE',{f:1});rect(.1,.7,.9,.8,'Fe',{f:1});rect(.05,.55,.12,.7,'WOOD',{f:1});rect(.7,.6,.74,.7,'DILI',{f:1});},
  'Black hole':()=>{['Fe','SAND','Cu','STONE','Au','H2O'].forEach((k,q)=>rect(0,.94-q*.06,1,1-q*.06,k));rect(.495,.42,.505,.435,'RED',{K:700});},
  'Vibranium shield':()=>{rect(0,.9,1,1,'STONE',{f:1});box(.36,.55,.64,.9,'VIB',false,4);rect(.42,.78,.58,.9,'PLANT',{f:1});rect(.1,.76,.17,.9,'TNT',{f:1});rect(.83,.76,.9,.9,'TNT',{f:1});rect(.17,.88,.3,.9,'GUN');rect(.1,.66,.17,.76,'THERM',{K:1300});rect(.83,.56,.9,.66,'THERM',{K:1300});},
  'Grey goo outbreak':()=>{rect(0,.88,1,1,'STONE');rect(.1,.6,.3,.88,'WOOD',{f:1});rect(.4,.7,.6,.88,'Fe',{f:1});rect(.7,.65,.76,.88,'ADAM',{f:1});rect(.8,.7,.95,.88,'Cu',{f:1});rect(.48,.3,.52,.36,'GOO');},
- 'Weather':()=>{setEnv(ENVS[6]);tick=1500;ambient();for(let i=0;i<NC;i++)K[i]=AMB[i/W|0];rect(0,.93,1,1,'STONE',{f:1});rect(.44,.88,1,.93,'SOIL');rect(.43,.86,.45,.93,'STONE',{f:1});rect(0,.8,.03,.93,'STONE',{f:1});rect(.03,.87,.43,.93,'H2O',{K:303});for(let q=0;q<9;q++)rect(.5+q*.055,.875,.5+q*.055+1/W,.88,'SEED');for(let i=0;i<NC;i++)if(T[i]===SOIL)L[i]=2;for(let q=0;q<NC*.05;q++){const i=(Hh*(.12+R()*.6)|0)*W+(R()*W|0);if(!T[i])put(i,VAPR,K[i]);}},
+ 'Weather':()=>{setEnv(ENVS[6]);tick=1500;ambient();for(let i=0;i<NC;i++)K[i]=AMB[i/W|0];rect(0,.93,1,1,'STONE',{f:1});rect(.44,.88,1,.93,'SOIL');rect(.43,.86,.45,.93,'STONE',{f:1});rect(0,.8,.03,.93,'STONE',{f:1});rect(.03,.87,.43,.93,'H2O',{K:303});for(let q=0;q<9;q++)rect(.5+q*.055,.875,.5+q*.055+1/stW,.88,'SEED');for(let i=0;i<NC;i++)if(T[i]===SOIL)L[i]=2;for(let q=0;q<NC*.05;q++){const i=(Hh*(.12+R()*.6)|0)*W+(R()*W|0);if(!T[i])put(i,VAPR,K[i]);}},
  'Magnets':()=>{rect(0,.94,1,1,'STONE',{f:1});rect(.12,.62,.34,.69,'MAGN',{f:1});rect(.1,.86,.36,.94,'Fe');rect(.42,.86,.5,.94,'MAGN',{c:1});rect(.525,.86,.605,.94,'MAGN',{c:1});rect(.64,.9,.74,.94,'MAGN',{f:1});rect(.64,.82,.74,.86,'MAGN',{c:1});rect(.628,.68,.638,.94,'GLASS',{f:1});rect(.742,.68,.752,.94,'GLASS',{f:1});rect(.8,.72,.84,.85,'MAGN',{f:1});rect(.8,.89,.84,.94,'STEEL',{c:1});rect(.92,.89,.96,.94,'Cu',{c:1});},
- 'Atomic test':()=>{rect(0,.88,1,1,'SAND');rect(0,.97,1,1,'STONE',{f:1});buildSel='Atomic bomb';const was=brush;brush=4;mouse.x=W>>1;mouse.y=Hh*.88-27|0;placeBuild();brush=was;rect(.08,.74,.1,.88,'WOOD',{f:1});rect(.9,.74,.92,.88,'WOOD',{f:1});},
+ 'Atomic test':()=>{rect(0,.88,1,1,'SAND');rect(0,.97,1,1,'STONE',{f:1});buildSel='Atomic bomb';const was=brush;brush=4;mouse.x=W>>1;mouse.y=Hh-stH*.12-27|0;placeBuild();brush=was;rect(.08,.74,.1,.88,'WOOD',{f:1});rect(.9,.74,.92,.88,'WOOD',{f:1});},
  'Empty chamber':()=>{}
 };
 /* ---------- builds: ready-made contraptions, drawn on a small grid and stamped wherever you click ---------- */
@@ -1313,16 +1617,22 @@ function template(n){if(buildCache[n])return buildCache[n];const [w,h,,f]=BUILDS
 function buildBox(){const b=template(buildSel),s=Math.min(Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
   return {b,s,w,h,x:Math.max(0,Math.min(W-w,mouse.x-(w>>1))),y:Math.max(0,Math.min(Hh-h,mouse.y-(h>>1)))};}
 function placeBuild(){const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,env.K);if(!c)continue;put(i,c.t,c.K||env.K);F[i]=c.f;if(c.L)L[i]=c.L;if(c.f===2)B[i]=id;}}
-const wipe=()=>{alloc(W,Hh);K.fill(env.K);parts=[];rings=[];holeList.length=0;};
-const loadScene=n=>{snap();wipe();SCENES[n]();};
+const wipe=()=>{setStage();alloc(W,Hh);K.fill(env.K);parts=[];rings=[];holeList.length=0;};
+const loadScene=n=>{snap();wipe();setStage(n==='Weather');SCENES[n]();setView(Math.min(zMax(),W/stW),stX,stY);};
 
 /* ---------- save ---------- */
 const enc=a=>{const b=new Uint8Array(a.buffer);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s);};
 const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const pack=()=>JSON.stringify({W,H:Hh,T:enc(T),F:enc(F),A:enc(A),K:enc(Int16Array.from(K)),L:enc(Int16Array.from(L)),env:ENVS.indexOf(env),atm});
-function restore(w,h,t,k,l,c,f,a,bb){const ox=(W-w)>>1,oy=Hh-h;wipe();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x+ox,Y=y+oy;if(X<0||Y<0||X>=W||Y>=Hh)continue;const i=Y*W+X,j=y*w+x;T[i]=t[j]<M.length?t[j]:0;K[i]=k[j];L[i]=l[j];if(c)C[i]=c[j];F[i]=f[j];if(a)A[i]=a[j];if(bb)B[i]=bb[j];}}
+// saves are squeezed: each layer is stored as (how many in a row, value), temperatures as the difference from the air at that height, to about 1%
+const squeeze=f=>{let b=new Uint8Array(1<<16),n=0;const v=q=>{if(n+8>b.length){const o=b;b=new Uint8Array(o.length*2);b.set(o);}while(q>127){b[n++]=q&127|128;q>>>=7;}b[n++]=q;};let run=0,was=f(0);for(let i=0;i<=NC;i++){const q=i<NC?f(i):-1;if(q===was){run++;continue;}v(run);v(was);was=q;run=1;}return enc(b.slice(0,n));};
+const swell=(s,n)=>{const b=dec(s),o=new Int32Array(n);let p=0,i=0;const v=()=>{let q=0,h=0,c;do{c=b[p++];q|=(c&127)<<h;h+=7;}while(c&128);return q;};while(p<b.length&&i<n){const r=v(),q=v();o.fill(q,i,i+r);i+=r;}return o;};
+const zig=q=>q<0?-q*2-1:q*2,zag=q=>q&1?-(q+1)/2:q/2;
+const pack=()=>JSON.stringify({v:2,W,H:Hh,T:squeeze(i=>T[i]),F:squeeze(i=>F[i]),A:squeeze(i=>A[i]),K:squeeze(i=>{const a=Math.round(K[i]-AMB[i/W|0]),m=abs(a),s=m<120?m<2?1e9:2:m<1200?10:50;return m<2?0:zig(Math.round(a/s)*s);}),L:squeeze(i=>zig(Math.round(L[i]))),env:ENVS.indexOf(env),atm,tick:tick%9424});
+function restore(w,h,t,k,l,c,f,a,bb){const ox=(W-w)>>1,oy=Hh-h;wipe();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x+ox,Y=y+oy;if(X<0||Y<0||X>=W||Y>=Hh)continue;const i=Y*W+X,j=y*w+x;T[i]=t[j]<M.length?t[j]:0;K[i]=k[j];L[i]=l[j];if(c)C[i]=c[j];F[i]=f[j];if(a)A[i]=a[j];if(bb)B[i]=bb[j];}
+  // a wider world: whatever reached the old edge carries on to the new one, so ponds do not run out
+  if(ox>0)for(let y=0;y<h;y++){const Y=y+oy;if(Y<0)continue;for(const [e,a,z] of [[ox,0,ox],[ox+w-1,ox+w,W]]){const j=Y*W+e,q=T[j];if(!q||PH[q]===3||stateOf(q,K[j],j)===3)continue;for(let x=a;x<z;x++){const i=Y*W+x;T[i]=q;K[i]=K[j];L[i]=L[j];A[i]=A[j];F[i]=F[j]?1:0;}}}}
 const save=k=>{try{localStorage.setItem(k,pack());return true;}catch{return false;}};
-function load(k){try{const s=JSON.parse(localStorage.getItem(k));if(!s)return false;setEnv(ENVS[s.env]||ENVS[0]);if(s.atm){setAtm(s.atm);showAtm();}restore(s.W,s.H,dec(s.T),new Int16Array(dec(s.K).buffer),new Int16Array(dec(s.L).buffer),null,dec(s.F),s.A&&dec(s.A));return true;}catch{return false;}}
+function load(k){try{const s=JSON.parse(localStorage.getItem(k));if(!s)return false;setEnv(ENVS[s.env]||ENVS[0]);if(s.atm){setAtm(s.atm);showAtm();}if(s.v===2){if(s.tick){tick=s.tick;}const n=s.W*s.H,k=swell(s.K,n),oy=Hh-s.H;ambient();for(let i=0;i<n;i++)k[i]=zag(k[i])+AMB[Math.max(0,Math.min(Hh-1,(i/s.W|0)+oy))];restore(s.W,s.H,swell(s.T,n),k,swell(s.L,n).map(zag),null,swell(s.F,n),swell(s.A,n));return true;}restore(s.W,s.H,dec(s.T),new Int16Array(dec(s.K).buffer),new Int16Array(dec(s.L).buffer),null,dec(s.F),s.A&&dec(s.A));return true;}catch{return false;}}
 
 /* ---------- controls ---------- */
 const CAT={a:'#ff9d8a',e:'#ffc46b',t:'#b9c9f5',p:'#a9e0dc',m:'#d3dc8c',n:'#fff3a8',h:'#ffd257',g:'#e3bdf5',l:'#f7bcd2',c:'#f09ab6',u:'#c3c6d2'};
@@ -1334,14 +1644,15 @@ function pos(z){ // row, column in the 18-column layout
   const st=[3,11,19,37,55,87];let r=0;while(r<5&&z>=st[r+1])r++;const n=z-st[r];
   return r<2?[r+2,n<2?n+1:n+11]:r<4?[r+2,n+1]:[r+2,n<2?n+1:n-13];}
 let tab='el',query='',tray='',hover=null;
-const TOOLS={hot:['Heat','Warms whatever is under the brush.'],cold:['Cool','Chills whatever is under the brush.'],spark:['Spark','Electric spark. Sets off explosives and runs through metal.'],neutron:['Neutrons','Fires neutrons. They split uranium and plutonium. Boron, cadmium and water stop them; lead only bounces them.'],bolt:['Lightning','Click to call down a bolt.'],erase:['Erase','Clears whatever is under the brush. The right mouse button always does this.']};
+const TOOLS={hot:['Heat','Warms whatever is under the brush.'],cold:['Cool','Chills whatever is under the brush.'],spark:['Spark','Electric spark. Sets off explosives and runs through metal.'],bolt:['Lightning','Click to call down a bolt.'],erase:['Erase','Clears whatever is under the brush. The right mouse button always does this.']};
 // hovering over anything in the menus describes it before you click
 const peekOn=(el,h)=>{el.addEventListener('pointerenter',()=>{hover=h;info();});el.addEventListener('pointerleave',()=>{if(hover===h){hover=null;info();}});el.addEventListener('focus',()=>{hover=h;info();});el.addEventListener('blur',()=>{if(hover===h){hover=null;info();}});};
+const tipOf=k=>TOOLS[k]||[PTS[k][0],PTS[k][3]];
 const chosen=()=>sel;
 function info(){
   const peek=hover;if(peek&&peek.tip){$('sym').style.background='#d3defc';$('sym').textContent=peek.icon||'?';$('nm').textContent=peek.name;$('st').textContent='';$('fx').textContent=peek.tip;$('props').replaceChildren();return;}
-  if(!peek){$('now').querySelector('i').style.background=tool&&tool!=='build'?'#fff':tool?'#d3defc':`rgb(${M[chosen()].col})`;$('now').querySelector('span').textContent=tool==='build'?buildSel:tool?TOOLS[tool][0]:M[chosen()].name;}
-  const buildSel0=peek?peek.build:tool==='build'?buildSel:'';if(!peek&&tool&&tool!=='build'){$('sym').style.background='#d3defc';$('sym').textContent='✦';$('nm').textContent=TOOLS[tool][0];$('st').textContent='';$('fx').textContent=TOOLS[tool][1];$('props').replaceChildren();return;}
+  if(!peek){$('now').querySelector('i').style.background=tool&&tool!=='build'?'#fff':tool?'#d3defc':`rgb(${M[chosen()].col})`;$('now').querySelector('span').textContent=tool==='build'?buildSel:tool?tipOf(tool)[0]:M[chosen()].name;}
+  const buildSel0=peek?peek.build:tool==='build'?buildSel:'';if(!peek&&tool&&tool!=='build'){$('sym').style.background='#d3defc';$('sym').textContent='✦';$('nm').textContent=tipOf(tool)[0];$('st').textContent='';$('fx').textContent=tipOf(tool)[1];$('props').replaceChildren();return;}
   if(buildSel0){$('sym').style.background='#d3defc';$('sym').textContent='⚒';$('nm').textContent=buildSel0;$('st').textContent='Click in the chamber to place it. Brush size sets how big it is.';$('fx').textContent=BUILDS[buildSel0][2];$('props').replaceChildren();return;}
   const sel=peek?peek.t:chosen(),m=M[sel];$('sym').style.background=m.tab==='el'?CAT[m.cat]:`rgb(${m.col.map(c=>c*.55+115|0)})`;$('sym').innerHTML='';
   $('sym').append(m.sym);if(sel<=NZ){const s=document.createElement('small');s.textContent=sel;$('sym').append(s);}
@@ -1357,7 +1668,7 @@ function info(){
   if(!PH[t]&&Math.abs(LPA)>.3&&m.bl<8e9){const b=boilAt(t,LPA);l.push([`At ${atmText(atm)}`,b<=meltAt(t,atm)?`turns to gas at ${cel(b)}`:`boils ${cel(b)}`]);}
   $('props').replaceChildren(...l.map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=b;d.append(x,y);return d;}));}
 function pick(t){sel=t;tool='';hover=null;info();marks();}
-function marks(){document.querySelectorAll('#pal button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b?tool==='build'&&b.dataset.b===buildSel:!tool&&+b.dataset.t===sel));document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===tool));}
+function marks(){document.querySelectorAll('#pal button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b?tool==='build'&&b.dataset.b===buildSel:!tool&&+b.dataset.t===sel));document.querySelectorAll('#tools button,#parts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===tool));}
 function palette(){
   const q=query.trim().toLowerCase(),p=$('pal');p.innerHTML='';const d=document.createElement('div');
   const btn=m=>{const b=document.createElement('button');b.dataset.t=m.id;b.setAttribute('aria-label',m.name);b.onclick=()=>{pick(m.id);openTray('');};peekOn(b,{t:m.id});return b;};
@@ -1370,23 +1681,28 @@ const seg=(el,opts,get,set)=>{const e=$(el);e.innerHTML='';for(const [k,n] of op
 seg('form',[['auto','Auto'],['powder','Powder'],['chunk','Chunk'],['block','Fixed']],()=>form,k=>form=k);
 {const tip={auto:'Metals pour as grains; walls and explosives stay put',powder:'Loose grains',chunk:'One solid piece that falls, tips, breaks and gets thrown by blasts',block:'Bolted in place. Never moves, whatever the pressure'};for(const b of $('form').children)peekOn(b,{name:'Place as '+b.textContent.toLowerCase(),tip:tip[b.dataset.k],icon:'▣'});}
 seg('heat',[['room','Ambient'],['solid','Solid'],['liquid','Liquid'],['gas','Gas']],()=>pour,k=>pour=k);
-const PANELS={el:'mat',co:'mat',sf:'mat',bu:'mat',tools:'tools',world:'world',look:'look'};
+const PANELS={el:'mat',co:'mat',sf:'mat',bu:'mat',pt:'parts',tools:'tools',world:'world',look:'look'};
 function openTray(k){tray=k;hover=null;$('tray').hidden=!k;if(k){for(const e of document.querySelectorAll('#tray .panel'))e.hidden=e.dataset.p!==PANELS[k];if(PANELS[k]==='mat'){tab=k;query=$('q').value='';palette();$('place').hidden=k==='bu';}$('info').hidden=k==='world'||k==='look';}
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray);info();}
-for(const [k,n] of [['el','Elements'],['co','Compounds'],['sf','Sci-fi'],['bu','Builds'],['tools','Tools'],['world','World'],['look','View']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
-$('now').onclick=()=>openTray(tray?'':tool==='build'?'bu':tool?'tools':M[sel].tab==='el'?'el':M[sel].tab==='sf'?'sf':'co');
+for(const [k,n] of [['el','Elements'],['co','Compounds'],['sf','Sci-fi'],['pt','Particles'],['bu','Builds'],['tools','Tools'],['world','World'],['look','View']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
+$('now').onclick=()=>openTray(tray?'':tool==='build'?'bu':PTS[tool]?'pt':tool?'tools':M[sel].tab==='el'?'el':M[sel].tab==='sf'?'sf':'co');
 for(const k in TOOLS){const b=document.createElement('button');b.dataset.k=k;b.textContent=TOOLS[k][0];peekOn(b,{name:TOOLS[k][0],tip:TOOLS[k][1],icon:'✦'});b.onclick=()=>{tool=k;openTray('');marks();};$('tools').append(b);}
+for(const k in PTS){const b=document.createElement('button'),i=document.createElement('i');i.style.background=`rgb(${PTS[k][2]})`;b.dataset.k=k;b.append(i,PTS[k][0]);peekOn(b,{name:PTS[k][0],tip:PTS[k][3],icon:'•'});b.onclick=()=>{tool=k;openTray('');marks();};$('parts').append(b);}
+seg('aim',[['all','Every way'],['left','←'],['up','↑'],['down','↓'],['right','→']],()=>aim,k=>aim=k);
 for(const k of ['FIRE','H2O','PLAS','CLOUD','WALL','BATT','MAGN']){const b=document.createElement('button');b.textContent=M[I[k]].name;peekOn(b,{t:I[k]});b.onclick=()=>{pick(I[k]);openTray('');};$('tools').append(b);}
 $('q').oninput=e=>{query=e.target.value;palette();};
 const atmText=v=>v<=1e-5?'vacuum':(v<.1?v.toPrecision(1):v<10?+v.toFixed(1):Math.round(v).toLocaleString('en-US'))+' atm';
 function showAtm(){$('atm').value=Math.log10(atm);$('atmv').textContent=atmText(atm);$('atm').setAttribute('aria-valuetext',atmText(atm));}
 $('atm').oninput=e=>{let v=+e.target.value;if(Math.abs(v)<.12)v=0;setAtm(v<=-5?1e-6:10**v);$('atmv').textContent=atmText(atm);info();};
-const setBrush=n=>{brush=Math.max(0,Math.min(60,n));$('size').value=brush;};
+const setBrush=(n,w=n,h=n)=>{const c=v=>Math.max(0,Math.min(60,v));bw=c(w);bh=c(h);brush=Math.max(bw,bh);$('size').value=brush;$('sizev').textContent=bw===bh?`${bw*2+1} px`:`${bw*2+1} × ${bh*2+1}`;};
+const SHAPES=[['circle','●'],['square','■'],['triangle','▲']];
+const setShape=k=>{shape=k;const q=SHAPES.find(q=>q[0]===k);$('shape').textContent=q[1];$('shape').setAttribute('aria-label','Brush shape: '+k);$('shape').title='Brush shape: '+k+' (Tab)';};
+$('shape').onclick=()=>setShape(SHAPES[(SHAPES.findIndex(q=>q[0]===shape)+1)%3][0]);
 $('size').oninput=e=>setBrush(+e.target.value);
 const VIEWS=['Normal','Heat','Pressure','Stress','Magnetism'],setData=n=>{heatView=n%5;for(const b of $('view').children)b.setAttribute('aria-pressed',+b.dataset.k===heatView);};
 VIEWS.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.dataset.k=i;b.onclick=()=>setData(i);$('view').append(b);});setData(0);
 $('zin').onclick=()=>zoomAt(1.5,view.x+W/view.z/2,view.y+Hh/view.z/2);$('zout').onclick=()=>zoomAt(1/1.5,view.x+W/view.z/2,view.y+Hh/view.z/2);$('zoom').onclick=()=>setView(1,0,0);
-let cells=100000;try{cells=+localStorage.getItem('pp-size')||cells;}catch{}
+let cells=400000;try{cells=+localStorage.getItem('pp-size')||cells;}catch{}cells=+new URLSearchParams(location.search).get('size')||cells;
 $('wsize').value=cells;$('wsize').onchange=e=>{cells=+e.target.value;try{localStorage.setItem('pp-size',cells);}catch{}e.target.blur();fit();};
 LOOKS.forEach((n,i)=>$('look').add(new Option(i?n:'Standard look',i)));
 const setLook=n=>{look=n;if(n&&!glx&&!glTried)initGL();if(n&&!glx){look=0;say('This PC could not start the shaders');}$('look').value=look;try{localStorage.setItem('pp-look',look);}catch{}};
@@ -1403,28 +1719,35 @@ $('env').onchange=e=>{setEnv(ENVS[e.target.value]);e.target.blur();};
 function label(){const o=$('more').options;o[1].text='Gravity: '+(grav>0?'down':grav<0?'up':'off');o[2].text='Chamber: '+(sealed?'sealed':'open top');o[3].text='Speed: '+(speed===1?'normal':speed===2?'fast':'slow');}
 let msg='',msgT=0;const say=s=>{msg=s;msgT=120;};
 $('more').onchange=e=>{const v=e.target.value;if(v==='g')grav=grav>0?0:grav===0?-1:1;if(v==='v')sealed=!sealed;if(v==='s')speed=speed===1?2:speed===2?.33:1;if(v==='save')say(save('pp-slot')?'Chamber saved':'Could not save on this device');if(v==='load'){snap();if(!load('pp-slot')){undo.pop();say('No saved chamber yet');}}label();e.target.value='';e.target.blur();};
+addEventListener('keyup',e=>{if(e.key.toLowerCase()==='z')zHeld=false;});addEventListener('blur',()=>{zHeld=false;});
+for(const n of ['pointerdown','keydown'])addEventListener(n,hearOn,true);document.addEventListener('visibilitychange',()=>{if(au&&!au.off)document.hidden?au.ac.suspend():au.ac.resume();});
+$('vol').oninput=e=>setVol(e.target.value/100,false);$('mute').onclick=()=>setVol(vol||.7,!(mute||!vol));{let v=[.7,false];try{v=JSON.parse(localStorage.getItem('pp-vol'))||v;}catch{}setVol(+v[0],!!v[1]);}
 addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key!=='Escape'||e.altKey||e.target.tagName==='SELECT'||e.target.type==='range')return;const k=e.key.toLowerCase();
-  if(k===' '){e.preventDefault();pause(!paused);}else if(k==='z')doUndo();else if(e.ctrlKey)return;else if(k==='[')setBrush(brush-1);else if(k===']')setBrush(brush+1);else if(k==='.'){pause(true);step();}else if(k==='h')setData(heatView+1);else if(k==='escape')openTray('');else if(k==='tab'){e.preventDefault();openTray(tray?'':'el');}else if(k==='l')$('look').focus();else if(k.startsWith('arrow')){e.preventDefault();const d=W/view.z*.08;setView(view.z,view.x+(k==='arrowright'?d:k==='arrowleft'?-d:0),view.y+(k==='arrowdown'?d:k==='arrowup'?-d:0));}else if(k==='='||k==='+')$('zin').click();else if(k==='-')$('zout').click();else if(k==='e'){tool=tool==='erase'?'':'erase';hover=null;info();marks();}});
+  if(k===' '){e.preventDefault();pause(!paused);}else if(k==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();if(!mouse.down)doUndo();}else if(e.ctrlKey||e.metaKey){if('+-=0'.includes(k))e.preventDefault();}else if(k==='z')zHeld=true;else if(k==='m')$('mute').click();else if(k==='q')openTray(tray?'':'el');else if(k==='[')setBrush(0,bw-1,bh-1);else if(k===']')setBrush(0,bw+1,bh+1);else if(k==='.'){pause(true);step();}else if(k==='h')setData(heatView+1);else if(k==='escape')openTray('');else if(k==='tab'){e.preventDefault();$('shape').click();}else if(k==='l')$('look').focus();else if(k.startsWith('arrow')){e.preventDefault();const d=W/view.z*.08;setView(view.z,view.x+(k==='arrowright'?d:k==='arrowleft'?-d:0),view.y+(k==='arrowdown'?d:k==='arrowup'?-d:0));}else if(k==='='||k==='+')$('zin').click();else if(k==='-')$('zout').click();else if(k==='e'){tool=tool==='erase'?'':'erase';hover=null;info();marks();}});
 
 /* ---------- main loop ---------- */
 function fit(){const b=$('stage').getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,b.width*dpr);cv.height=Math.max(1,b.height*dpr);
-  const cell=Math.max(b.width<500?2:1.5,Math.sqrt(b.width*b.height/(b.width<500?44000:cells))),w=Math.max(40,Math.floor(b.width/cell)),h=Math.max(30,Math.floor(b.height/cell));
-  if(w===W&&h===Hh)return;const old=T&&[W,Hh,T,K,L,C,F,A,B];alloc(w,h);if(old)restore(...old);resizeBuffers();setView(view.z,view.x,view.y);}
+  const cell=Math.max(b.width<500?2:.8,Math.sqrt(b.width*b.height/(b.width<500?44000:cells))),w=Math.max(40,Math.floor(b.width/cell)),h=Math.max(30,Math.floor(b.height/cell));
+  if(w===W&&h===Hh)return;const old=T&&[W,Hh,T,K,L,C,F,A,B];alloc(w,h);if(old)restore(...old);resizeBuffers();setStage();setView(view.z,view.x,view.y);}
 alloc(1,1);T=null;fit();setEnv(ENVS[0]);palette();info();$('tray').hidden=true;
-if(!load('pp-auto'))SCENES['Neon and lava']();
+if(!load('pp-auto')){loadScene('Neon and lava');undo.length=0;}
 const ro=new ResizeObserver(fit);ro.observe($('stage'));
-addEventListener('pagehide',()=>save('pp-auto'));setInterval(()=>save('pp-auto'),20000);
+addEventListener('pagehide',()=>save('pp-auto'));setInterval(()=>save('pp-auto'),60000);
 let last=0,debt=0,slow=0,told=false;
+const mini=$('mini'),mx=mini.getContext('2d');
+function miniMap(){const on=view.z>1.2;mini.hidden=!on;if(!on||frameNo%6)return;const w=mini.width=200,h=mini.height=Math.round(200*Hh/W);mx.drawImage(buf,0,0,w,h);if(gasBox)mx.drawImage(gasC,0,0,w,h);mx.strokeStyle='#fff';mx.lineWidth=1.5;mx.strokeRect(view.x/W*w,view.y/Hh*h,w/view.z,h/view.z);}
+{const go=e=>{const b=mini.getBoundingClientRect();setView(view.z,(e.clientX-b.left)/b.width*W-W/view.z/2,(e.clientY-b.top)/b.height*Hh-Hh/view.z/2);};mini.addEventListener('pointerdown',e=>{e.preventDefault();mini.setPointerCapture(e.pointerId);go(e);});mini.addEventListener('pointermove',e=>{if(e.buttons)go(e);});}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(50,now-last);last=now;
   if(mouse.down)stroke();
   if(!paused){debt+=dt/16.7*speed;let n=0;const t0=performance.now();while(debt>=1&&n++<3&&(n===1||performance.now()-t0<11)){step();debt--;}if(debt>1)debt=0;
     slow=slow*.98+(performance.now()-t0>26?.02:0);if(slow>.8&&!told&&cells>50000){told=true;say('Running slowly? World menu: choose the small world.');msgT=400;}}
-  draw();
+  sound(!paused);draw();miniMap();
   if(msgT-->0)$('probe').textContent=msg;
   else if(mouse.in&&mouse.x>=0&&mouse.y>=0&&mouse.x<W&&mouse.y<Hh){const i=mouse.y*W+mouse.x,t=T[i];$('probe').textContent=(t?nameOf(i)+(PH[t]?'':`, ${SN[stateOf(t,K[i],i)]}`):AIRM?'Air':'Vacuum')+`, ${cel(K[i])}, ${atmText(PT[CI[i]])}`;}else $('probe').textContent='';}
 try{setLook(Math.max(0,Math.min(LOOKS.length-1,+localStorage.getItem('pp-look')||0)));}catch{}
 requestAnimationFrame(frame);
-window.game={get sel(){return sel;},view,setView,zoomAt,openTray,zap,mushroom,get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
+setBrush(4);setShape('circle');
+window.game={launch,get parts(){return parts;},PTS,get aim(){return aim;},set aim(v){aim=v;},pack,save,load,restore,draw,get awake(){let a=0,h=0;for(let t=0;t<NT;t++){a+=RUN[t]===1;h+=HRUN[t]===1;}return[a/NT,h/NT];},setStage,get stage(){return{x:stX,y:stY,w:stW,h:stH};},record,room,get au(){return au;},get tl(){return tl;},setShape,get pen(){return{shape,bw,bh,brush};},get tool(){return tool;},set tool(v){tool=v;},set form(v){form=v;},get sel(){return sel;},view,setView,zoomAt,openTray,zap,get HA(){return HA;},setGrav(v){grav=v;},get flow(){return{FU,FV,SOL,TF,FXN,FYN,fbox,PW,PH2};},get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
   count(){const o={};for(const t of T)if(t)o[M[t].key]=(o[M[t].key]||0)+1;return o;}};
 }
 
