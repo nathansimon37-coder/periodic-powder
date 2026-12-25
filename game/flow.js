@@ -1,9 +1,10 @@
 /* ---------- moving air: hot air is lighter, so it is pushed up; air cannot pile up or leave a gap, so more is drawn in below; and the flow carries itself, its heat
    and its smoke along. Campfires, chimneys, thermals and mushroom clouds all come out of these three rules, none of them is drawn by hand. ---------- */
 let SOOT=null,FU,FV,FP,TF,F1,F2,F3,SOL,fbox=null;
-function flowReset(n){FU=new Float32Array(n);FV=new Float32Array(n);FP=new Float32Array(n);TF=new Float32Array(n);F1=new Float32Array(n);F2=new Float32Array(n);F3=new Float32Array(n);SOL=new Uint8Array(n);fbox=null;SOOT=null;flowing=false;}
+function flowReset(n){FU=spot('FU',Float32Array,n);FV=spot('FV',Float32Array,n);FP=spot('FP',Float32Array,n);TF=spot('TF',Float32Array,n);F1=spot('F1',Float32Array,n);F2=spot('F2',Float32Array,n);F3=spot('F3',Float32Array,n);SOL=spot('SOL',Uint8Array,n);fbox=null;SOOT=null;flowing=false;}
 const still=()=>{if(flowing||fbox){FU.fill(0);FV.fill(0);FP.fill(0);TF.fill(0);FXN.fill(0);FYN.fill(0);}flowing=false;fbox=null;SOOT=null;};
 function flow(){
+  if(rust){tell();NUM[26]=fbox?1:0;if(fbox)for(let q=0;q<4;q++)NUM[22+q]=fbox[q];NUM[27]=SOOT?1:0;RS.flow();flowing=NUM[15]>0;fbox=NUM[26]?[NUM[22],NUM[23],NUM[24],NUM[25]]:null;if(!NUM[27])SOOT=null;return;}
   if(!AIRM||!grav||!VV||VV.length!==TF.length){still();return;}if(tick&1)return;const dt=2,s=dt/4,P=PW,Q=PH2;
   // heat from fire, blasts and hot surfaces gets into the air
   let x0=1e9,y0=1e9,x1=-1,y1=-1;const grow=(a,b)=>{if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;};

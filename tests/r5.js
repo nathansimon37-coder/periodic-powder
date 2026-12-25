@@ -1,0 +1,10 @@
+// world size changes, undo and saves with the shared memory. Usage: node r5.js
+const { chromium } = require('playwright'), path = require('path'); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n, v ? '' : JSON.stringify(x)); };
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 700 } }); p.setDefaultTimeout(60000); p.on('pageerror', e => ok('no page error', false, e.message + e.stack.split('\n')[1]));
+  await p.goto('file://' + path.join(__dirname, '../game/index.html')); await p.waitForFunction('window.game');
+  const size = v => p.evaluate(v => { const e = document.getElementById('wsize'); e.value = v; e.onchange({ target: e }); }, v);
+  const n = () => p.evaluate(() => { const c = game.count(), s = game.s; return { cells: s.W * s.H, len: s.T.length, Cu: c.Cu || 0, water: c.H2O || 0, sand: c.SAND || 0 }; });
+  await p.evaluate(() => { const g = game; g.pause(true); g.setEnv(g.ENVS[0]); g.wipe(); g.rect(.1, .5, .2, .6, 'Cu', { f: 1 }); g.rect(0, .9, 1, 1, 'H2O'); g.rect(.5, .5, .6, .6, 'SAND', { f: 1 }); }); const a = await n(); let small = false; // growing stretches whatever touches the edge, so amounts only hold until the first cut
+  for (const v of ['900000', '400000', '44000', '400000']) { await size(v); await p.waitForTimeout(150); const c = await n(); ok('world ' + v + ' keeps what fits', c.len === c.cells && (v === '44000' ? c.cells < 45000 && (small = true) : (small || c.Cu === a.Cu) && c.cells > +v * .9) , [a, c]); await p.evaluate(() => { for (let i = 0; i < 20; i++) game.step(); game.draw(); }); if (v === '900000') { const d = await n(); ok('and runs on', d.Cu === a.Cu, d); } }
+  const s = await p.evaluate(() => { const g = game; g.wipe(); g.rect(.3, .3, .4, .4, 'Cu', { f: 1 }); g.save('t'); const a = g.count().Cu; g.wipe(); const e = g.count().Cu || 0; g.load('t'); return [a, e, g.count().Cu]; }); ok('save and load', s[0] > 100 && s[1] === 0 && s[2] === s[0], s);
+  await b.close(); console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0); })();

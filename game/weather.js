@@ -1,9 +1,9 @@
 /* ---------- weather, smoke, plasma, magnets and mushroom clouds ---------- */
 const VAPR=I.VAPR,CLOUD=I.CLOUD,SMOK=I.SMOK,PLAS=I.PLAS,MAGN=I.MAGN,SOIL=I.SOIL,SEED=I.SEED;
 let HU,CU,QC,FXN,FYN,flowing=false,GXM,GYM,HXM,HYM,magnetic=false,magCells=0,magSeen=0,bolts=[],plumes=[],flash=0,day=1,wind=0;
-function coarse(){const n=PW*PH2;HU=new Uint8Array(n);CU=new Uint8Array(n);QC=new Float32Array(PW);FXN=new Float32Array(n);FYN=new Float32Array(n);flowReset(n);GXM=new Float32Array(n);GYM=new Float32Array(n);HXM=new Float32Array(n);HYM=new Float32Array(n);magnetic=flowing=false;bolts=[];plumes=[];flash=0;ambient();}
+function coarse(){const n=PW*PH2;HU=spot('HU',Uint8Array,n);CU=spot('CU',Uint8Array,n);QC=spot('QCM',Float32Array,PW);FXN=spot('FXN',Float32Array,n);FYN=spot('FYN',Float32Array,n);flowReset(n);GXM=spot('GXM',Float32Array,n);GYM=spot('GYM',Float32Array,n);HXM=spot('HXM',Float32Array,n);HYM=spot('HYM',Float32Array,n);magnetic=flowing=false;bolts=[];plumes=[];flash=0;ambient();}
 // air temperature by height: outdoors it gets colder as you go up, and follows the sun
-function ambient(){day=env.sky?.5+.5*Math.sin(tick/1500+.9):1;if(!AMB||AMB.length!==Hh)AMB=new Float32Array(Hh);for(let y=0;y<Hh;y++)AMB[y]=env.K+(env.sky?4*(day-.5)-env.lapse*(1-y/Hh):0);}
+function ambient(){day=env.sky?.5+.5*Math.sin(tick/1500+.9):1;if(!AMB||AMB.length!==Hh)AMB=spot('AMB',Float32Array,Hh);for(let y=0;y<Hh;y++)AMB[y]=env.K+(env.sky?4*(day-.5)-env.lapse*(1-y/Hh):0);}
 // how many cells in 16 can be water vapour before the air is full: doubles about every 10 degrees, like the real curve
 const holds=k=>2.2*Math.exp((k-293)/14.4);
 const airy=()=>atm>.05&&atm<20;

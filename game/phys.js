@@ -26,12 +26,13 @@ function impact(x,y,v,den){
   for(let q=0;q<2;q++){const d=(R()<.5?-1:1)*(1+(R()*4|0)),a=x+d;if(a<0||a>=W)continue;
     for(let h=-3;h<4;h++){const b=y+h*grav,j=b*W+a;if(b<1||b>=Hh-1)continue;if(liquid(j)){if(!T[j-W*grav]&&R()<Math.min(.9,den*.12)){VY[j]=-v*(.12+R()*.35);VX[j]=sgn(d)*(.2+R()*.5)*abs(v);}break;}}}
 }
+function shove(b,j,v,den,vert){const f=v*den*b.m/(b.m+den),rx=j%W-b.x,ry=(j/W|0)-b.y;if(vert){b.vy+=f/b.m;b.om+=rx*f/b.I;}else{b.vx+=f/b.m;b.om-=ry*f/b.I;}if(abs(f)/b.m>.05)b.still=0;}
 function hit(c,j,t,s,vx,vy,vert){ // cell c, moving at (vx,vy), runs into cell j; returns its new velocity along the blocked axis
   const v=vert?vy:vx,u=T[j],den=DN[t]>50?20:DN[t],flub=t===I.FLUB||u===I.FLUB;
   if(u===VIB||t===VIB){const k=u===VIB?j:c;L[k]=Math.min(3000,L[k]+den*v*v*.5);return 0;}
   const e=flub?1.06:s===2?.05:BNC[t];
   if(vert&&(v>1.1||v<-1.1))tally(s===2?'rain':METAL[t]?'tink':'sand',c%W,c/W|0,abs(v));
-  if(F[j]===2){const b=bod.get(B[j]);if(b){const f=v*den*b.m/(b.m+den),rx=j%W-b.x,ry=(j/W|0)-b.y;if(vert){b.vy+=f/b.m;b.om+=rx*f/b.I;}else{b.vx+=f/b.m;b.om-=ry*f/b.I;}if(abs(f)/b.m>.05)b.still=0;}return -v*e;}
+  if(F[j]===2){const b=bod.get(B[j]);if(b)shove(b,j,v,den,vert);return -v*e;}
   if(F[j])return -v*e;
   const V=vert?VY:VX,rel=v-V[j]; if(rel*v<=0)return v;   // already moving together
   if(WET[j]&&vert&&v*grav>0){impact(j%W,j/W|0,v,den);return flub?-v:0;}
@@ -102,7 +103,7 @@ function move(i,x,y,t,k,s){
 
 /* ---------- waves: each pool is a row of water columns joined by flow that has momentum ---------- */
 const LM=4; // pools stacked above one another in a single column
-function waves(){
+function waves(){if(rust){tell();NUM[43]=runs?1:0;RS.waves();runs=NUM[43]?true:null;return;}
   WET.fill(0);if(!grav){runs=null;imp.fill(0);return;}
   const n=W*LM,R0=runs,r={top:new Int16Array(n).fill(-1),bot:new Int16Array(n),dep:new Float32Array(n),v:new Float32Array(n),ac:new Float32Array(n),to:new Int32Array(n).fill(-1),from:new Int32Array(n).fill(-1),damp:new Float32Array(n)};
   const Y=y=>grav>0?y:Hh-1-y;
@@ -165,9 +166,9 @@ function gust(x,y,size,way){if(!AIRM||x<0||y<0||x>=W||y>=Hh||SHUT[CI[y*W+x]])ret
 function field(){for(let c=0;c<AP.length;c++){const P=Math.max(pumped&&RP[c]<0?Math.max(atm*.006,Math.min(atm*.1,atm+RP[c])):atm*.1,atm+AP[c]+RP[c]);PT[c]=P;LP[c]=P===atm?LPA:Math.log(P);}}
 const strain=(x,y)=>{const a=x>>2,b=y>>2;let m=abs(RP[b*PW+a]);for(let d=0;d<4;d++){const p=a+DX[d],q=b+DY[d];if(p>=0&&q>=0&&p<PW&&q<PH2)m=Math.max(m,abs(RP[q*PW+p]));}return m;};
 // closed containers: gas inside obeys P = nT/V, so heating or boiling builds pressure until something gives
-let SEEN=new Uint8Array(0),VV,VS2,FS2; // squares looked at since the last count, and each coarse cell's free room and gas
+let SEEN,VV,VS2,FS2,RP0; // squares looked at since the last count, and each coarse cell's free room and gas
 function vessels(){
-  const n=PW*PH2,lab=new Int32Array(n),old=RP,sum=[0],vol=[0],size=[0];let l=0;RP=new Float32Array(n);
+  const n=PW*PH2,lab=new Int32Array(n),old=RP.slice(),sum=[0],vol=[0],size=[0];let l=0;RP.fill(0);
   for(let c=0;c<n;c++){if(BLK[c]||!SEEN[CT[c]])continue;const a=c%PW,b=c/PW|0;let v=0,s=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){v++;s+=K[i]/env.K*atm;}else if(stateOf(t,K[i],i)===3){v++;s+=BL[t]<env.K?K[i]/env.K*atm:K[i]/300*45;}}VV[c]=v;VS2[c]=s;}
   for(let s=0;s<n;s++){if(BLK[s]||lab[s])continue;l++;let sm=0,vl=0,sz=0,p=0;FS2[p++]=s;lab[s]=l;
     while(p){const c=FS2[--p],a=c%PW;sz++;sm+=VS2[c];vl+=VV[c];
@@ -180,8 +181,8 @@ function vessels(){
   for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5||old[c]<-.3)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*(PMP[c]<0?.995:.9),Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;if(RP[c]>12||RP[c]<-12||PMP[c]&&abs(want-old[c])>.02)AW[CT[c]]=30;/* the walls feel it even where nothing moves */}}
   if(regions)for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let m=0;const far=v=>{if(abs(v)>abs(m))m=v;};if(a&&!BLK[c-1])far(RP[c-1]);if(a<PW-1&&!BLK[c+1])far(RP[c+1]);if(c>=PW&&!BLK[c-PW])far(RP[c-PW]);if(c<n-PW&&!BLK[c+PW])far(RP[c+PW]);RP[c]=m;}
 }
-function air(){
-  const n=PW*PH2;if(SEEN.length!==NT||VV.length!==n){SEEN=new Uint8Array(NT).fill(1);VV=new Float32Array(n);VS2=new Float32Array(n);FS2=new Int32Array(n);}for(let t=0;t<NT;t++)if(RUN[t]||HRUN[t])SEEN[t]=1;
+function air(){if(rust){tell();RS.air();pumped=NUM[17]>0;regions=NUM[18];return;}
+  const n=PW*PH2;for(let t=0;t<NT;t++)if(RUN[t]||HRUN[t])SEEN[t]=1;
   if(!AIRM){AP.fill(0);AU.fill(0);AV.fill(0);RP.fill(0);field();return;}
   if(tick%4===1){for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){if(!SEEN[CT[b*PW+a]])continue;let c=0,v=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x;if(F[i]){c++;if(T[i]===VIB)v++;}}BLK[b*PW+a]=c>=4?1:0;}}
   if(tick%4===1){vessels();SEEN.fill(0);}

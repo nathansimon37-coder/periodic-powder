@@ -5,7 +5,7 @@
 let qX=new Int32Array(4096),q0=new Int32Array(4096),q1=new Int32Array(4096),qF=new Uint8Array(4096),qS=new Uint8Array(4096),qB=new Int32Array(4096),qP=new Int32Array(4096);
 const growRuns=()=>{const g=a=>{const b=new a.constructor(a.length*2);b.set(a);return b;};qX=g(qX);q0=g(q0);q1=g(q1);qF=g(qF);qS=g(qS);qB=g(qB);qP=g(qP);};
 const root=(U,a)=>{while(U[a]!==a){U[a]=U[U[a]];a=U[a];}return a;},join=(U,a,b)=>{a=root(U,a);b=root(U,b);if(a!==b)U[a>b?a:b]=a>b?b:a;};
-function press(){
+function press(){if(rust){tell();RS.press();return;}
   if(!grav)return;const Y=grav>0?y=>y:y=>Hh-1-y,dn=grav>0?W:-W;let n=0;const col=new Int32Array(W+1),open=j=>!T[j]||!F[j]&&PH[T[j]]===3;
   for(let x=0;x<W;x++){col[x]=n;let on=false,was=0;
     for(let y=0;y<Hh;y++){const i=Y(y)*W+x;if(!LQ[(Y(y)>>4)*TW+(x>>4)]){if(on){q1[n++]=y-1;on=false;}const g=Y(y);y+=grav>0?15-(g&15):g&15;continue;}
