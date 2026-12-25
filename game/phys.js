@@ -7,7 +7,7 @@ const passes=(j,den,s)=>{const t=T[j];if(!t)return true;if(F[j])return false;con
 function impact(x,y,v,den){
   imp[x]+=v*Math.min(den,14)*.03;if(abs(v)<1.4)return;tally('water',x,y,abs(v)*Math.min(2,.3+den*.2));
   for(let q=0;q<2;q++){const d=(R()<.5?-1:1)*(1+(R()*4|0)),a=x+d;if(a<0||a>=W)continue;
-    for(let h=-3;h<4;h++){const b=y+h*grav,j=b*W+a;if(b<1||b>=Hh-1)continue;if(liquid(j)){if(!T[j-W*grav]&&R()<Math.min(.9,den*.12)){VY[j]=-v*(.2+R()*.5);VX[j]=sgn(d)*R()*abs(v)*.4;}break;}}}
+    for(let h=-3;h<4;h++){const b=y+h*grav,j=b*W+a;if(b<1||b>=Hh-1)continue;if(liquid(j)){if(!T[j-W*grav]&&R()<Math.min(.9,den*.12)){VY[j]=-v*(.12+R()*.35);VX[j]=sgn(d)*(.2+R()*.5)*abs(v);}break;}}}
 }
 function hit(c,j,t,s,vx,vy,vert){ // cell c, moving at (vx,vy), runs into cell j; returns its new velocity along the blocked axis
   const v=vert?vy:vx,u=T[j],den=DN[t]>50?20:DN[t],flub=t===I.FLUB||u===I.FLUB;
@@ -131,8 +131,20 @@ function waves(){
 }
 
 /* ---------- air: pressure waves on a coarse grid ---------- */
-function field(){for(let c=0;c<AP.length;c++){const P=Math.max(atm*.1,atm+AP[c]+RP[c]);PT[c]=P;LP[c]=P===atm?LPA:Math.log(P);}}
-const strain=(x,y)=>{const a=x>>2,b=y>>2;let m=RP[b*PW+a];for(let d=0;d<4;d++){const p=a+DX[d],q=b+DY[d];if(p>=0&&q>=0&&p<PW&&q<PH2)m=Math.max(m,RP[q*PW+p]);}return m;};
+// air pumped into (or out of) each closed container, in cells of ordinary air, spread evenly through it; and which coarse cells are closed in
+const airAt=i=>env.ox&&(!pumped||RP[CI[i]]>-.75*atm); // enough air here to burn?
+function pump(i,way){const c=CI[i];if(!AIRM||BLK[c])return;wake(i);
+  if(way<0&&T[i]&&!F[i]&&T[i]!==FIRE&&T[i]!==PLAS&&stateOf(T[i],K[i],i)===3&&R()<.12)put(i,0,K[i]); // gas goes up the pipe as well
+  if(SHUT[c]){const p=Math.max(0,atm+RP[c]);if(way>0){if(p<atm+400)PMP[c]+=.9*Math.max(1,p*.05);}else PMP[c]-=.9*p;pumped=true;}
+}
+// in the open the air just streams away from the nozzle, or towards it: the drag moves light things more than heavy ones, and walls are in the way
+function gust(x,y,size,way){if(!AIRM||x<0||y<0||x>=W||y>=Hh||SHUT[CI[y*W+x]])return;const far=size*5+24,rays=Math.min(140,24+size*5),off=R()*6.283;
+  for(let q=0;q<rays;q++){const g=off+q/rays*6.283,dx=Math.cos(g),dy=Math.sin(g);let v=1;
+    for(let d=1;d<far&&v>.05;d++){const a=Math.round(x+dx*d),b=Math.round(y+dy*d);if(a<0||b<0||a>=W||b>=Hh)break;const j=b*W+a,t=T[j];if(!t)continue;if(F[j])break;const f=way*v*(1-d/far)*(d<size?.6:1);wake(j);
+      if(stateOf(t,K[j],j)===3){if(R()<.5)drift(j,a,b,dx*f*5,dy*f*5);v*=.97;continue;}
+      if(way<0&&d<=size+2){VX[j]*=.6;VY[j]*=.6;continue;}const u=f*2/(.4+Math.min(20,DN[t]));VX[j]=clampV(VX[j]+dx*u);VY[j]=clampV(VY[j]+dy*u-abs(u)*R()*.7*grav);v*=.88;/* gusts lift grains off the ground */}}}
+function field(){for(let c=0;c<AP.length;c++){const P=Math.max(pumped&&RP[c]<0?Math.max(atm*.006,Math.min(atm*.1,atm+RP[c])):atm*.1,atm+AP[c]+RP[c]);PT[c]=P;LP[c]=P===atm?LPA:Math.log(P);}}
+const strain=(x,y)=>{const a=x>>2,b=y>>2;let m=abs(RP[b*PW+a]);for(let d=0;d<4;d++){const p=a+DX[d],q=b+DY[d];if(p>=0&&q>=0&&p<PW&&q<PH2)m=Math.max(m,abs(RP[q*PW+p]));}return m;};
 // closed containers: gas inside obeys P = nT/V, so heating or boiling builds pressure until something gives
 let SEEN=new Uint8Array(0),VV,VS2,FS2; // squares looked at since the last count, and each coarse cell's free room and gas
 function vessels(){
@@ -143,8 +155,11 @@ function vessels(){
       if(a&&!BLK[c-1]&&!lab[c-1]){lab[c-1]=l;FS2[p++]=c-1;}if(a<PW-1&&!BLK[c+1]&&!lab[c+1]){lab[c+1]=l;FS2[p++]=c+1;}if(c>=PW&&!BLK[c-PW]&&!lab[c-PW]){lab[c-PW]=l;FS2[p++]=c-PW;}if(c<n-PW&&!BLK[c+PW]&&!lab[c+PW]){lab[c+PW]=l;FS2[p++]=c+PW;}}
     sum[l]=sm;vol[l]=vl;size[l]=sz;}
   let main=1;for(let q=2;q<=l;q++)if(size[q]>size[main])main=q;regions=l-1;
-  for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*.9,Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;}}
-  if(regions)for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let m=0;if(a&&!BLK[c-1])m=Math.max(m,RP[c-1]);if(a<PW-1&&!BLK[c+1])m=Math.max(m,RP[c+1]);if(c>=PW&&!BLK[c-PW])m=Math.max(m,RP[c-PW]);if(c<n-PW&&!BLK[c+PW])m=Math.max(m,RP[c+PW]);RP[c]=m;}
+  for(let c=0;c<n;c++)SHUT[c]=lab[c]&&lab[c]!==main?1:0;
+  if(pumped){const ex=new Float32Array(l+1);for(let c=0;c<n;c++)if(PMP[c]){if(SHUT[c])ex[lab[c]]+=PMP[c];else PMP[c]=0;}pumped=false;
+    for(let q=1;q<=l;q++)if(ex[q]){ex[q]=Math.max(ex[q],-sum[q]*.995);sum[q]+=ex[q];if(Math.abs(ex[q])>.01)pumped=true;}for(let c=0;c<n;c++)if(SHUT[c])PMP[c]=ex[lab[c]]/size[lab[c]];}
+  for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5||old[c]<-.3)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*(PMP[c]<0?.995:.9),Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;if(RP[c]>12||RP[c]<-12||PMP[c]&&abs(want-old[c])>.02)AW[CT[c]]=30;/* the walls feel it even where nothing moves */}}
+  if(regions)for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let m=0;const far=v=>{if(abs(v)>abs(m))m=v;};if(a&&!BLK[c-1])far(RP[c-1]);if(a<PW-1&&!BLK[c+1])far(RP[c+1]);if(c>=PW&&!BLK[c-PW])far(RP[c-PW]);if(c<n-PW&&!BLK[c+PW])far(RP[c+PW]);RP[c]=m;}
 }
 function air(){
   const n=PW*PH2;if(SEEN.length!==NT||VV.length!==n){SEEN=new Uint8Array(NT).fill(1);VV=new Float32Array(n);VS2=new Float32Array(n);FS2=new Int32Array(n);}for(let t=0;t<NT;t++)if(RUN[t]||HRUN[t])SEEN[t]=1;
@@ -276,6 +291,14 @@ function surfaceSpot(b,wide){ // an empty cell just above the water beside the b
   for(let z=0;z<8;z++){const left=R()<.5,x=Math.round(left?b.lo-1-R()*wide:b.hi+1+R()*wide);if(x<0||x>=W)continue;let y=Math.round(b.y),i=y*W+x;if(y<0||y>=Hh)continue;
     if(T[i]){let g=0;while(y>=0&&y<Hh&&T[y*W+x]&&!F[y*W+x]&&g++<200)y-=grav;if(y<0||y>=Hh||T[y*W+x])continue;}else{let g=0;while(y>=0&&y<Hh&&!T[y*W+x]&&g++<200)y+=grav;y-=grav;if(y<0||y>=Hh)continue;}
     return y*W+x;}return -1;}
+// pushed-aside water raises the surface around the body, most of it close by; it cannot pass a wall. Returns the empty cell on top
+function pushOut(b,v,side,rim){
+  const reach=rim?R()*5:-Math.log(1-R()*.98)*(4+(b.hi-b.lo)*.3+abs(v)*4);let x=side<0?b.lo-1:b.hi+1,y=Math.round(b.y),best=-1;if(y<0||y>=Hh)return -1;let g=0;
+  for(let n=0;n<=reach&&x>=0&&x<W;n++,x+=side){const lim=best>=0?8:200;g=0;
+    if(T[y*W+x]){while(y>=0&&y<Hh&&T[y*W+x]&&!F[y*W+x]&&g++<lim)y-=grav;if(y<0||y>=Hh||T[y*W+x])break;}
+    else{while(y+grav>=0&&y+grav<Hh&&!T[(y+grav)*W+x]&&g++<lim)y+=grav;}
+    const u=y+grav;if(u<0||u>=Hh||!liquid(u*W+x))break;let e=y,h=0;const xo=x+side*2;if(xo>=0&&xo<W)while(h<6&&e>=0&&e<Hh&&!T[e*W+xo]){e+=grav;h++;}if(abs(VY[u*W+x])>.9||h>=6){if(best<0)y=Math.round(b.y);else y=best/W|0;continue;} /* that is a drop in the air, not the surface */best=y*W+x;}
+  return best;}
 // a shoved grain rides up its own column if nothing is above it, otherwise it lands on the rim beside the hole
 function heap(b,p,v){const g0=p[6],x0=g0%W;let g=-1,j=g0,n=0;
   while(n++<60){j-=W*grav;if(j<0||j>=NC||F[j]||T[j]&&!loose(j))break;if(!T[j]){g=j;break;}}
@@ -304,12 +327,13 @@ function redraw(b){
   // water and gas that was in the way: into the space left behind if that is under water, otherwise up beside the piece
   const sub=[],dry=[];for(const g of vac)(sideWater(g)?sub:dry).push(g);let wet=0;const v=b.vy;
   for(const p of fluid){let g=-1,splash=false;if(p[5])wet++;if(p[6]>=0&&heap(b,p,v))continue;
-    if(sub.length)g=sub.pop();else if(p[5]){g=surfaceSpot(b,6);splash=g>=0;}
+    if(sub.length)g=sub.pop();else if(p[5]){const side=R()<.5?-1:1;splash=R()<Math.min(.28,(abs(v)-1.3)*.07);g=pushOut(b,v,side,splash);if(g<0)g=pushOut(b,v,-side,splash);if(g<0&&splash)g=pushOut(b,v*2,side,splash=false);if(g<0){splash=false;g=surfaceSpot(b,6);}}
     if(g<0||T[g]){g=-1;while(dry.length&&g<0){const q=dry.pop();if(!T[q])g=q;}}
     if(g<0){g=surfaceSpot(b,20);if(g>=0&&T[g])g=-1;}
     if(g<0){let j=cov[0];for(let z=0;z<Hh&&g<0;z++){j-=W*grav;if(j<0||j>=NC)break;if(!T[j])g=j;}}
     if(g<0){for(let z=0;z<400&&g<0;z++){const j=R()*NC|0;if(!T[j])g=j;}}
-    if(g<0)continue;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];F[g]=0;S[g]=stamp;VX[g]=splash?(g%W<b.x?-1:1)*R()*abs(v)*.5:0;VY[g]=splash&&abs(v)>1.2?-v*(.15+R()*.6):0;}
+    if(g<0)continue;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];F[g]=0;S[g]=stamp;VX[g]=VY[g]=0;
+    if(splash){const a=.35+R()*.75,q=Math.min(5,abs(v)*(.45+R()*.6));VX[g]=(g%W<b.x?-1:1)*Math.cos(a)*q;VY[g]=-sgn(v)*Math.sin(a)*q;}} // the rim leaves outward, 20 to 60 degrees up
   for(const g of sub){if(T[g])continue; // a rising or turning piece must not leave air pockets under water
     for(let z=0;z<5;z++){const x=Math.round(R()<.5?b.lo-1-R()*9:b.hi+1+R()*9);if(x<0||x>=W)continue;let y=grav>0?0:Hh-1,n=0;while(n<Hh&&!T[y*W+x]){y+=grav;n++;}if(n>=Hh)continue;const j=y*W+x;if(!liquid(j)||(g/W|0)*grav<=y*grav)continue;swap(j,g);VX[g]=VY[g]=0;break;}}
   if(wet){const z=wet*Math.min(4,abs(v)+abs(b.vx)*.5)*.05;if(abs(v)>.9&&b.dry)heard('splash',b.x,b.y,wet*abs(v));if(b.lo>0)imp[b.lo-1]+=z*.5;if(b.hi<W-1)imp[b.hi+1]+=z*.5;}

@@ -3,7 +3,7 @@ import base64, os, re
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); G = os.path.join(R, 'game')
 rd = lambda f: open(os.path.join(G, f), encoding='utf8').read()
 g = rd('game.tmpl.js')
-for mark, f in (('//MOVE\n', 'phys.js'), ('//WEATHER\n', 'weather.js'), ('//WATER\n', 'water.js'), ('//FLOW\n', 'flow.js'), ('//PARTICLES\n', 'particles.js'), ('//TEXTURE\n', 'texture.js'), ('//LOOKS\n', 'gl.js'), ('//SOUND\n', 'sound.js'), ('//BUILDS\n', 'builds.js')):
+for mark, f in (('//CHEM\n', 'chem.js'), ('//MOVE\n', 'phys.js'), ('//WEATHER\n', 'weather.js'), ('//WATER\n', 'water.js'), ('//FLOW\n', 'flow.js'), ('//PARTICLES\n', 'particles.js'), ('//TEXTURE\n', 'texture.js'), ('//LOOKS\n', 'gl.js'), ('//SOUND\n', 'sound.js'), ('//BUILDS\n', 'builds.js')):
     assert g.count(mark) == 1, mark; g = g.replace(mark, rd(f))
 open(os.path.join(G, 'game.js'), 'w', encoding='utf8').write(g)
 css = ''

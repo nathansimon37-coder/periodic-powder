@@ -4,7 +4,7 @@ A falling-sand game with all 118 elements, compounds and sci-fi materials. It ru
 
 ## Layout
 
-- `game/`: the game's source. `game.tmpl.js` is the core, `phys.js` motion, pressure and solid pieces, `water.js` water pressure, `texture.js` the surfaces of solids, `flow.js` moving air, `particles.js` subatomic particles, `weather.js` clouds, lightning, fire, plants, plasma, magnets and mushroom clouds, `gl.js` the shader looks, `builds.js` the ready-made contraptions.
+- `game/`: the game's source. `game.tmpl.js` is the core, `phys.js` motion, pressure and solid pieces, `chem.js` formulas and balanced reactions, `water.js` water pressure, `texture.js` the surfaces of solids, `flow.js` moving air, `particles.js` subatomic particles, `weather.js` clouds, lightning, fire, plants, plasma, magnets and mushroom clouds, `gl.js` the shader looks, `builds.js` the ready-made contraptions.
 - `app/`: the Windows program and its updater.
 - `update/`: what installed copies download. `latest.json` is signed.
 - `tools/`, `tests/`: build scripts and checks.

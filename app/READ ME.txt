@@ -10,12 +10,15 @@ Space pause, . step, Ctrl + Z undo, E erase, H heat, pressure, stress and magnet
 Sound is worked out from the material, size, speed and surroundings. It echoes in a closed steel box, is muffled under water, and there is none in a vacuum. Volume is in the View menu.
 Heavy things dig into soil and sand and push it up at the sides.
 Pressure slider sets the air pressure of the whole chamber. Sealed containers build up their own pressure when heated and can burst.
+Tools menu: Pump air in and Vacuum change the pressure inside a sealed container; hold the mouse inside it and watch the figure at the top right. In the open they blow and suck.
 Builds menu: pick a contraption, click to place it. Brush size sets how big it is. The text beside its name says how to set it off.
 Particles menu: electrons, protons, light, muons, gravitons and more. Choose a direction there to fire them as a beam. Magnets bend the charged ones.
 Hot air rises, draws fresh air in below it and carries smoke and dust along. Mushroom clouds form by themselves from this.
 World menu, world size: large is the normal size. Quiet parts of the world rest, so what costs speed is how much is going on. Choose medium if it stutters. While zoomed in, click the small map at the top right to jump somewhere.
 Water finds its own level: walls of it fall flat, joined tanks fill to the same height, and a deeper hole squirts harder. Thick liquids such as oil and lava flow slower.
 Hovering over a material also shows its viscosity, electrical conductivity, energy, and what it reacts with.
+Reactions use real amounts: one grain is one mole. 2 sodium and 1 chlorine give 2 salt, and whatever is left over stays. "Amounts" in the description shows the equations.
+Alloys need the right mix too: bronze takes 7 copper to 1 tin, brass 2 copper to 1 zinc, stainless steel 4 steel to 1 chromium, steel 24 iron to 1 carbon.
 Gas that has mixed with air explodes. Pure gas only burns at the edge, where it meets the air.
 Explosives push hardest when shut in: a tighter barrel, more charge or a lighter shot all throw it higher.
 FPS counter: top right, switch it off in the View menu. World speed under 100% means the PC cannot keep up.
