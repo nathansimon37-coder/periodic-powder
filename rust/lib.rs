@@ -14,12 +14,12 @@ macro_rules! arr { ($n:ident,$t:ty,$o:ty) => { impl $n {
 arr!(U8, u8, i32); arr!(U16, u16, i32); arr!(F32, f32, f64); arr!(I32, i32, i32); arr!(F64, f64, f64);
 impl F32 { #[inline(always)] pub fn add(self, i: i32, v: f64) { self.s(i, self.g(i) + v) } }
 mod map; pub use map::*;
-mod air; mod flow; mod motion; mod water; mod paint; pub use motion::*;
+mod air; mod flow; mod motion; mod water; mod paint; mod bodies; pub use motion::*;
 
 // single numbers both sides know
 pub const VARS: usize = 3 << 20;
 macro_rules! vars { ($($n:ident $i:expr),*) => { $(#[inline(always)] pub fn $n() -> f64 { unsafe { *((VARS + $i * 8) as *const f64) } })* } }
-vars!(vW 0, vH 1, tick 2, grav 3, vsealed 4, vsky 5, vox 6, envK 7, atm 8, LPA 9, AIRM 10, wind 11, dir 12, stamp 13, jit 14, vflowing 15, vmagnetic 16, vpumped 17, regions 18, peak 19, LZ 20, vpages 21, fb0 22, fb1 23, fb2 24, fb3 25, fbon 26, sooton 27, vSMOK 28, vSOIL 29, vSAND 30, vASH 31, vSTONE 32, vVIB 33, vFIRE 34, vWATER 35, vSi 36, vFLUB 37, vUNOB 38, vPLAS 39, vGLASS 40, vCARBON 41, vVAPR 42, runson 43, vframe 44, vall 45, vfresh 46, vx0 47, vx1 48, vy0 49, vy1 50, vday 51, vNZ 52, vHOLE 53, vFUSE 54, vMAGN 55, vFUEL 56, vWOOD 57, vOIL 58, vPLANT 59);
+vars!(vW 0, vH 1, tick 2, grav 3, vsealed 4, vsky 5, vox 6, envK 7, atm 8, LPA 9, AIRM 10, wind 11, dir 12, stamp 13, jit 14, vflowing 15, vmagnetic 16, vpumped 17, regions 18, peak 19, LZ 20, vpages 21, fb0 22, fb1 23, fb2 24, fb3 25, fbon 26, sooton 27, vSMOK 28, vSOIL 29, vSAND 30, vASH 31, vSTONE 32, vVIB 33, vFIRE 34, vWATER 35, vSi 36, vFLUB 37, vUNOB 38, vPLAS 39, vGLASS 40, vCARBON 41, vVAPR 42, runson 43, vframe 44, vall 45, vfresh 46, vx0 47, vx1 48, vy0 49, vy1 50, vday 51, vNZ 52, vHOLE 53, vFUSE 54, vMAGN 55, vFUEL 56, vWOOD 57, vOIL 58, vPLANT 59, vmoved 64, vleft 65);
 #[inline(always)] pub fn setv(i: usize, v: f64) { unsafe { *((VARS + i * 8) as *mut f64) = v } }
 #[inline(always)] pub fn W() -> i32 { vW() as i32 }
 #[inline(always)] pub fn H() -> i32 { vH() as i32 }

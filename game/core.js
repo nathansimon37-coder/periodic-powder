@@ -1,6 +1,6 @@
 /* ---------- the core: the heavy sums are written in Rust (rust/), compiled to WebAssembly and share their memory with this page. MAP says where each array lives. ---------- */
 const MAP=__MAP__,CORE_B64='__WASM__';
-const MEMO=new WebAssembly.Memory({initial:MAP.pages}),NUM=new Float64Array(MEMO.buffer,3<<20,64),DICE=new Int32Array(MEMO.buffer,(3<<20)+2048,1);
+const MEMO=new WebAssembly.Memory({initial:MAP.pages}),NUM=new Float64Array(MEMO.buffer,3<<20,128),DICE=new Int32Array(MEMO.buffer,(3<<20)+2048,1);
 const RS=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(CORE_B64),c=>c.charCodeAt(0))),{env:{memory:MEMO},m:{sin:Math.sin,dye:q=>dye(q),cloth:t=>cloth(t),log:Math.log,exp:Math.exp,pow:Math.pow,log10:Math.log10,
   own:(i,x,y,z)=>{LZ=z;update(i,x,y);},react:(i,n,z)=>{LZ=z;return react(i,n,RX[T[i]<<8|T[n]],true)?1:0;},
   knock:(j,v,den,vert)=>{const b=bod.get(B[j]);if(b)shove(b,j,v,den,vert);},tally:(k,x,y,v)=>tally(['water','rain','tink','sand'][k],x,y,v),snap:(t,x,y)=>heard(t===I.GLASS?'shatter':'snap',x,y,2,t===I.GLASS?0:t)}}).exports;
