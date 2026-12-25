@@ -201,7 +201,9 @@ rx('H','Cl',{p:.5,flame:1,eq:()=>[[I.ACID]],dk:900,min:520});
 rx('H','N',{p:.004,eq:()=>[[I.NH3]],min:670});
 rx('F','H2O',{p:.1,eq:()=>[[8],[I.HF]],dk:200});
 rx('F','SAND GLASS STONE',{p:.05,flame:1,eq:()=>[[8],[I.FLUO,14]],dk:900}); rx('F','WOOD PLANT',{p:.05,flame:1,eq:()=>[[I.HF],[6],[8]],dk:900}); rx('F','OIL',{p:.05,flame:1,eq:()=>[[I.HF],[6]],dk:900});
-const rusts=u=>both([[I.RUST]],{air:1,cat:u,loose:1});rx('Fe','H2O',{p:.0006,eq:()=>rusts(WATER),min:274}); rx('Fe','BRINE',{p:.02,min:260,eq:(i,n)=>{const q=A[n],x=AN[L[n]>>4]||17;return q&&METAL[q]&&EP[q]>-.3?[[q],brine(26,x,x===7?0:2)]:R()<.15?rusts(I.BRINE):null;}}); rx('Fe','O',{p:.0008,eq:()=>[[I.RUST]],min:260}); rx('STEEL','H2O BRINE',{p:.0002,eq:(i,n)=>rusts(T[n]),min:270});
+// a wall or a solid piece rusts as a crust that stays where it is, as rust swells to fill the place of the metal; only loose grains fall apart. The crust is weak, so a rusty tank does burst sooner
+const crust=i=>{if(!F[i]||T[i]!==26&&T[i]!==I.STEEL)return false;if(R()<.08){T[i]=I.RUST;A[i]=L[i]=C[i]=0;wake(i);}return true;};
+const rusts=u=>both([[I.RUST]],{air:1,cat:u,loose:1});rx('Fe','H2O',{p:.0006,eq:i=>crust(i)?null:rusts(WATER),min:274}); rx('Fe','BRINE',{p:.02,min:260,eq:(i,n)=>{const q=A[n],x=AN[L[n]>>4]||17;return q&&METAL[q]&&EP[q]>-.3?[[q],brine(26,x,x===7?0:2)]:R()<.15&&!crust(i)?rusts(I.BRINE):null;}}); rx('Fe','O',{p:.0008,eq:i=>crust(i)?null:[[I.RUST]],min:260}); rx('STEEL','H2O BRINE',{p:.0002,eq:(i,n)=>crust(i)?null:rusts(T[n]),min:270});
 
 rx('Ga','Al',{p:.02,min:302,fn:(g,al)=>{F[al]=0;}});
 rx('ACID AQUA HF NITRIC','LYE',{p:.2,dk:60,eq:(i,n)=>{const m=A[n]||11,t=T[i],v=valence(m,17);return[[I.H2O],...(t===I.HF?[salt(m,9,v)]:t===I.NITRIC?[brine(m,7,v)]:t===I.AQUA?[salt(m,17,v),brine(m,7,v)]:[inAcid(m,A[i],v)])];}});
@@ -304,7 +306,7 @@ function boom(i,r,k){
       if(t===VIB){L[j]=Math.min(L[j]+e*4,3000);break;}
       if(HARD[t]||t===ANTI&&!k)break;
       e-=F[j]?Math.min(4,1+DN[t]/5):.6;
-      if(k)K[j]+=k*.3*q;
+      if(k){if(EX[t]&&RUNS[t]&&K[j]<=EX[t][0])L[j]=Math.min(60,2+Math.hypot(x-cx,y-cy)/RUNS[t]|0);K[j]+=k*.3*q;if(EX[t]||IG[t]&&PH[t]===3)S[j]=stamp;/* a shock alone sets it off a moment later than the detonation running through it */}
       const w=1/Math.sqrt(.4+DN[t]);
       if(F[j]===2){const b=bod.get(B[j]);if(b){if(b.bt!==tick){b.bt=tick;b.bx=b.vx;b.by=b.vy;}const f=q*r*2.7,rx=j%W-b.x,ry=(j/W|0)-b.y;b.vx+=dx*f/b.m;b.vy+=dy*f/b.m;b.om+=(rx*dy-ry*dx)*f/b.I;b.still=0;}if(q>(STR[t][1]>7000?.6:.3)&&R()<(METAL[t]||CD[t]===1?.06:.85)*tough(t))F[j]=0;}else if(R()<tough(t)*1.2)F[j]=0;
       if(k&&SOFT[t]&&R()<.4*q){put(j,FIRE,1500);continue;}
@@ -327,7 +329,12 @@ function launchShots(){
       const m=Math.hypot(v[0],v[1]);if(m<.5)continue;const ux=v[0]/m,uy=v[1]/m,u=b.vx*ux+b.vy*uy,n=Math.min(9,Math.sqrt(Math.max(0,u)**2+2*95*e*part*(m/sum)/b.m));if(n>u){b.vx+=(n-u)*ux;b.vy+=(n-u)*uy;}b.still=0;b.nap=false;}
     if(part>.03)for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)over.delete(q+a*4096+b); // spent on the shot
   }lit.clear();}
-function detonate(i,t){const r=EX[t][1];if(MJ[t]){const e=MJ[t][0]*DN[t],x=i%W,y=i/W|0,q=(y>>5)*4096+(x>>5),o=lit.get(q);if(o){o[0]+=e;o[1]+=e*x;o[2]+=e*y;}else lit.set(q,[e,e*x,e*y]);} if(t===id('RED')){put(i,HOLE,3);L[i]=500;rings.push({x:i%W,y:i/W|0,r:16,l:1,cold:1});return;}
+// how many grains a detonation runs through in one step. Real speeds: TNT 6,900 m/s, nitroglycerin 7,700, detonating cord 7,000; one grain per step stands for some 120 m/s
+const RUNS=[];RUNS[I.TNT]=60;RUNS[I.NITRO]=66;RUNS[I.DCORD]=54;RUNS[I.GUN]=5;
+function detonate(i,t){const v=RUNS[t]||40,x=i%W,y=i/W|0,run=[i],seen=new Set(run);S[i]=stamp;K[i]=EX[t][0]+1;
+  for(let n=0;n<run.length&&n<20000;n++){const c=run[n],a=c%W,b=c/W|0;for(let d=0;d<49;d++){const p=a+d%7-3,q=b+(d/7|0)-3;/* it leaps small gaps, as splashes and loose grains leave some */if(p<0||q<0||p>=W||q>=Hh)continue;const j=q*W+p;if(T[j]!==t||seen.has(j))continue;seen.add(j);L[j]=0;K[j]=Math.max(K[j],EX[t][0]+200);S[j]=stamp;wake(j);if((p-x)**2+(q-y)**2<=v*v)run.push(j);}}
+  for(const c of run)if(T[c]===t)blow(c,t);}
+function blow(i,t){const r=EX[t][1];if(MJ[t]){const e=MJ[t][0]*DN[t],x=i%W,y=i/W|0,q=(y>>5)*4096+(x>>5),o=lit.get(q);if(o){o[0]+=e;o[1]+=e*x;o[2]+=e*y;}else lit.set(q,[e,e*x,e*y]);} if(t===id('RED')){put(i,HOLE,3);L[i]=500;rings.push({x:i%W,y:i/W|0,r:16,l:1,cold:1});return;}
   put(i,FIRE,2600); boom(i,r,t===id('NAQ')?6000:3000);}
 function react(i,n,r,due){
   if(!due&&R()>r.p*LZ||r.min&&Math.max(K[i],K[n])<r.min||r.when&&!r.when(i,n))return false;
@@ -362,7 +369,7 @@ const setOff=(x,y,hot,on)=>{for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a<
 spec('FUSE',(i,x,y)=>{if(!L[i]){if(K[i]>480)lightCord(i);return;}
   if(L[i]===FT-1&&R()<.5)shoot(x,y,3,.9);if(--L[i]>0)return true;setOff(x,y,300);put(i,R()<.12&&AIRM?I.SMOK:0,430);if(T[i])L[i]=60+R()*80;return true;});
 spec('DCORD',(i,x,y)=>{if(!L[i]){if(K[i]>480)lightCord(i);return;}
-  const run=[i],on=j=>{L[j]=1;run.push(j);};let n=0;while(n<run.length&&n<60){const c=run[n++],a=c%W,b=c/W|0;setOff(a,b,900,on);put(c,FIRE,2400);L[c]=3+R()*5;if(AIRM)AP[CI[c]]=Math.min(60,AP[CI[c]]+3);if(R()<.15)shoot(a,b,3,2);}
+  const run=[i],on=j=>{L[j]=1;run.push(j);};let n=0;while(n<run.length&&n<4000&&(run[n]%W-x)**2+((run[n]/W|0)-y)**2<=RUNS[DCORD]**2){const c=run[n++],a=c%W,b=c/W|0;setOff(a,b,900,on);put(c,FIRE,2400);L[c]=3+R()*5;if(AIRM)AP[CI[c]]=Math.min(60,AP[CI[c]]+3);if(R()<.15)shoot(a,b,3,2);}
   for(;n<run.length;n++){S[run[n]]=stamp;wake(run[n]);}heard('boom',x,y,2,false);return true;});
 spec('SAND',(i,x,y,s)=>{if(s===2){T[i]=I.GLASS;L[i]=0;return;}if(K[i]>380){if(L[i]>0&&R()<.1){L[i]=Math.max(0,L[i]-1);const n=emptyNb(x,y);if(n>=0&&R()<1/6)put(n,I.VAPR,K[i]);}return;}
   const n=nb(x,y);if(n<0)return;const u=T[n];if(u===WATER){if(L[i]<=1&&R()<.05*LZ&&stateOf(WATER,K[n],n)===2){put(n,0,K[n]);L[i]+=6;}}
@@ -420,7 +427,7 @@ function gasFire(i,x,y,t,k,u){ // a gas cell hot enough to burn
   const [lo,hi,top,hiO]=LIM[t]||LIM0,f=fuel/(fuel+air+oxy),o=oxy/(air+oxy),most=hi+(hiO-hi)*o,best=top+(Math.min(hiO,top*3)-top)*o;
   const hk=Math.min(4600,Math.max(k,900)+HT[t]*(1+.2*o)),out=()=>{const b=burnt(t);if(b){const j=near8.length&&R()<=o?near8[R()*near8.length|0]:-1;carryOut(i,j,j<0?both(b,{air:1}):b,hk*.9);}else if(PR[t]){put(i,PR[t],hk*.9);if(PR[t]===I.ASH)A[i]=t;}else{put(i,FIRE,hk*.9);A[i]=t;}};
   if(f>=lo&&f<=most){ // well mixed: the flame races through and the hot gas pushes outward
-    const s=Math.max(.15,f<best?(f-lo)/(best-lo):(most-f)/(most-best));for(const j of near)if(j!==i&&K[j]<IG[t]+150&&R()<.35+.6*s){K[j]=IG[t]+200;wake(j);warm(j);}
+    const s=Math.max(.15,f<best?(f-lo)/(best-lo):(most-f)/(most-best));for(const j of near)if(j!==i&&K[j]<IG[t]+150&&R()<.35+.6*s){K[j]=IG[t]+200;S[j]=stamp;wake(j);warm(j);}
     const c=CI[i];AP[c]=Math.min(260,AP[c]+(4+22*s)*(1+o));if(R()<.1+.25*s)boom(i,2.5+5*s*(1+.5*o),1900);const n=emptyNb(x,y);if(n>=0){put(n,FIRE,hk);A[n]=t;}out();return true;}
   if((u===0||u===FIRE||u===O)&&R()<(u===O?.3:.06)*LZ){for(let q=0;q<3&&near.length;q++){const j=near[R()*near.length|0];if(j!==i&&K[j]<IG[t]+150){K[j]=IG[t]+200;wake(j);warm(j);}}const n=u===FIRE?-1:nb(x,y);out();if(n>=0&&(!T[n]||T[n]===O)){put(n,FIRE,hk);A[n]=t;}return true;} // too rich or too thin: a quiet flame along the edge
   return false;}
@@ -437,7 +444,7 @@ function update(i,x,y){
     put(i,z,Math.min(6000,k+(t>=104?160:60)));shoot(x,y,3,1);if(t>=96&&R()<.25)shoot(x,y,0);if(t>=104&&R()<.12)fission(i,x,y);return;}
   if(HOTK[M[t].key]&&R()<.05&&k<1400)K[i]+=HOTK[M[t].key];
   if(t===98&&R()<.0012)shoot(x,y,0);
-  if(EX[t]&&k>EX[t][0]){detonate(i,t);return;}
+  if(EX[t]&&k>EX[t][0]){if(RUNS[t]&&L[i]>0){L[i]--;wake(i);return;}detonate(i,t);return;}
   const n=nb(x,y); if(n<0){go(i,x,y,t,k,s);return;}
   const u=T[n];
   if(IG[t]&&s===3&&k>IG[t]&&!METAL[t]){wake(i);warm(i);if(gasFire(i,x,y,t,k,u))return;}
@@ -781,6 +788,9 @@ function examples(t){ // balanced equations for the panel
   if(IG[t]&&burnt(t))add(equation([[t,0,0],[O,0,0]],burnt(t)));if(t===I.THERM)add(equation([[t,0,0]],[[26],[I.ASH,13]]));
   for(const u of [17,WATER,I.ACID,9,O,1,I.SALT,11,12,13,26,I.RUST,I.LYE,I.AQUA,I.NITRIC,I.HF,I.SAND,29,50,6,80]){if(out.length>1)break;const r=RX[t<<8|u];if(!r||!r.eq)continue;T[0]=t;T[1]=u;A[0]=A[1]=L[0]=L[1]=0;const o=r.eq(0,1);if(o)add(equation([kindOf(0),kindOf(1)],o));}
   kept.forEach((k,i)=>{[T[i],A[i],L[i]]=k;});return out;}
+// how fast fire or a detonation travels through it, in real life
+const SPEED=[];{const e=(k,a,b)=>{SPEED[I[k]]=[a,b];},f='Flame speed',d='Detonates at';e('TNT',d,'about 6,900 metres a second');e('NITRO',d,'about 7,700 metres a second');e('DCORD',d,'about 7,000 metres a second');e('GUN','Burns at','up to some 400 metres a second; it flashes, it does not detonate');
+  e('H',f,'about 3 metres a second in air; mixed with pure oxygen it detonates at about 2,800');e('CH4',f,'about 0.4 metres a second in air; mixed with pure oxygen it can detonate at about 2,400');e('NH3',f,'about 0.07 metres a second in air');e('OIL',f,'about 0.4 metres a second in its vapour');e('WOOD',f,'creeps along it, around a millimetre a second or less');e('FUSE','Burns at','about a centimetre a second');}
 function reactions(t){
   if(meets[t])return meets[t];const cold=new Set(),hot=new Set(),mix=new Set(),melts=new Set([I.ALLOY,I.SOFTAL,I.BRONZE,I.BRASS,I.SOLDER,I.NAK,I.GALIN,I.STAIN,I.STEEL,I.MAGN,I.AMAL]);
   for(let u=1;u<M.length;u++){const r=RX[t<<8|u]||RX[u<<8|t];if(!r||!M[u]||!M[u].tab)continue;const [m,z]=METAL[t]?[t,u]:[u,t];if(METAL[m]&&m<104&&[I.CHLO,I.BRINE,I.BROM,I.IODI].includes(z)&&!r.dk&&!r.boom&&EP[m]+.15>=1)continue; /* the noblest metals never push another one out of its salt */if(METAL[t]&&METAL[u]&&melts.has(r.a)&&melts.has(r.b)||t===26&&u===6||t===6&&u===26)mix.add(u);else if((r.min||0)>env.K+15)hot.add(u);else cold.add(u);}
@@ -792,6 +802,7 @@ function reactions(t){
   const l=[];if(cold.size)l.push(['Reacts with',say(cold)]);if(hot.size)l.push(['When hot, also with',say(hot)]);if(mix.size)l.push(['Melts together with',say(mix)]);
   const ex=examples(t);if(ex.length)l.push(['Amounts',ex.join(';  ')]);
   if(LIM[t])l.push([t===I.OIL?'Vapour explodes when mixed':'Explodes when mixed',`${+(LIM[t][0]*100).toFixed(1)} to ${+(LIM[t][1]*100).toFixed(1)}% in air; richer than that it only burns at the edge`]);
+  if(SPEED[t])l.push(SPEED[t]);
   if(EX[t])l.push(['Goes off at',cel(EX[t][0])]);else if(IG[t]&&IG[t]<8000)l.push([M[t].tab==='sf'?'Catches fire at':'Burns in air above',cel(IG[t])]);
   if(!l.length&&t!==FIRE)l.push(['Reacts with',M[t].tab==='sf'?'see above':'nothing in this game']);
   return meets[t]=l;}

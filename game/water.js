@@ -34,6 +34,13 @@ function press(){if(rust){tell();RS.press();return;}
         for(let k=0;k<c;k++){const p=e+d*k,z=Y(y)*W+p;if(p<0||p>=W||!open(z))break;const s=bare?near(a,d,y):take(q,y);if(s<0)break;send(s,z,d*v*(.75+R()*.3),grav*R()*.3);}}}
     else if(firm&&y1<Hh-1){const h=y1-q.top;if(h<4)continue;const v=Math.min(6,Math.sqrt(2*G*h))*vis;let c=.62*v+R()|0;for(let k=1;k<=c&&y1+k<Hh;k++){const z=Y(y1+k)*W+x;if(!open(z))break;const s=take(q,y1);if(s<0)break;send(s,z,(R()-.5)*.3,grav*v);}}
   }
+  // walls feel the weight of the water too: density times depth, the more the thinner the wall. Water or earth on the far side pushes back
+  for(let a=0;a<n;a++){const q=B2.get(root(qB,a));if(!q.awake||q1[a]-q0[a]<3)continue;const x=qX[a],y0=q0[a],y1=q1[a],den=DN[T[id(a)]],top=q.rest>q.n*.5?q.top:y0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1]])for(let y=dy?y1:y0;y<=y1;y++){let p=x+dx,r=y+dy;if(p<0||p>=W||r>=Hh)break;let j=Y(r)*W+p;if(!F[j])continue;const h=y-top;if(h*den<40)continue;
+      let k=0,weak=0,held=false;for(;;){const t=T[j];if(FIX[t]||HARD[t]){held=true;break;}weak+=STR[t][1];k++;p+=dx;r+=dy;if(k>16||p<0||p>=W||r>=Hh){held=true;break;}j=Y(r)*W+p;if(!F[j])break;}
+      if(held||h*den*12<weak)continue;let far=0;if(!open(j)){if(stateOf(T[j],K[j],j)===1||dy)continue;for(let b=col[p];b<col[p+1];b++)if(q0[b]<=y&&q1[b]>=y)far=(y-Math.max(0,B2.get(root(qB,b)).top))*DN[T[j]];}
+      const load=(h*den-far)*12/weak;if(load<1||R()>.03*load)continue;const v=Math.min(4,Math.sqrt(2*G*h));p=x+dx;r=y+dy;{const t=T[Y(r)*W+p];heard(t===I.GLASS?'shatter':'snap',p,Y(r),2,t===I.GLASS?0:t);}
+      for(;k>0;k--){const c=Y(r)*W+p;F[c]=0;wake(c);VX[c]=dx*v*(.5+R()*.5)+(R()-.5);VY[c]=grav*(dy*v*.5+R()*.5);p+=dx;r+=dy;}}}
   // a pool that stands lower than another part of the same water rises, as fast as the narrowest way in allows
   if(links.length){const pools=new Map();for(let a=0;a<n;a++)if(qF[a]===1){const p=root(qP,a);let o=pools.get(p);if(!o)pools.set(p,o={b:root(qB,a),runs:[],sum:0,mouth:0});o.runs.push(a);o.sum+=q0[a];}
     for(let z=0;z<links.length;z+=3)for(const [a,b] of [[links[z],links[z+1]],[links[z+1],links[z]]])if(qF[a]===1&&qF[b]!==1){const o=pools.get(root(qP,a));o.mouth+=links[z+2];}
