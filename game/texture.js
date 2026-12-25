@@ -4,7 +4,7 @@ const TX=[],HX=[],TS=64;
 const LOOK2={}; // [contrast, colour shift, runs across, runs down, clumps, bright specks]
 {const v=(keys,...a)=>keys.split(' ').forEach(k=>LOOK2[k]=a);
   v('STEEL STAIN',.24,.09,.25,0,.1,.03);v('WOOD',.3,.1,.86,0,0,0);v('PLANT',.42,.2,0,.2,.2,.04);v('STONE',.3,.05,.2,.1,.4,0);v('GLASS',.14,.05,0,0,.15,.05);v('SOIL SAND ASH SALT RUST',.3,.08,0,0,.15,.02);
-  v('TNT GUN FUEL',.3,.08,.5,0,0,0);v('BRONZE BRASS Cu Au',.24,.12,.15,0,.15,.05);v('MAGN BATT',.18,.08,.3,0,0,.03);v('H2O',.12,.06,0,0,.3,.04);v('C U Os',.38,.08,0,0,.3,.05);v('Bi',.4,.55,.2,.2,.2,.05);
+  v('FUSE DCORD',.42,.1,0,0,0,.12);v('TNT GUN FUEL',.3,.08,.5,0,0,0);v('BRONZE BRASS Cu Au',.24,.12,.15,0,.15,.05);v('MAGN BATT',.18,.08,.3,0,0,.03);v('H2O',.12,.06,0,0,.3,.04);v('C U Os',.38,.08,0,0,.3,.05);v('Bi',.4,.55,.2,.2,.2,.05);
   v('DIAM DILI KRYP TIB ICE9 PHIL ENER',.45,.16,0,0,.35,.09);v('VIB ADAM NAQ EEZO MITH BESK UNOB',.3,.14,.25,0,.2,.05);}
 function surface(t){
   if(TX[t])return TX[t];const n=TS*TS,o=new Float32Array(n),h=new Float32Array(n),key=M[t].key||M[t].sym;let sd=t*7919+13;const rn=()=>(sd=(sd*1103515245+12345)&0x7fffffff)/0x7fffffff;for(let q=0;q<9;q++)rn();
