@@ -27,7 +27,9 @@ const MAPS={
    // under the street: a railway tunnel with a train, and the tank of a filling station
    {const a=8,b=lake[0]-20,y=g+18;mason(a,y,b,y+22,'CONC',1);mason(a+3,y+3,b-3,y+19,0);let x=a+10;for(let q=0;q<3&&x+44<b-6;q++){mason(x,y+7,x+42,y+9,'STEEL',2);mason(x,y+9,x+2,y+17,'STEEL',2);mason(x+40,y+9,x+42,y+17,'STEEL',2);mason(x,y+17,x+42,y+19,'STEEL',2);mason(x,y+10,x+1,y+14,'GLASS',2);x+=46;}}
    {const x=lake[1]+20,y=g+12;mason(x,y,x+50,y+20,'STEEL',1);mason(x+2,y+2,x+48,y+18,'OIL');}
-   moveIn(22,6,g-9,W-6,g);moveIn(26,10,Math.max(20,g-190),lake[0]-10,g-14);moveIn(12,lake[1]+20,Math.max(20,g-130),W*.79,g-14);moveIn(5,12,g+24,lake[0]-30,g+38);},
+   moveIn(22,6,g-9,W-6,g);moveIn(26,10,Math.max(20,g-190),lake[0]-10,g-14);moveIn(12,lake[1]+20,Math.max(20,g-130),W*.79,g-14);moveIn(5,12,g+24,lake[0]-30,g+38);
+   for(let q=0,n=0;q<300&&n<5;q++){const x=8+R()*(W-16)|0;if(roomAt(x,g,6)&&floorAt(x,g)&&!wetAt(x,g)){addBeast('dog',x,g);n++;}}for(let q=0,n=0;q<200&&n<14;q++){const x=20+R()*(W-40)|0,y=g-60-R()*50|0;if(roomAt(x,y,4)){const b=addBeast('bird',x,y);if(b){b.st='fly';b.t=300+R()*900|0;}n++;}}
+   for(let q=0,n=0;q<900&&n<14;q++){const x=lake[0]+R()*(lake[1]-lake[0])|0,y=g+4+R()*40|0;if(swims(x,y)){addBeast('fish',x,y);n++;}}},
  'Nuclear bunker':()=>{const g=Math.round(Hh*.36),cx=W>>1,w=Math.round(Math.min(150,W*.3)),y0=g+Math.round(Hh*.25),y1=Math.min(Hh-26,y0+Math.round(Hh*.32)),a=cx-w,b=cx+w;
    mason(0,g,W,Hh,'STONE',1);mason(0,g,W,g+12,'SOIL',1);for(let x=0;x<W;x++){const h=14*Math.exp(-(((x-cx)/(w*.8))**2))|0;mason(x,g-h,x+1,g,'SOIL',1);}for(let q=0;q<Math.round(W/70);q++){const x=20+R()*(W-40);if(abs(x-cx)>w+20)tree2(x|0,g,15+(R()*7|0));}
    // a burster slab over it, so that a bomb goes off up there and not against the roof

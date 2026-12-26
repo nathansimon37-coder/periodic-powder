@@ -22,7 +22,7 @@ const CAST=[
 const has=(p,k)=>!!p.pw&&!(p.weak>0)&&p.pw.includes(k);
 let rideId=0,rideP=0,firing=0,shots=[],beams=[],foes=[],padX=0,padY=0;const held4={};
 const ridden=()=>rideId?folk.find(p=>p.id===rideId):null;
-const bodyOf=p=>p.rag?[p.rag[1][0],p.rag[1][1]]:[p.x+.5,p.y-5];
+const bodyOf=p=>p.rag?[p.rag[1][0],p.rag[1][1]]:[p.x+.5,p.y-(p.kind?2:5)];
 
 function addHero(d,x,y){const p=addPerson(x,y);if(!p)return null;p.n=d.n||(d.side===2?'Villain':'Hero');p.sup=d.side;p.pw=d.pw.slice();p.top=d.c1;p.leg=d.c2;p.en=100;p.cd=30;p.weak=0;p.ult=dealUlt();p.ul=0;return p;}
 // how much of a harm gets through
@@ -113,7 +113,7 @@ function steer(p){p.fear=0;p.dir=padX;p.run=1;p.st=padX?'walk':'idle';p.stuck=0;
 function ride(p){if(!p||p.dead)return;rideId=p.id;rideP=0;firing=0;padX=padY=0;for(const k in held4)delete held4[k];p.f=p.f||1;p.climb=0;const z=Math.max(view.z,Math.min(zMax(),W/300));setView(z,p.x-W/z/2,p.y-Hh/z/2);hudMake(p);if(paused)say('Press Play to start moving');}
 function letGo(){const p=ridden();if(p){p.run=0;p.dir=0;}rideId=0;firing=0;padX=padY=0;$('hud').hidden=true;}
 function hudMake(p){const e=$('hud');e.hidden=false;$('hname').textContent=p.n;const l=$('hpow');l.replaceChildren();powersOf(p).forEach((k,q)=>{const b=document.createElement('button');b.textContent=`${q+1} ${POW[k][0]}`;b.setAttribute('aria-pressed',q===rideP);b.onclick=()=>{rideP=q;hudMake(p);b.blur();};l.append(b);});
-  $('hhelp').textContent=has(p,'fly')?'W A S D to fly, S to land.':'A and D to walk, W to jump or climb.';if(l.children.length)$('hhelp').textContent+=' Click to use the chosen power, F for the ultimate move.';hudShow(0,true);}
+  $('hhelp').textContent=p.kind==='fish'?'W A S D to swim.':p.kind==='bird'?'W to take off, A and D to steer, S to come down and land.':has(p,'fly')?'W A S D to fly, S to land.':'A and D to walk, W to jump or climb.';if(l.children.length)$('hhelp').textContent+=' Click to use the chosen power, F for the ultimate move.';hudShow(0,true);}
 let hudT=0;function hudShow(now,force){if(!rideId||!force&&now-hudT<120)return;hudT=now;const p=ridden();if(!p)return;$('hhp').style.width=Math.max(0,p.hp)+'%';$('hen').style.width=(p.en||0)+'%';$('henb').hidden=!p.pw;{const u=$('hult');u.hidden=!p.ult;if(p.ult){const f=p.ul||0;u.textContent=p.cast?p.ult.n+'!':f>=100?`F  ${p.ult.n}: ready`:`F  ${p.ult.n}: ${f|0}%`;u.title=ULT[p.ult.k][2];u.style.background=`linear-gradient(90deg,${p.ult.c}${f>=100?'cc':'66'} ${f}%,#0004 ${f}%)`;}}$('hstat').textContent=p.dead?has(p,'heal')?'Down. Getting up again soon':`Dead: ${p.why}`:p.weak>0?'Kryptonite! Powers gone':p.air<450?'Cannot breathe':'';}
 function rideView(){if(!rideId||view.z<1.02)return;const p=ridden();if(!p)return;const w=W/view.z,h=Hh/view.z,x=p.x-w/2,y=p.y-5-h/2;setView(view.z,view.x+(x-view.x)*.12,view.y+(y-view.y)*.12);}
 const PADS={a:[-1,0],d:[1,0],w:[0,-1],s:[0,1],arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]};

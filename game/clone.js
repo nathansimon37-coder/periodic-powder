@@ -32,10 +32,10 @@ spec('PORT',(i,x,y)=>{wake(i);portNow.push(i);const me=doorOf.get(i);if(!me||!me
 function portRay(p){const me=doorOf.get((p.y|0)*W+(p.x|0));if(!me||!me.out.length)return false;const o=me.out[R()*me.out.length|0],side=abs(p.vx)>abs(p.vy),dx=side?Math.sign(p.vx):0,dy=side?0:Math.sign(p.vy);
   if(side){p.x=dx>0?o.x1+1.01:o.x0-.01;p.y=o.y0+(p.y-me.y0)/(me.y1-me.y0+1)*(o.y1-o.y0+1);}else{p.y=dy>0?o.y1+1.01:o.y0-.01;p.x=o.x0+(p.x-me.x0)/(me.x1-me.x0+1)*(o.x1-o.x0+1);}return p.x>=0&&p.y>=0&&p.x<W&&p.y<Hh;}
 // people walk through one that stands upright, fall through one in the floor
-function portFolk(){for(const p of folk){if(p.dead||p.rag||p.door>tick&&p.door<tick+99)continue;const x=Math.round(p.x),y=Math.round(p.y);let me=null,dx=0,dy=0;const at2=(a,b)=>a>=0&&b>=0&&a<W&&b<Hh?doorOf.get(b*W+a):null;
+function portFolk(){for(const p of folk){if(p.dead||p.rag||p.door>tick&&p.door<tick+99)continue;TALL=tallOf(p);const x=Math.round(p.x),y=Math.round(p.y);let me=null,dx=0,dy=0;const at2=(a,b)=>a>=0&&b>=0&&a<W&&b<Hh?doorOf.get(b*W+a):null;
     const f=Math.sign(p.vx)||p.f;for(const e of [f,-f]){for(let b=0;b<8&&!me;b++)for(const g of [2,3]){const o=at2(x+e*g,y-b);if(o&&o.y1-o.y0>=5){me=o;dx=e;break;}}if(me)break;}
     if(!me)for(const a of [0,1,-1])for(const b of [1,2]){const o=at2(x+a,y+b);if(!me&&o&&o.x1-o.x0>=3){me=o;dy=1;}}
     if(!me||!me.out.length)continue;const o=me.out[R()*me.out.length|0];let done=false;
     if(dx){const Y=o.y1-(me.y1-y);for(let q=0;q<14&&!done;q++)for(const g of [q,-q])if(!done&&roomAt(dx>0?o.x1+4:o.x0-4,Y+g)){p.x=dx>0?o.x1+4:o.x0-4;p.y=Y+g;done=true;}}
     else{const X=Math.round(o.x0+(x-me.x0+.5)/(me.x1-me.x0+1)*(o.x1-o.x0));for(const g of [10,11,12])if(!done&&roomAt(X,o.y1+g)){p.x=X;p.y=o.y1+g;done=true;}}
-    if(done)p.door=tick+45;}}
+    if(done)p.door=tick+45;}TALL=8;}
