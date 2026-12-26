@@ -22,7 +22,7 @@ function seek(q){const f=readFormula(query.trim()),nat=f&&known(fkey(f)),zs=f&&O
 function fromBook(q){lookup();const f=readFormula(query.trim()),k=f?fkey(f):'',l=[];if(q.length<2)return l;for(const r of BOOKN){const n=r.n.toLowerCase();if(!(r.f===k||n.includes(q)))continue;const nat=known(r.f);if(nat&&nat.t)continue;l.push([r.f===k||n===q?0:n.startsWith(q)?1:2,r]);}return l.sort((a,b)=>a[0]-b[0]||a[1].n.length-b[1].n.length).slice(0,18).map(e=>e[1]);}
 function openMake(txt){openTray('make');if(txt){$('mkq').value=txt;$('mkq').oninput();}}
 function palette(){const p=$('pal'),q=query.trim().toLowerCase();p.replaceChildren();
-  if(tray==='bu'){const d=document.createElement('div');d.className='list';for(const n in BUILDS){const b=document.createElement('button');b.dataset.b=n;peekOn(b,{build:n});b.onclick=()=>{buildSel=n;hover=null;queueMicrotask(()=>openTray(''));tool='build';info();marks();};const c=document.createElement('canvas'),t=template(n);c.width=t.w;c.height=t.h;c.className='pv';c.getContext('2d').drawImage(t.pv,0,0);b.append(c,n);d.append(b);}p.append(d);marks();return;}
+  if(tray==='bu'){stampShelf(p);const d=document.createElement('div');d.className='list';for(const n in BUILDS){const b=document.createElement('button');b.dataset.b=n;peekOn(b,{build:n});b.onclick=()=>{buildSel=n;hover=null;queueMicrotask(()=>openTray(''));tool='build';info();marks();};const c=document.createElement('canvas'),t=template(n);c.width=t.w;c.height=t.h;c.className='pv';c.getContext('2d').drawImage(t.pv,0,0);b.append(c,n);d.append(b);}p.append(d);marks();return;}
   const only=filter==='pt'||filter==='wi'||filter==='my';$('eltab').hidden=!!q||only||kind==='sf'||filter==='co';
   if(!$('eltab').hidden)for(const b of $('eltab').children)if(b.dataset.t)b.classList.toggle('dim',!inFilter(M[+b.dataset.t]));
   const sec=(name,ms,make=listBtn)=>{if(!ms.length)return 0;const h=document.createElement('h3'),d=document.createElement('div');h.textContent=name;d.className='list';d.append(...ms.map(make));p.append(h,d);return ms.length;};let n=0;
@@ -32,7 +32,8 @@ function palette(){const p=$('pal'),q=query.trim().toLowerCase();p.replaceChildr
     if(filter==='wi')n+=sec('Wires and machines',all);else{n+=sec('Compounds and mixtures',of('co'));n+=sec('Sci-fi',of('sf'));if(!only&&filter!=='co')n+=sec('Wires and machines',of('wi'));if(kind!=='sf'&&(filter==='all'||filter==='my'))n+=sec('Made by you',mine,mineBtn);}
     if(filter==='my'&&!n){const d=document.createElement('p');d.textContent='Nothing yet. Use Create a material: put elements together, keep the result, and it is listed here.';p.append(d);n=1;}
     if(!n&&filter!=='pt'&&$('eltab').hidden){const d=document.createElement('p');d.textContent='None of these. Try another filter.';p.append(d);}}
-  $('ptbox').hidden=!!q||kind==='sf'||!(filter==='pt'||filter==='all');$('sets').hidden=filter!=='wi'||!!q;marks();}
+  $('ptbox').hidden=!!q||kind==='sf'||!(filter==='pt'||filter==='all');$('sets').hidden=filter!=='wi'||!!q;$('setp').hidden=!(kind==='sf'&&filter==='all'||filter==='sf'||q&&'portal'.startsWith(q)&&q.length>2);marks();}
+$('sPORT').onchange=e=>{const v=Math.round(+e.target.value);SET[PORT]=v>=1&&v<=99?v:1;e.target.value=SET[PORT];};
 function setFilter(f){filter=f;for(const b of $('cat').children)b.setAttribute('aria-pressed',b.dataset.k===f);palette();}
 function setKind(k){kind=k;for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.k===k);palette();}
 const chip=(id,l,on)=>{for(const [k,n] of l){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>on(k);$(id).append(b);}};
@@ -46,11 +47,11 @@ const SAME={el:['mat','el'],co:['mat','co'],sf:['mat','all','sf'],pt:['mat','pt'
 const PANELS={mat:'mat',bu:'mat',life:'life',make:'make',goals:'goals',tools:'tools',world:'world',look:'look',brush:'brush'};
 function openTray(k){const s=SAME[k];if(s){k=s[0];if(s[1]){filter=s[1];kind=s[2]||'all';}}else if(k==='mat'){filter='all';kind='all';}
   tray=k;hover=null;$('tray').hidden=!k;if(k){for(const e of document.querySelectorAll('#tray .panel'))e.hidden=e.dataset.p!==PANELS[k];
-    if(PANELS[k]==='mat'){const bu=k==='bu';query=$('q').value='';for(const i of ['quick','eltab','find','ptbox','sets'])$(i).hidden=bu;if(!bu){setFilter(filter);setKind(kind);quick();}else palette();$('matscroll').scrollTop=0;}
+    if(PANELS[k]==='mat'){const bu=k==='bu';query=$('q').value='';for(const i of ['quick','eltab','find','ptbox','sets','setp'])$(i).hidden=bu;$('sttop').hidden=!bu;if(!bu){setFilter(filter);setKind(kind);quick();}else palette();$('matscroll').scrollTop=0;}
     $('info').hidden=k==='world'||k==='look'||k==='goals'||k==='brush';if(k==='goals')goalList();if(k==='brush')brushShow();}
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray||tray==='make'&&b.dataset.k==='mat');$('brushb').setAttribute('aria-pressed',tray==='brush');info();}
 for(const [k,n] of [['mat','Materials'],['bu','Builds'],['life','Life'],['tools','Tools'],['world','World'],['look','View'],['goals','Challenges']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
-$('now').onclick=()=>openTray(tray?'':tool==='build'?'bu':PTS[tool]?'pt':LIFE[tool]?'life':tool?'tools':'mat');$('brushb').onclick=()=>openTray(tray==='brush'?'':'brush');
+$('now').onclick=()=>openTray(tray?'':tool==='build'||tool==='stamp'||tool==='copy'||tool==='cut'?'bu':PTS[tool]?'pt':LIFE[tool]?'life':tool?'tools':'mat');$('brushb').onclick=()=>openTray(tray==='brush'?'':'brush');
 $('q').oninput=e=>{query=e.target.value;palette();};$('q').onkeydown=e=>{if(e.key==='Enter'){const b=$('pal').querySelector('.list button');if(b)b.click();}};
 
 /* ---------- brush settings ---------- */

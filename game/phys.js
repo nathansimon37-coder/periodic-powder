@@ -225,7 +225,9 @@ const STR=[];{const wide=(q,a,b=a)=>q.split(' ').forEach(k=>{STR[I[k]]=[a,b];});
   wide('WOOD',1700);wide('PLANT',500);wide('STONE',5000,900);wide('GLASS',5000,1000);wide('H2O',700,200);wide('SAND RUST ASH',800,120);wide('C',2500,500);wide('MITH UNOB',30000);wide('ADAM VIB BESK',1e9);}
 // metals keep their strength up to about a third of their melting temperature, then lose it fast: steel is down to half at some 600 °C. Figures are relative to room temperature
 const softAt=x=>{const a=x*x*4,b=a*a;return 1/(1+b*b*a);},SROOM=new Float32Array(N).fill(1),METALLIC=new Uint8Array(N);for(const m of M)if(m&&m.ml>0&&m.ml<8e9&&(METAL[m.id]||CD[m.id]===1&&!NOBLE[m.id])){METALLIC[m.id]=1;SROOM[m.id]=softAt(293/m.ml);}
-const strength=(t,k,q)=>{const m=ML[t];if(t===WATER)return STR[t][q];/* ice holds right up to melting */if(METALLIC[t])return STR[t][q]*Math.max(.02,Math.min(1,softAt(k/m)/SROOM[t]));return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
+// concrete falls apart in a fire long before it melts: its cement lets go of the water in it (about 45% left at 600 degrees, next to nothing at 1000)
+const hotStone=k=>k<570?1:k<870?1-(k-570)/300*.55:k<1070?.45-(k-870)/200*.3:Math.max(.03,.15-(k-1070)/200*.11);
+const strength=(t,k,q)=>{const m=ML[t];if(t===WATER)return STR[t][q];/* ice holds right up to melting */if(t===I.CONC)return STR[t][q]*hotStone(k);if(METALLIC[t])return STR[t][q]*Math.max(.02,Math.min(1,softAt(k/m)/SROOM[t]));return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
 function flood(i,from,to){const st=[i],out=[];B[i]=to;while(st.length){const c=st.pop();out.push(c);const x=c%W;for(const j of [x?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<NC&&F[j]===2&&B[j]===from&&T[j]){B[j]=to;st.push(j);}}return out;}
 const freshB=()=>{do nextB=nextB%65000+1;while(bod.has(nextB)||nextB===held);return nextB;};
 let MK=new Int32Array(0),mkN=0,SV=new Float32Array(0);
@@ -234,7 +236,7 @@ let MK=new Int32Array(0),mkN=0,SV=new Float32Array(0);
 function build(cells,id){let a=W,b=Hh,c=0,d=0;for(const g of cells){const x=g%W,y=g/W|0;a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);d=Math.max(d,y);}
   const n=cells.length,o={id,w:c-a+1,h:d-b+1,n,tx:new Int32Array(n),ty:new Int32Array(n),t:new Uint8Array(n),a:new Uint8Array(n),k:new Float32Array(n),l:new Float32Array(n),c:new Uint8Array(n),on:new Uint8Array(n).fill(1),offX:new Float32Array(d-b+1),offY:new Float32Array(c-a+1),sX:new Float32Array(d-b+1),sY:new Float32Array(c-a+1),bent:false,lx:null,ly:null,draw:Int32Array.from(cells),di:Int32Array.from(cells,(_,i)=>i),x:0,y:0,th:0,vx:0,vy:0,om:0,m:0,I:0,cx:0,cy:0,load:[],next:[],cool:0,still:0,age:0};
   cells.forEach((g,i)=>{o.tx[i]=g%W-a;o.ty[i]=(g/W|0)-b;});pull2(o);geom(o);props(o);o.x=a+o.cx;o.y=b+o.cy;bod.set(id,o);return o;}
-function geom(b){const n=b.n;b.lx=new Float32Array(n);b.ly=new Float32Array(n);for(let i=0;i<n;i++){b.lx[i]=b.tx[i]+b.offX[b.ty[i]];b.ly[i]=b.ty[i]+b.offY[b.tx[i]];}}
+function geom(b){const n=b.n;b.lx=new Float32Array(n);b.ly=new Float32Array(n);if(b.net){netGeom(b);return;}for(let i=0;i<n;i++){b.lx[i]=b.tx[i]+b.offX[b.ty[i]];b.ly[i]=b.ty[i]+b.offY[b.tx[i]];}}
 function pull2(b){for(let q=0;q<b.draw.length;q++){const g=b.draw[q],i=b.di[q];if(!b.on[i])continue;b.t[i]=T[g];b.a[i]=A[g];b.k[i]=K[g];b.l[i]=L[g];b.c[i]=C[g];}}
 function props(b){ // mass, centre, inertia and outline
   const G2=new Int32Array(b.w*b.h).fill(-1);let m=0,sx=0,sy=0,n=0;
@@ -251,12 +253,12 @@ function part(b,list){ // split some cells of b off as a new body in the same po
   for(const f of ['offX','offY','sX','sY'])o[f]=b[f].slice();for(const f of ['tx','ty','t','a','k','l','c'])o[f]=new b[f].constructor(n);
   list.forEach((i,q)=>{map[i]=q;for(const f of ['tx','ty','t','a','k','l','c'])o[f][q]=b[f][i];});
   for(let q=0;q<b.draw.length;q++){const z=map[b.di[q]];if(z>=0){o.draw.push(b.draw[q]);o.di.push(z);B[b.draw[q]]=id;}}
-  o.draw=Int32Array.from(o.draw);o.di=Int32Array.from(o.di);bod.set(id,o);geom(o);props(o);return o;}
-function crumble(b){for(const g of b.draw)if(F[g]===2&&B[g]===b.id){const rx=g%W-b.x,ry=(g/W|0)-b.y;F[g]=0;VX[g]=b.vx-b.om*ry+(R()-.5)*.6;VY[g]=b.vy+b.om*rx;}bod.delete(b.id);}
+  o.draw=Int32Array.from(o.draw);o.di=Int32Array.from(o.di);bod.set(id,o);if(b.net)netPart(b,o);geom(o);props(o);if(o.net)netFit(o);if(o.sim){for(let i=0;i<o.net.n;i++)o.sim.im[i]=o.net.m[i]>0?1/Math.max(.4,o.net.m[i]):0;netPose(o);}return o;}
+function crumble(b){const seen=new Set();for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(F[g]!==2||B[g]!==b.id)continue;if(seen.has(b.di[q])){F[g]=0;T[g]=0;continue;}/* a stretched cell is drawn twice but is one grain */seen.add(b.di[q]);const rx=g%W-b.x,ry=(g/W|0)-b.y;F[g]=0;VX[g]=b.vx-b.om*ry+(R()-.5)*.6;VY[g]=b.vy+b.om*rx;}bod.delete(b.id);}
 function separate(b,side){ // regroup what is still joined; side (optional) marks which half of a crack each cell is on
   const seen=new Uint8Array(b.n),out=[];
   for(let s=0;s<b.n;s++){if(!b.on[s]||seen[s])continue;const st=[s],l=[];seen[s]=1;
-    while(st.length){const i=st.pop();l.push(i);const x=b.tx[i],y=b.ty[i];for(let d=0;d<4;d++){const p=x+DX[d],q=y+DY[d];if(p<0||q<0||p>=b.w||q>=b.h)continue;const j=b.G[q*b.w+p];if(j>=0&&b.on[j]&&!seen[j]&&(!side||side[i]===side[j])){seen[j]=1;st.push(j);}}}
+    while(st.length){const i=st.pop();l.push(i);const x=b.tx[i],y=b.ty[i];for(let d=0;d<4;d++){const p=x+DX[d],q=y+DY[d];if(p<0||q<0||p>=b.w||q>=b.h)continue;const j=b.G[q*b.w+p];if(j>=0&&b.on[j]&&!seen[j]&&(!side||side[i]===side[j])&&!(b.net&&torn(b,i,j))){seen[j]=1;st.push(j);}}}
     out.push(l);}
   if(out.length===1&&!side){if(out[0].length<7){crumble(b);return [];}props(b);return [b];}
   const made=out.map(l=>part(b,l));bod.delete(b.id);
@@ -279,7 +281,7 @@ const desk=(k,Type,n=MAP.maxc)=>new Type(MEMO.buffer,MAP.at[k],n),DSK={t:desk('D
   DNEW=desk('DNEW',Int32Array),DNI=desk('DNI',Int32Array),DCOV=desk('DCOV',Int32Array),DVAC=desk('DVAC',Int32Array),DLIST=desk('DLIST',Int32Array),DTOP=desk('DTOP',Float64Array,MAP.maxc>>1);
 const lay=(b,...q)=>{for(const f of q)DSK[f].set(b[f]);},unlay=(b,...q)=>{for(const f of q)b[f].set(DSK[f].subarray(0,b[f].length));},fits=b=>b.w*b.h<=MAP.maxc*2&&b.w<=32768&&b.h<=32768;
 // squeeze the cells in list out of b; nx,ny points from the obstacle into the piece, wide is how broad the contact is. Returns how many found no way out
-function flowOut(b,list,nx,ny,wide){tell();const [u,v]=local(b,nx,ny),n=list.length;DLIST.set(list);NUM[64]=NUM[65]=0;
+function flowOut(b,list,nx,ny,wide){if(b.net)bake(b);tell();const [u,v]=local(b,nx,ny),n=list.length;DLIST.set(list);NUM[64]=NUM[65]=0;
   for(let from=0,z=0;from>=0&&z<60&&fits(b);z++){lay(b,'tx','ty','on','G','offX','offY');from=RS.ooze(from,n,b.id,b.w,b.h,b.x,b.y,Math.cos(b.th),Math.sin(b.th),b.cx,b.cy,u,v,Math.max(1.5,wide*.3));unlay(b,'tx','ty','on','G');if(from>=0)widen(b,16);}
   if(NUM[64]){geom(b);props(b);}return NUM[65];}
 // clean gold and indium have no skin of oxide: pressed together hard enough to flow, two pieces become one, cold
@@ -291,7 +293,7 @@ function bake(b){const c=Math.cos(b.th),s=Math.sin(b.th);let x0=1e9,y0=1e9,x1=-1
   x0=Math.floor(x0)-4;y0=Math.floor(y0)-4;const w=Math.ceil(x1)-x0+5,h=Math.ceil(y1)-y0+5,G2=new Int32Array(w*h).fill(-1),wait=[];
   for(let i=0;i<b.n;i++)if(b.on[i]){const x=Math.round(b.lx[i])-x0,y=Math.round(b.ly[i])-y0,j=y*w+x;if(G2[j]<0){G2[j]=i;b.tx[i]=x;b.ty[i]=y;}else wait.push(i,x,y);}
   for(let q=0;q<wait.length;q+=3){const i=wait[q],x=wait[q+1],y=wait[q+2];let r=1,ok=false;for(;r<60&&!ok;r++){let bd=1e9,bx=0,by=0;for(let v=-r;v<=r;v++)for(let u=-r;u<=r;u+=abs(v)===r?1:2*r){const p=x+u,z=y+v;if(p<1||z<1||p>=w-1||z>=h-1||G2[z*w+p]>=0)continue;const d=u*u+v*v;if(d<bd){bd=d;bx=p;by=z;}}if(bd<1e9){G2[by*w+bx]=i;b.tx[i]=bx;b.ty[i]=by;ok=true;}}if(!ok)b.on[i]=0;}
-  b.w=w;b.h=h;b.G=G2;b.offX=new Float32Array(h);b.offY=new Float32Array(w);b.sX=new Float32Array(h);b.sY=new Float32Array(w);b.bent=false;b.cx-=x0;b.cy-=y0;geom(b);props(b);}
+  b.w=w;b.h=h;b.G=G2;b.offX=new Float32Array(h);b.offY=new Float32Array(w);b.sX=new Float32Array(h);b.sY=new Float32Array(w);b.bent=false;b.net=b.sim=null;b.cx-=x0;b.cy-=y0;geom(b);props(b);}
 // after a move: find what overlaps and let the softer side give
 function mould(b,l){
   const c=Math.cos(b.th),s=Math.sin(b.th),own=[],other=new Map();let nx=0,ny=0;for(const p of l)if(p.gave||!b.gives){nx+=p.nx*(p.jn+1e-6);ny+=p.ny*(p.jn+1e-6);}const m=Math.hypot(nx,ny);if(!m)return;nx/=m;ny/=m;
@@ -310,6 +312,7 @@ function touches(b){
     let m=Math.hypot(nx,ny);if(m<1||(nx*p.ox+ny*p.oy)/m>-.2){nx=-p.ox;ny=-p.oy;m=1;}p.nx=nx/m;p.ny=ny/m;p.deep=solidFor(Math.round(p.px),Math.round(p.py),b.id);
     const j=p.gx>=0&&p.gy>=0&&p.gx<W&&p.gy<Hh?p.gy*W+p.gx:-1;p.j=j;p.o=j>=0&&F[j]===2?bod.get(B[j]):null;p.jn=0;p.jt=0;}
   return l;}
+const asleep=b=>b.nap&&b.still>24&&!b.sim;
 function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts apart and apply friction
   let hitV=0;for(const p of l){p.rx=p.px-b.x;p.ry=p.py-b.y;let o=p.o;p.hard=o&&(b.vx-b.om*p.ry-o.vx+o.om*(p.py-o.y))*p.nx+(b.vy+b.om*p.rx-o.vy-o.om*(p.px-o.x))*p.ny<-.35;p.w=o=o&&o.still>8&&!p.hard?null:o; /* a piece at rest carries what lies on it like the ground does; only a real blow wakes it */p.sx=o?p.px-o.x:0;p.sy=o?p.py-o.y:0;
     const rn=p.rx*p.ny-p.ry*p.nx,rt=p.rx*p.nx+p.ry*p.ny;let a=1/b.m+rn*rn/b.I,t=1/b.m+rt*rt/b.I;if(o){const q=p.sx*p.ny-p.sy*p.nx,w=p.sx*p.nx+p.sy*p.ny;a+=1/o.m+q*q/o.I;t+=1/o.m+w*w/o.I;}p.kn=1/a;p.kt=1/t;
@@ -319,6 +322,8 @@ function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts ap
   for(let it=0;it<8;it++)for(const p of l){const o=p.w,vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0);
     let j=(p.bias-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.min(p.top,Math.max(0,was+j));j=p.jn-was;push(p,p.nx*j,p.ny*j);
     const tx=-p.ny,ty=p.nx,vt=(b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0))*tx+(b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0))*ty,cap=.55*p.jn,w=p.jt;p.jt=Math.max(-cap,Math.min(cap,w-vt*p.kt));push(p,tx*(p.jt-w),ty*(p.jt-w));}
+  // a piece whose net is alive feels each push where it lands, not as a whole
+  for(const p of l){const o=p.w;if(!o||!o.sim||!(p.jn||p.jt))continue;const x=p.nx*p.jn-p.ny*p.jt,y=p.ny*p.jn+p.nx*p.jt;o.vx+=x/o.m;o.vy+=y/o.m;o.om+=(p.sx*y-p.sy*x)/o.I;o.sim.hits.push(p.j,-x,-y);}
   for(const p of l)if(p.y&&p.jn>p.top*.97){p.gave=true;b.gives=1;}
   return hitV;}
 
@@ -328,11 +333,11 @@ function stress(b,l,kick){
   const sup=l.filter(p=>p.ny*grav<-.35);if(!sup.length||b.live<24)return false;
   const c=Math.cos(b.th),s=Math.sin(b.th),n=b.n,X=new Int16Array(n),Y=new Int16Array(n);let x0=1e4,x1=-1e4,y0=1e4,y1=-1e4;
   for(let i=0;i<n;i++)if(b.on[i]){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,x=X[i]=Math.round(b.x+c*u-s*v),y=Y[i]=Math.round(b.y+s*u+c*v)*grav;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const nr=y1-y0+1,nc=x1-x0+1,mk=q=>({n:new Float32Array(q),s:new Float64Array(q),ss:new Float64Array(q),lo:new Float32Array(q).fill(1e4),hi:new Float32Array(q).fill(-1e4),sc:new Float64Array(q),st:new Float64Array(q),w:new Float64Array(q),wx:new Float64Array(q),p:new Float64Array(q),u:new Float32Array(q),m:new Float32Array(q)}),r=mk(nr),q=mk(nc),g=1+kick;
-  const tally=(o,k,p,t,kk,hd)=>{o.n[k]++;o.s[k]+=p;o.ss[k]+=p*p;if(p<o.lo[k])o.lo[k]=p;if(p>o.hi[k])o.hi[k]=p;o.sc[k]+=strength(t,kk,0)*hd;o.st[k]+=strength(t,kk,1)*hd;};
+  const nr=y1-y0+1,nc=x1-x0+1,mk=q=>({n:new Float32Array(q),s:new Float64Array(q),ss:new Float64Array(q),lo:new Float32Array(q).fill(1e4),hi:new Float32Array(q).fill(-1e4),sc:new Float64Array(q),st:new Float64Array(q),w:new Float64Array(q),wx:new Float64Array(q),p:new Float64Array(q),u:new Float32Array(q),m:new Float32Array(q),mn:new Float32Array(q).fill(1e9)}),r=mk(nr),q=mk(nc),g=1+kick;
+  const tally=(o,k,p,t,kk,hd)=>{o.n[k]++;o.s[k]+=p;o.ss[k]+=p*p;if(p<o.lo[k])o.lo[k]=p;if(p>o.hi[k])o.hi[k]=p;{const z=strength(t,kk,0)*hd;o.sc[k]+=z;if(z<o.mn[k])o.mn[k]=z;}o.st[k]+=strength(t,kk,1)*hd;};
   let tot=0,tx=0;const add2=(x,y,w)=>{const a=Math.max(0,Math.min(nr-1,y-y0)),d=Math.max(0,Math.min(nc-1,x-x0));r.w[a]+=w;r.wx[a]+=w*(x-x0);q.w[d]+=w;};
   const lift=1-Math.min(.95,b.buoy/b.m),shaken=ripOn&&b.wave>0;
-  for(let i=0;i<n;i++)if(b.on[i]){const x=X[i],y=Y[i],t=b.t[i],w=Math.min(25,DN[t])*g*lift;const hd=1+.9*Math.max(b.sX[b.ty[i]],b.sY[b.tx[i]]);tally(r,y-y0,x-x0,t,b.k[i],hd);tally(q,x-x0,y-y0,t,b.k[i],hd);add2(x,y,w);if(shaken){const yy=y*grav;if(x>=0&&x<W&&yy>=0&&yy<Hh){const e=SHM[CI[yy*W+x]]*SHOCK;r.p[y-y0]+=e;q.p[x-x0]+=e;}}tot+=w;tx+=w*(x-x0);}
+  for(let i=0;i<n;i++)if(b.on[i]){const x=X[i],y=Y[i],t=b.t[i],w=Math.min(25,DN[t])*g*lift;const hd=b.net?1+.9*hardOf(b,i):1;tally(r,y-y0,x-x0,t,b.k[i],hd);tally(q,x-x0,y-y0,t,b.k[i],hd);add2(x,y,w);if(shaken){const yy=y*grav;if(x>=0&&x<W&&yy>=0&&yy<Hh){const e=SHM[CI[yy*W+x]]*SHOCK;r.p[y-y0]+=e;q.p[x-x0]+=e;}}tot+=w;tx+=w*(x-x0);}
   for(const [x,y,w] of b.load){add2(x,y*grav,w*g);tot+=w*g;tx+=w*g*(Math.max(x0,Math.min(x1,x))-x0);}
   // share the weight between the supports so that they balance it
   let mx=0;for(const p of sup)mx+=p.px-x0;mx/=sup.length;let sq=0;for(const p of sup)sq+=(p.px-x0-mx)**2;const off=tx/tot-mx;let sum=0;
@@ -341,24 +346,18 @@ function stress(b,l,kick){
   // mixed pieces (bars in concrete): only what lies on the pulled side of a cut resists the pull, and the further from the middle, the more
   let mixed=false;{let t0=-1;for(let i=0;i<n;i++)if(b.on[i]){if(t0<0)t0=b.t[i];else if(b.t[i]!==t0){mixed=true;break;}}}
   if(mixed)for(const o of [r,q])o.e=[0,1,2,3].map(()=>new Float64Array(o.n.length));
-  if(mixed)for(let i=0;i<n;i++)if(b.on[i]){const t=strength(b.t[i],b.k[i],1)*(1+.9*Math.max(b.sX[b.ty[i]],b.sY[b.tx[i]])),y=Y[i]-y0,x=X[i]-x0;for(const [o,k,p] of [[r,y,x],[q,x,y]]){const z=p-o.s[k]/o.n[k],a=z>0?0:2;o.e[a][k]+=t*abs(z);o.e[a+1][k]+=abs(z);}}
+  if(mixed)for(let i=0;i<n;i++)if(b.on[i]){const t=strength(b.t[i],b.k[i],1)*(b.net?1+.9*hardOf(b,i):1),y=Y[i]-y0,x=X[i]-x0;for(const [o,k,p] of [[r,y,x],[q,x,y]]){const z=p-o.s[k]/o.n[k],a=z>0?0:2;o.e[a][k]+=t*abs(z);o.e[a+1][k]+=abs(z);}}
   const pull=(o,k,far)=>{if(mixed){const a=far?0:2,w=o.e[a+1][k];if(w>0)return o.e[a][k]/w;}return o.st[k]/o.n[k];}; // far: the side with the larger coordinate is pulled
   let best=0,calm=0,axis=0,at=0,turn=1,soft=0;for(const p of l)if(yieldOf(b.t[p.i],b.k[p.i])<SOFTY)soft++;soft=soft*2>l.length;if(soft&&b.near>(b.hi-b.lo)*.45)return false; // soft metal squashes where it is pressed (see mould), so only a pull can tear it
 
   let N=0,Mx=0,Sh=0;const side2=QA/G/g;for(let y=0;y<nr-1;y++){N+=r.w[y];Mx+=r.wx[y]+Sh;if(QA)Sh+=Math.max(0,r.w[y])*side2; /* in an earthquake the weight above also leans on every row below */const k=r.n[y];if(!k)continue;const xc=r.s[y]/k,J=r.ss[y]-k*xc*xc+k/12,bend=abs(Mx-N*xc)*((r.hi[y]-r.lo[y])/2+.5)/J,sg=N/k,pl=pull(r,y,Mx<N*xc),u=soft?Math.max(0,bend-sg)/pl:Math.max((sg+bend)/(r.sc[y]/k),(bend-sg)/pl)+(shaken?r.p[y]/r.st[y]:0);r.u[y]=u;calm=Math.max(calm,u-(shaken?r.p[y]/r.st[y]:0));r.m[y]=Mx-N*xc;if(u>best&&y>0){best=u;axis=0;at=y+y0;turn=Mx-N*xc;}}
   let V=0,Mm=0;for(let x=0;x<nc-1;x++){V+=q.w[x];const k=q.n[x];if(k){const yc=q.s[x]/k,J=q.ss[x]-k*yc*yc+k/12,u=abs(Mm+V*.5)*((q.hi[x]-q.lo[x])/2+.5)/J/pull(q,x,Mm+V*.5<0)+(shaken?q.p[x]/q.st[x]:0);q.u[x]=u;calm=Math.max(calm,u-(shaken?q.p[x]/q.st[x]:0));q.m[x]=Mm+V*.5;if(u>best&&x>0){best=u;axis=1;at=x+x0;turn=Mm+V*.5;}}Mm+=V;}
   b.util=best;for(let z=0;z<b.draw.length;z++){const i=b.di[z];if(b.on[i])SV[b.draw[z]]=Math.max(r.u[Y[i]-y0],q.u[X[i]-x0]);}
+  // one leg that has gone soft in the heat is not seen in the average of a cut, so the weakest cell counts too: then the net finds out whether the rest can take over
+  if(best<=1&&!soft){let w=0,N1=0;for(let y=0;y<nr-1;y++){N1+=r.w[y];if(r.n[y]&&y>0)w=Math.max(w,N1/r.n[y]/r.mn[y]);}if(w>1&&w>(b.held||0)*1.15&&goSoft(b)){b.held=w;return false;}}
   if(best<=1||calm<=1&&DUC[b.t[0]]>8)return false; // a shock is gone too soon to bend tough metal, but it can crack what is brittle
-  // ductile material yields first: it bends at the worst cut, hardens as it stretches, and only tears once it runs out of stretch
-  {let D=0,cnt=0,ix=0,iy=0;for(let i=0;i<n;i++)if(b.on[i]&&(axis?X[i]:Y[i])===at){const t=b.t[i],m=ML[t];D+=DUC[t]*(m<8e9&&b.k[i]>m*.5?2:1);ix+=b.tx[i];iy+=b.ty[i];cnt++;}
-    if(cnt){D=soft?D/cnt/100*3:best>30?0:D/cnt/100*1.3;const up=abs(c)>=.7071,col=axis?up:!up,i0=Math.round(col?ix/cnt:iy/cnt),st=col?b.sY:b.sX,off=col?b.offY:b.offX,w=off.length;
-      if(st[i0]<D&&w>4){const d=Math.min(.07,.006+(best-1)*.03),sc=up?sgn(c):sgn(s),o=axis?q:r,base=axis?x0:y0,m=o.u.length;
-        // every stretch that carries more than it can takes its share of the bend, so a beam sags in a curve that follows its load
-        const loc=new Float64Array(m),num=new Uint16Array(m);for(let i=0;i<n;i++)if(b.on[i]){const p=(axis?X[i]:Y[i])-base;loc[p]+=col?b.tx[i]:b.ty[i];num[p]++;}
-        const bin=Math.max(1,Math.ceil(m/40)),bits=[];let all=0;for(let p=0;p<m;p+=bin){let e=0,at2=0,mo=0;for(let y=p;y<p+bin&&y<m;y++)if(o.u[y]>1&&num[y]){const v=o.u[y]-1;e+=v;at2+=v*loc[y]/num[y];mo+=v*sgn(o.m[y]);}if(e>0){bits.push([e,at2/e,mo<0?-1:1]);all+=e;}}
-        if(!all)bits.push([all=1,i0,turn<0?-1:1]);
-        for(const [e,i1,f] of bits){const h=d*e/all;for(let j=0;j<w;j++){const z=j-i1,mag=Math.sqrt(z*z+9)-3;if(abs(z)<=4)st[j]+=h;if(axis)off[j]+=sc*f*grav*h*.5*mag;else if(z*sc*grav<0)off[j]+=(up?sc:-sc)*f*h*mag;}}
-        if(b.live>60&&(METAL[b.t[0]]||RING[b.t[0]][1]>.3))heard('groan',b.x,b.y,Math.sqrt(b.live));b.bent=true;geom(b);props(b);b.cool=1;return false;}}}
+  // what can stretch does not snap: from here on its net is simulated, and it gives where and as far as the forces in it say
+  {let D=0,cnt=0;for(let i=0;i<n;i++)if(b.on[i]&&(axis?X[i]:Y[i])===at){D+=stretchOf(b.t[i],b.k[i]);cnt++;}D/=cnt||1;if(D>=.012&&best<30){if(b.hold&&best<b.hold*1.12)return false;if(goSoft(b))return false;if(lattice(b)&&best<1.15+Math.min(.45,D))return false;} /* thin struts give a little before they part */}
   if(soft&&best<4)return false;
   // crack along the worst cut, with a ragged edge and some rubble
   const side=new Uint8Array(n),rag=[];let z=0;for(let i=0;i<500;i++){z=Math.max(-2,Math.min(2,z+(R()*3|0)-1));rag.push(z);}
@@ -388,19 +387,20 @@ function heap(b,p,v){const g0=p[6],x0=g0%W;let g=-1,j=g0,n=0;
       // it was hanging over a drop: let it fall from there
     }}
   if(g<0)return false;T[g]=p[0];MELT[g]=p[7];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];F[g]=0;S[g]=stamp;const f=abs(v);VX[g]=f>.8?(side||sgn(x0-b.x))*R()*f*.55:0;VY[g]=f>.8?-grav*R()*f*.5:0;return true;}
-function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const old=mkN,nw=mkN+1,core=rust&&fits(b);let gs=[],is=[],cov=[],vac=[];const fluid=[];
-  if(core){tell();lay(b,'t','a','k','l','c','on','draw','di','G');if(b.bent)lay(b,'lx','ly','offX','offY');RS.lift(b.draw.length);unlay(b,'t','a','k','l','c');RS.place(b.n,b.draw.length,b.id,b.w,b.h,b.bent?1:0,old,b.x,b.y,c,s,b.cx,b.cy);
+function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const old=mkN,nw=mkN+1,core=rust&&fits(b)&&!b.net;let gs=[],is=[],cov=[],vac=[];const fluid=[];
+  if(core){tell();lay(b,'t','a','k','l','c','on','draw','di','G');RS.lift(b.draw.length);unlay(b,'t','a','k','l','c');RS.place(b.n,b.draw.length,b.id,b.w,b.h,0,old,b.x,b.y,c,s,b.cx,b.cy);
     gs=DNEW.slice(0,NUM[64]);is=DNI.slice(0,NUM[64]);cov=DCOV.slice(0,NUM[65]);vac=DVAC.slice(0,NUM[66]);b.hid=NUM[67];b.lo=NUM[68];b.hi=NUM[69];}
   else{pull2(b);for(const g of b.draw)if(F[g]===2&&B[g]===b.id)MK[g]=old;
   b.lo=W;b.hi=0;
+  if(b.net)netPaint(b,old,nw,gs,is,cov);else{
   // tight bounds of the turned rectangle
-  let ax=1e4,bx2=-1e4,ay=1e4,by=-1e4;let u0=0,u1=b.w-1,v0=0,v1=b.h-1;if(b.bent){u0=v0=1e4;u1=v1=-1e4;for(let i=0;i<b.n;i++)if(b.on[i]){const u=b.lx[i],v=b.ly[i];if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v;}}
+  let ax=1e4,bx2=-1e4,ay=1e4,by=-1e4;const u0=0,u1=b.w-1,v0=0,v1=b.h-1;
   for(const u of [u0-b.cx-.5,u1-b.cx+.5])for(const v of [v0-b.cy-.5,v1-b.cy+.5]){const x=b.x+c*u-s*v,y=b.y+s*u+c*v;ax=Math.min(ax,x);bx2=Math.max(bx2,x);ay=Math.min(ay,y);by=Math.max(by,y);}
   for(let y=Math.max(0,Math.floor(ay));y<=Math.min(Hh-1,Math.ceil(by));y++)for(let x=Math.max(0,Math.floor(ax));x<=Math.min(W-1,Math.ceil(bx2));x++){
-    const dx=x-b.x,dy=y-b.y,pf=c*dx+s*dy+b.cx,qf=c*dy-s*dx+b.cy;let p=Math.round(pf),q=Math.round(qf);if(b.bent)for(let z=0;z<4;z++){const a=p<0?0:p>=b.w?b.w-1:p;q=Math.round(qf-b.offY[a]);const e=q<0?0:q>=b.h?b.h-1:q;p=Math.round(pf-b.offX[e]);}
+    const dx=x-b.x,dy=y-b.y,pf=c*dx+s*dy+b.cx,qf=c*dy-s*dx+b.cy;const p=Math.round(pf),q=Math.round(qf);
     if(p<0||q<0||p>=b.w||q>=b.h)continue;const i=b.G[q*b.w+p];if(i<0||!b.on[i])continue;const g=y*W+x;
     if(MK[g]!==old){if(solidFor(x,y,b.id)&&!loose(g)){b.hid++;continue;}cov.push(g);}
-    MK[g]=nw;gs.push(g);is.push(i);if(x<b.lo)b.lo=x;if(x>b.hi)b.hi=x;}}
+    MK[g]=nw;gs.push(g);is.push(i);if(x<b.lo)b.lo=x;if(x>b.hi)b.hi=x;}}}
   b.lost=b.live-gs.length;
   if(!gs.length){for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;if(edges){T[g]=0;K[g]=AMB[g/W|0];}}bod.delete(b.id);return;}
   if(!core)for(const g of b.draw)if(MK[g]===old){vac.push(g);MK[g]=0;}
@@ -452,8 +452,9 @@ function chunks(){tell();
     let hurt=false;for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(T[g]&&F[g]===2&&B[g]===b.id){if(b.t[b.di[q]]!==T[g])b.t[b.di[q]]=T[g];}else if(b.on[b.di[q]]){b.on[b.di[q]]=0;hurt=true;}}
     if(hurt){pull2(b);if(b.on.every(v=>!v)){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);}else{for(let q=0;q<b.draw.length;q++)if(!b.on[b.di[q]]&&F[b.draw[q]]===2&&B[b.draw[q]]===b.id){T[b.draw[q]]=0;F[b.draw[q]]=0;}separate(b);}}
   }
+  softN=0;for(const b of bod.values())if(b.sim)softN+=b.net.links.length>>2;
   for(const b of [...bod.values()]){
-    if(!bod.has(b.id))continue;b.age++;if(b.nap&&b.still>24)continue;b.load=[];if(b.car)for(const [k,e] of b.car)if(tick-e.t>7||!bod.has(k))b.car.delete(k);else for(const q of e.l)b.load.push(q); /* pieces at rest are looked at every sixth step, each in its own turn */if(b.cool)b.cool--;
+    if(!bod.has(b.id))continue;b.age++;if(b.nap&&b.still>24&&!b.sim)continue;b.load=[];if(b.car)for(const [k,e] of b.car)if(tick-e.t>7||!bod.has(k))b.car.delete(k);else if(b.sim&&!asleep(bod.get(k)))continue;else for(const q of e.l)b.load.push(q); /* pieces at rest are looked at every sixth step, each in its own turn */if(b.cool)b.cool--;
     // water holding it up, air pushing it, loose material piled on it
     const rows=new Map();let pu=0,pv=0,pt=0,mu=0,mv=0,mt=0,fuel=false,vib=-1,lo=W,hi=0;const heavy=(tick+b.id)%6===0,tops=heavy?[]:null;
     const core=rust&&b.draw.length<=MAP.maxc>>1;let got=null;if(core){DSK.draw.set(b.draw);RS.feel(b.draw.length,b.id,b.x,b.y,VIB,I.FUEL,MAGN,pressing?1:0,heavy?1:0);got=NUM.slice(64,78);[pu,pv,pt,mu,mv,mt,lo,hi,vib]=got;fuel=got[9]>0;if(heavy)for(let q=0;q<got[13];q++)tops.push([DTOP[q*3],DTOP[q*3+1],DTOP[q*3+2]]);}
@@ -470,6 +471,9 @@ function chunks(){tell();
     const dr=.03*f*Math.min(3,buoy/b.m+.3);b.vx*=1-dr-.002;b.vy*=1-dr-(AIRM?.002:0);b.om*=1-dr*2-.003;
     if(fuel)b.om=b.om*.7-Math.sin(b.th)*.004; // anything carrying rocket fuel gets a simple guidance system, or it would tumble
     b.vx+=QA;if(abs(pu)+abs(pv)>b.m*G*.35||abs(QA)>G*.02){b.still=0;b.quiet=false;b.mark=null;} // a steady pull must be able to get a resting piece going
+    if(b.sim){if(b.pile)b.load.push(...b.pile);const r=softStep(b);redraw(b);if(!bod.has(b.id))continue;if(b.sim.broke){b.sim.broke=false;pull2(b);const l2=separate(b);if(l2.length!==1||l2[0]!==b){heard('snap',b.x,b.y,Math.sqrt(b.live),b.t[0]);shake=Math.min(6,shake+Math.sqrt(b.m)*.02);continue;}}
+      if(b.sim&&b.sim.age%8===0&&renet(b)){redraw(b);const l2=separate(b);if(l2.length!==1||l2[0]!==b||!b.sim)continue;}
+      if(b.sim&&(b.sim.calm>18||b.live<40&&b.sim.age>20&&b.sim.calm>4))goStiff(b);const w=Math.max(r.hit,r.dug),v=w-(b.felt||0);b.felt=Math.max(w,(b.felt||0)*.97);if(v>.5&&r.l.length){const p=r.l.find(p=>p.jn>0)||r.l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});shake=Math.min(6,shake+Math.sqrt(b.m)*v*.01);const q=Math.min(1,.25+b.m/900)*Math.min(1,2/Math.sqrt(r.l.length));for(const p of r.l)if(p.jn>0){ripHit(p.px|0,p.py|0,v,q*.5);if(p.j>=0)ripHit(p.gx,p.gy,v,q);if(p.j>=0&&T[p.j]===VIB)L[p.j]=Math.min(3000,L[p.j]+b.m*v*v/r.l.length*.5);}}continue;}
     const pre=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad,parts2=pre<.3?1:1/((Math.min(12,Math.ceil(pre/.8)||1))+1);b.gives=0;b.thud=0;let l=touches(b),hitV=solve(b,l,parts2),soft=false,dug=b.dug;
     b.vx=Math.max(-9,Math.min(9,b.vx));b.vy=Math.max(-9,Math.min(9,b.vy));b.om=Math.max(-4/b.rad,Math.min(4/b.rad,b.om));
     const sp=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad;
@@ -499,6 +503,6 @@ function chunks(){tell();
       shake=Math.min(6,shake+Math.sqrt(b.m)*hitV*.012);if(AIRM&&l[0]&&l[0].j>=0)AP[cell4(l[0].j)]+=Math.min(10,Math.sqrt(b.m)*hitV*.03);
       if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){heard('shatter',b.x,b.y,Math.sqrt(b.live));for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}bod.delete(b.id);continue;}}
     const rung=ripOn&&b.wave*SHOCK>150&&(tick+b.id)%2===0; // a wave is through a beam in a few steps, so look more often while one is
-    if(l.length&&!b.cool&&(hitV>.9||heavy||rung)){if(b.pile)b.load.push(...b.pile);stress(b,l,soft?0:Math.min(5,Math.max(0,hitV-.3)*1.1));}
+    if(l.length&&!b.cool&&(hitV>.9||heavy||rung)){if(b.pile)b.load.push(...b.pile);pull2(b); /* how hot it is now */stress(b,l,soft?0:Math.min(5,Math.max(0,hitV-.3)*1.1));}
   }
 }

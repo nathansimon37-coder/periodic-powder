@@ -1,0 +1,136 @@
+/* ---------- soft bodies ----------
+   Every solid piece carries a net of mass points a few cells apart, tied by springs along its sides and diagonals. As long as a piece carries its load it moves as
+   one rigid block, which is what real solids look like at this size and costs little. Once some part of it is loaded past its strength (see stress), the net itself
+   is simulated: each point has its own speed, each spring can only pull or push as hard as the material around it allows at its temperature, and a spring that has
+   to give keeps its new length. Bending, sagging, denting, folding and tearing are whatever comes out of that. When it has come to rest it is a rigid block again, in its new shape. */
+const SUB=6,softNow=[];let softN=0;
+// how far a material stretches before it tears, as a share of its length. Warm metal takes more, and glass and stone turn from brittle to doughy as they near melting
+const stretchOf=(t,k)=>{const m=ML[t];let d=DUC[t]/100*(METALLIC[t]&&DUC[t]>=8?1.8:1); /* elongation is measured over a long bar: where it finally tears, metal has stretched about twice as far */if(m<8e9&&m>0){const x=k/m;if(x>.5)d*=1+Math.min(1,(x-.5)*4);if(!METALLIC[t]&&t!==WATER&&!IG[t]&&x>.72)d+=(x-.72)*2.2;}return d;};
+// the net is laid so that its lines run along the faces of the piece, with a whole number of squares through its thickness: a beam is as strong as it is thick
+function lineUp(b,s){const hx=new Uint32Array(s),hy=new Uint32Array(s),e=b.edge;for(let q=0;q<e.length;q+=3){const i=e[q];if(!b.on[i])continue;if(e[q+1]&&!e[q+2])hx[(b.tx[i]+(e[q+1]>0?1:0))%s]++;if(e[q+2]&&!e[q+1])hy[(b.ty[i]+(e[q+2]>0?1:0))%s]++;}
+  const best=h=>{let m=0;for(let q=1;q<s;q++)if(h[q]>h[m])m=q;return(s-m)%s;},px=best(hx),py=best(hy);if(!px&&!py)return;const w=b.w+px,h=b.h+py,G2=new Int32Array(w*h).fill(-1);for(let y=0;y<b.h;y++)G2.set(b.G.subarray(y*b.w,y*b.w+b.w),(y+py)*w+px);b.G=G2;
+  for(let i=0;i<b.n;i++){b.tx[i]+=px;b.ty[i]+=py;b.lx[i]+=px;b.ly[i]+=py;}for(const [f,n,p] of [['offX',h,py],['sX',h,py],['offY',w,px],['sY',w,px]]){const o=b[f],q=new Float32Array(n);q.fill(o[0],0,p);q.set(o,p);b[f]=q;}b.cx+=px;b.cy+=py;b.w=w;b.h=h;}
+function net(b){const thick=6*b.live/(b.edge.length||1),s0=Math.max(2,Math.min(6,Math.round(thick/Math.ceil(thick/6.5))));let s=s0;while((Math.ceil(b.w/s)+1)*(Math.ceil(b.h/s)+1)>1800)s++;lineUp(b,s);const nw=Math.ceil(b.w/s)+1,nh=Math.ceil(b.h/s)+1,n=nw*nh,o={s,nw,nh,n,x:new Float32Array(n),y:new Float32Array(n),rest:new Float32Array(n*4),pl:new Float32Array(n*4),dead:new Uint8Array(n*4),ct:new Float32Array(n*4),cc:new Float32Array(n*4),du:new Float32Array(n*4),m:new Float32Array(n),qn:new Uint16Array(n)};
+  for(let i=0;i<n;i++){o.x[i]=(i%nw)*s-.5;o.y[i]=(i/nw|0)*s-.5;o.rest[i*4]=o.rest[i*4+1]=s;o.rest[i*4+2]=o.rest[i*4+3]=s*Math.SQRT2;}return o;}
+// ends of spring l: 0 across, 1 down, 2 and 3 the diagonals of the square below and right of point l>>2
+const endA=(o,l)=>(l&3)===3?(l>>2)+1:l>>2,endB=(o,l)=>{const n=l>>2,k=l&3;return k===0?n+1:k===1?n+o.nw:k===2?n+o.nw+1:n+o.nw;};
+// what each spring can carry follows from the cells around it, and so from their temperature
+function netFit(b){const o=b.net,{s,nw,n}=o,st=new Float32Array(n),sc=new Float32Array(n),sd=new Float32Array(n);o.m.fill(0);o.qn.fill(0);
+  for(let i=0;i<b.n;i++)if(b.on[i]){const q=(b.ty[i]/s|0)*nw+(b.tx[i]/s|0),u=(b.tx[i]+.5)/s%1,v=(b.ty[i]+.5)/s%1,t=b.t[i],k=b.k[i],w=Math.min(25,DN[t]),a=strength(t,k,1);o.qn[q]++;st[q]+=a;sc[q]+=strength(t,k,0);sd[q]+=a*stretchOf(t,k);o.m[q]+=w*(1-u)*(1-v);o.m[q+1]+=w*u*(1-v);o.m[q+nw]+=w*(1-u)*v;o.m[q+nw+1]+=w*u*v;}
+  o.ct.fill(0);o.cc.fill(0);o.du.fill(0);const add=(l,q,f)=>{const z=f*(.35+.65*o.qn[q]/(s*s))/s;o.ct[l]+=st[q]*z;o.cc[l]+=sc[q]*z;o.du[l]+=sd[q]*z;};
+  for(let q=0;q<n;q++)if(o.qn[q]){add(q*4,q,.35);add((q+nw)*4,q,.35);add(q*4+1,q,.35);add(q*4+5,q,.35);add(q*4+2,q,.21);add(q*4+3,q,.21);}
+  // a point that no cell sits next to is only a corner of the squares beside it: it follows the piece, whatever happens
+  o.own=new Uint8Array(n);for(let i=0;i<b.n;i++)if(b.on[i])o.own[nearPt(b,i)]=1;
+  const l=[];for(let q=0;q<n*4;q++)if(o.ct[q]>0){if(!(o.own[endA(o,q)]&&o.own[endB(o,q)])){const z=s*((q&3)>1?.21:.35),u=q>>2,k=[u,(q&3)===0?u-nw:(q&3)===1?u-1:-1].find(j=>j>=0&&o.qn[j])??u;o.ct[q]=st[k]/o.qn[k]*z;o.cc[q]=sc[k]/o.qn[k]*z;o.du[q]=1e6;if(o.dead[q]){o.dead[q]=0;o.rest[q]=(q&3)>1?s*1.4142:s;}}if(o.du[q]<1e6)o.du[q]/=o.ct[q];if(!o.dead[q])l.push(q);}o.links=Int32Array.from(l);}
+const netCopy=o=>{const q={...o};for(const k in o)if(ArrayBuffer.isView(o[k]))q[k]=o[k].slice();return q;};
+// where every cell is, from the points around it
+function netGeom(b){const o=b.net,{s,nw,x,y}=o;for(let i=0;i<b.n;i++){const a=b.tx[i]/s|0,c=b.ty[i]/s|0,q=c*nw+a,u=(b.tx[i]+.5)/s-a,v=(b.ty[i]+.5)/s-c,p=(1-u)*(1-v),e=u*(1-v),f=(1-u)*v,g=u*v;b.lx[i]=x[q]*p+x[q+1]*e+x[q+nw]*f+x[q+nw+1]*g;b.ly[i]=y[q]*p+y[q+1]*e+y[q+nw]*f+y[q+nw+1]*g;}}
+const nearPt=(b,i)=>{const s=b.net.s;return Math.round((b.ty[i]+.5)/s-1e-6)*b.net.nw+Math.round((b.tx[i]+.5)/s-1e-6);};
+// two neighbouring cells hold together unless the spring between their points has torn
+const wide=(o,l)=>{const a=endA(o,l),c=endB(o,l),R0=(l&3)>1?o.s*1.4142:o.s;return Math.hypot(o.x[c]-o.x[a],o.y[c]-o.y[a])>R0*3.2;};
+function torn(b,i,j){let p=nearPt(b,i),q=nearPt(b,j);if(p===q)return false;if(p>q)[p,q]=[q,p];const l=q===p+1?p*4:p*4+1;return b.net.dead[l]===1||wide(b.net,l);}
+function hardOf(b,i){const o=b.net,q=((b.ty[i]/o.s|0)*o.nw+(b.tx[i]/o.s|0))*4;return Math.min(1,Math.max(o.pl[q],o.pl[q+1],o.pl[q+2],o.pl[q+3])*3);}
+
+// a lattice of struts one or two cells thick is too fine for a net: it stays stiff and snaps where it is loaded most, unless heat softens it
+const lattice=b=>{if(b.net||b.live<=60||6*b.live/(b.edge.length||1)>=3.2)return false;for(let i=0;i<b.n;i+=3)if(b.on[i]&&b.k[i]>600)return false;return true;};
+function goSoft(b){if(b.sim)return true;if(softN>5000||lattice(b))return false;if(!b.net){b.net=net(b);b.bent=true;}netFit(b);const o=b.net,n=o.n,m={px:new Float64Array(n),py:new Float64Array(n),vx:new Float64Array(n),vy:new Float64Array(n),kept:0,la:new Float64Array(n),ag:new Float64Array(n*6),gx:new Float64Array(n),gy:new Float64Array(n),lam:new Float64Array(n*4),cj:new Float64Array(b.n),dx:new Float64Array(n*4),dy:new Float64Array(n*4),dd:new Float64Array(n*4),im:new Float64Array(n),hits:[],v0:null,age:0,calm:0,give:0};b.sim=m;softN+=o.links.length>>2;
+  const c=Math.cos(b.th),s=Math.sin(b.th);for(let i=0;i<n;i++){m.im[i]=o.m[i]>0?1/Math.max(.4,o.m[i]):0;const u=o.x[i]-b.cx,v=o.y[i]-b.cy,rx=c*u-s*v,ry=s*u+c*v;m.px[i]=b.x+rx;m.py[i]=b.y+ry;m.vx[i]=b.vx-b.om*ry;m.vy[i]=b.vy+b.om*rx;}
+  m.v0=[b.vx,b.vy,b.om];b.still=0;return true;}
+// back to one block: the net keeps its shape
+function goStiff(b){b.sim=null;b.hold=b.util||0;props(b);let out=0;for(let i=0;i<b.net.links.length;i++)out=Math.max(out,b.net.pl[b.net.links[i]]);if(b.lost>3+b.live*.03){pull2(b);bake(b);b.draw=b.draw.filter((g,q)=>b.on[b.di[q]]);b.di=b.di.filter(i=>b.on[i]);}}
+// the motion of the block as a whole, read off its points
+function netPose(b){const o=b.net,m=b.sim,n=o.n;let M2=0,x=0,y=0,vx=0,vy=0;for(let i=0;i<n;i++){const w=o.m[i];if(!w)continue;M2+=w;x+=w*m.px[i];y+=w*m.py[i];vx+=w*m.vx[i];vy+=w*m.vy[i];}
+  x/=M2;y/=M2;vx/=M2;vy/=M2;let J=0,Lz=0,A2=0,B2=0,rad=1;const c=Math.cos(b.th),s=Math.sin(b.th);
+  for(let i=0;i<n;i++){const w=o.m[i];if(!w)continue;const rx=m.px[i]-x,ry=m.py[i]-y,r=rx*rx+ry*ry;J+=w*r;Lz+=w*(rx*(m.vy[i]-vy)-ry*(m.vx[i]-vx));const u=o.x[i]-b.cx,v=o.y[i]-b.cy,a=c*u-s*v,d=s*u+c*v;A2+=w*(a*rx+d*ry);B2+=w*(a*ry-d*rx);if(r>rad)rad=r;}
+  b.th+=Math.atan2(B2,A2);b.x=x;b.y=y;b.vx=vx;b.vy=vy;b.I=Math.max(J,b.m*.3);b.om=Lz/b.I;b.rad=Math.sqrt(rad)+1;m.v0=[vx,vy,b.om];
+  const c2=Math.cos(b.th),s2=Math.sin(b.th);for(let i=0;i<n;i++){const rx=m.px[i]-x,ry=m.py[i]-y;o.x[i]=c2*rx+s2*ry+b.cx;o.y[i]=c2*ry-s2*rx+b.cy;}netGeom(b);}
+// where its outside touches something solid right now
+function netTouch(b){const m=b.sim,o=b.net,{s,nw}=o,e=b.edge,c=Math.cos(b.th),sn=Math.sin(b.th),out=[],st=Math.max(1,Math.round(e.length/3/420));
+  for(let q=0;q<e.length;q+=3*st){const i=e[q];if(!b.on[i])continue;const a=b.tx[i]/s|0,d=b.ty[i]/s|0,n=d*nw+a,u=(b.tx[i]+.5)/s-a,v=(b.ty[i]+.5)/s-d,w0=(1-u)*(1-v),w1=u*(1-v),w2=(1-u)*v,w3=u*v,px=m.px[n]*w0+m.px[n+1]*w1+m.px[n+nw]*w2+m.px[n+nw+1]*w3,py=m.py[n]*w0+m.py[n+1]*w1+m.py[n+nw]*w2+m.py[n+nw+1]*w3;
+    // which way the outside faces here, turned with the net
+    let ax=m.px[n+1]-m.px[n],ay=m.py[n+1]-m.py[n],al=Math.hypot(ax,ay)||1;ax/=al;ay/=al;const ex=e[q+1],ey=e[q+2],l=ex&&ey?.7071:1,ox=(ax*ex-ay*ey)*l,oy=(ay*ex+ax*ey)*l,gx=Math.round(px+ox*.55),gy=Math.round(py+oy*.55);if(!solidFor(gx,gy,b.id))continue;
+    let nx=0,ny=0;for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)if(solidFor(gx+x,gy+y,b.id)){nx-=x;ny-=y;}let z=Math.hypot(nx,ny);if(z<1||(nx*ox+ny*oy)/z>-.2){nx=-ox;ny=-oy;z=1;}nx/=z;ny/=z;
+    const j=gx>=0&&gy>=0&&gx<W&&gy<Hh?gy*W+gx:-1,O=j>=0&&F[j]===2?bod.get(B[j]):null,we=w0*w0*m.im[n]+w1*w1*m.im[n+1]+w2*w2*m.im[n+nw]+w3*w3*m.im[n+nw+1];if(!(we>0))continue;
+    const t0=b.t[i],y2=yieldOf(t0,b.k[i]);out.push({px,py,gx,gy,nx,ny,i,n,w0,w1,w2,w3,we,j,o:O,w:O&&O.still<=8?O:null,deep:solidFor(Math.round(px),Math.round(py),b.id)?.25:0,jn:0,jt:0,soft:false,max:1e9,y:y2});}
+  b.nc=b.near=out.length;return out;}
+const netArea=(m,q,c,d,e,f)=>{const {ag,vx,vy,im}=m,j=q*6,wx=ag[j]*f,wy=ag[j+1]*f,ux=ag[j+2]*f,uy=ag[j+3]*f;vx[e]+=wy*im[e];vy[e]-=wx*im[e];vx[q]-=wy*im[q];vy[q]+=wx*im[q];vx[d]-=uy*im[d];vy[d]+=ux*im[d];vx[c]+=uy*im[c];vy[c]-=ux*im[c];};
+const netPush=(m,p,x,y,nw)=>{const n=p.n,a=p.w0*m.im[n],b=p.w1*m.im[n+1],c=p.w2*m.im[n+nw],d=p.w3*m.im[n+nw+1];m.vx[n]+=x*a;m.vy[n]+=y*a;m.vx[n+1]+=x*b;m.vy[n+1]+=y*b;m.vx[n+nw]+=x*c;m.vy[n+nw]+=y*c;m.vx[n+nw+1]+=x*d;m.vy[n+nw+1]+=y*d;};
+const netMove=(m,p,x,y,nw)=>{const n=p.n,a=p.w0*m.im[n],b=p.w1*m.im[n+1],c=p.w2*m.im[n+nw],d=p.w3*m.im[n+nw+1];m.px[n]+=x*a;m.py[n]+=y*a;m.px[n+1]+=x*b;m.py[n+1]+=y*b;m.px[n+nw]+=x*c;m.py[n+nw]+=y*c;m.px[n+nw+1]+=x*d;m.py[n+nw+1]+=y*d;};
+/* One step of a piece whose net is alive. The forces on the block as a whole are already in b.vx, b.vy and b.om.
+   Every spring remembers the push or pull it carries from one moment to the next, so a load finds its way through the piece and stays there, and stiff things are stiff. */
+function softStep(b){const o=b.net,m=b.sim,{nw,s,rest,pl,dead,ct,cc,du}=o,n=o.n,{px,py,vx,vy,im,lam,cj,gx,gy}=m;m.age++;if(m.age%12===0){pull2(b);netFit(b);for(let i=0;i<n;i++)im[i]=o.m[i]>0?1/Math.max(.4,o.m[i]):0;}const links=o.links,k0=links.length;
+  {const a=b.vx-m.v0[0],c=b.vy-m.v0[1],w=b.om-m.v0[2];for(let i=0;i<n;i++)if(im[i]){gx[i]=a-w*(py[i]-b.y);gy[i]=c+w*(px[i]-b.x);}}
+  if((b.load.length||m.hits.length)&&grav){const at=new Map();for(let q=0;q<b.draw.length;q++)at.set(b.draw[q],b.di[q]);
+    for(let e=0;e<m.hits.length;e+=3){const i=at.get(m.hits[e]);if(i===undefined||!b.on[i]){b.vx+=m.hits[e+1]/b.m;b.vy+=m.hits[e+2]/b.m;for(let j=0;j<n;j++)if(im[j]){gx[j]+=m.hits[e+1]/b.m;gy[j]+=m.hits[e+2]/b.m;}continue;}
+      const a=b.tx[i]/s|0,d=b.ty[i]/s|0,q=d*nw+a,u=(b.tx[i]+.5)/s-a,v=(b.ty[i]+.5)/s-d,p={n:q,w0:(1-u)*(1-v),w1:u*(1-v),w2:(1-u)*v,w3:u*v};netPush({im,vx:gx,vy:gy},p,m.hits[e+1],m.hits[e+2],nw);}
+    for(const [x,y,w] of b.load){let i=at.get(y*W+x);if(i===undefined)i=at.get((y+grav)*W+x);if(i===undefined)continue;const q=nearPt(b,i);if(im[q])gy[q]+=Math.min(.5,w*G*im[q])*grav;}}
+  m.hits=[];let top=0;for(let i=0;i<n;i++)if(im[i]){const v=Math.hypot(vx[i]+gx[i],vy[i]+gy[i]);if(v>top)top=v;}const N2=Math.min(14,Math.max(SUB,Math.ceil(top/.7))),h=1/N2,every=Math.max(1,Math.floor(.7/(top*h+1e-6)));
+  // the first moments are slack: the net starts unloaded, and a load that comes on all at once would count double
+  const ease=1+2.5*Math.max(0,1-m.age/30),lim=h*G*ease,scale=m.n2?m.n2/N2:1;let l=[],hit=0,dug=0,give=0,broke=false;const damp=Math.pow(.95,h); /* a solid that only springs stops ringing at once; one that gives keeps moving */m.n2=N2;const la=m.la,ag=m.ag,sq2=[];for(let q=0;q<n;q++)if(o.qn[q])sq2.push(q);if(scale!==1){for(let e=0;e<n;e++)la[e]*=scale;for(let e=0;e<lam.length;e++)lam[e]*=scale;for(let e=0;e<cj.length;e++)cj[e]*=scale;}
+  const DX2=m.dx,DY2=m.dy,DD=m.dd;
+  // the books of energy: what the piece and the things it touches have at the start, and what weight and blows from outside put in
+  const moved=()=>{let e=0;for(let i=0;i<n;i++)if(im[i])e+=o.m[i]*(vx[i]*vx[i]+vy[i]*vy[i]);return e/2;},kin=O=>.5*(O.m*(O.vx*O.vx+O.vy*O.vy)+O.I*O.om*O.om),met=new Map();let had=moved(),put=0;const was0=new Map();
+  for(let z=0;z<N2;z++){
+    if(z%every===0){if(l.length){cj.fill(0);for(const p of l)cj[p.i]=p.jn;}l=netTouch(b);bed(b,l);for(const p of l){if(p.w&&!met.has(p.w)){if(p.w.sim)was0.set(p.w,[p.w.vx,p.w.vy,p.w.om]);const e=kin(p.w);met.set(p.w,e);had+=e;}p.jn=Math.min(cj[p.i],p.soft?p.max*h:1e9);p.first=true;}}
+    for(let i=0;i<n;i++)if(im[i]){const x=gx[i]*h,y=gy[i]*h;put+=o.m[i]*(x*(vx[i]+x/2)+y*(vy[i]+y/2));vx[i]+=x;vy[i]+=y;}
+    for(let e=0;e<k0;e++){const q=links[e];if(dead[q])continue;const a=endA(o,q),c=endB(o,q);let x=px[c]-px[a],y=py[c]-py[a];const d=Math.hypot(x,y)||1e-6;x/=d;y/=d;DX2[e]=x;DY2[e]=y;DD[e]=d;const f=lam[q];vx[a]+=x*f*im[a];vy[a]+=y*f*im[a];vx[c]-=x*f*im[c];vy[c]-=y*f*im[c];}
+    // squeezed solids do not get smaller: what goes in on one side has to come out on another. Every square pushes back until it has its size again
+    for(const q of sq2){const c=q+1,d=q+nw,e=q+nw+1,ux=(px[e]-px[q])/2,uy=(py[e]-py[q])/2,wx=(px[d]-px[c])/2,wy=(py[d]-py[c])/2,ar=2*(ux*wy-uy*wx),k=(wx*wx+wy*wy)*(im[q]+im[e])+(ux*ux+uy*uy)*(im[c]+im[d]),j=q*6;ag[j]=wx;ag[j+1]=wy;ag[j+2]=ux;ag[j+3]=uy;ag[j+4]=k>1e-9?1/k:0;const C2=ar-s*s*.97;ag[j+5]=C2<0?Math.max(-.5*s,C2*.25)*N2:C2*N2;
+      const f=C2<s*s*.1?la[q]:la[q]=0;if(f)netArea(m,q,c,d,e,f);}
+    for(const p of l){const q=p.n,vn=(vx[q]*p.w0+vx[q+1]*p.w1+vx[q+nw]*p.w2+vx[q+nw+1]*p.w3-(p.w?p.w.vx-p.w.om*(p.py-p.w.y):0))*p.nx+(vy[q]*p.w0+vy[q+1]*p.w1+vy[q+nw]*p.w2+vy[q+nw+1]*p.w3-(p.w?p.w.vy+p.w.om*(p.px-p.w.x):0))*p.ny;if(p.first){p.first=false;if(p.soft)dug=Math.max(dug,-vn-.1);else hit=Math.max(hit,-vn-.1);}netPush(m,p,p.nx*p.jn,p.ny*p.jn,nw);p.jt=0;}
+    // each pass hands a force on from one spring to the next, so in something long and thin it takes many passes before the far end knows of a load: most of them right at the start
+    const long=Math.max(nw,o.nh),turns=m.age===1&&z===0?Math.min(900,long*long*.6,1.5e6/k0)|0:m.age<12?6:3+(long>30&&k0<2500?3:0);
+    for(let it=0;it<Math.max(3,turns);it++){
+      for(let e1=0;e1<k0;e1++){const e=(it+z)&1?k0-1-e1:e1,q=links[e];if(dead[q])continue;const a=endA(o,q),c=endB(o,q),wa=im[a],wc=im[c],w=wa+wc;if(!w)continue;const x=DX2[e],y=DY2[e],vn=(vx[c]-vx[a])*x+(vy[c]-vy[a])*y,R0=(q&3)>1?s*1.4142:s,sq=rest[q]/R0,hd=(1+.9*Math.min(1,pl[q]*3))*lim;
+        const was=lam[q],now=Math.max(-cc[q]*hd*(sq<.6?1+(.6-sq)*30:1),Math.min(ct[q]*hd,was+(vn+Math.max(-.4,Math.min(.4,(DD[e]-rest[q])*.2))*N2)/w)),f=now-was;lam[q]=now;if(!f)continue;vx[a]+=x*f*wa;vy[a]+=y*f*wa;vx[c]-=x*f*wc;vy[c]-=y*f*wc;}
+      for(const q of sq2){const c=q+1,d=q+nw,e=q+nw+1,j=q*6,iv=ag[j+4];if(!iv)continue;const wx=ag[j],wy=ag[j+1],ux=ag[j+2],uy=ag[j+3],v=wy*(vx[e]-vx[q])-wx*(vy[e]-vy[q])-uy*(vx[d]-vx[c])+ux*(vy[d]-vy[c]),was=la[q],now=Math.max(0,was-(v+ag[j+5])*iv);if(now===was)continue;la[q]=now;netArea(m,q,c,d,e,now-was);}
+      for(const p of l){const q=p.n,O=p.w,rx=O?p.px-O.x:0,ry=O?p.py-O.y:0;let X=vx[q]*p.w0+vx[q+1]*p.w1+vx[q+nw]*p.w2+vx[q+nw+1]*p.w3,Y=vy[q]*p.w0+vy[q+1]*p.w1+vy[q+nw]*p.w2+vy[q+nw+1]*p.w3;if(O){X-=O.vx-O.om*ry;Y-=O.vy+O.om*rx;}const wo=O?1/O.m:0,k=p.we+wo,tx=-p.ny,ty=p.nx;
+        let j=p.jn;p.jn=Math.min(p.soft?p.max*h:1e9,Math.max(0,j-(X*p.nx+Y*p.ny)/k));j=p.jn-j;let t=p.jt;p.jt=Math.max(-.55*p.jn,Math.min(.55*p.jn,t-(X*tx+Y*ty)/k));t=p.jt-t;const x=p.nx*j+tx*t,y=p.ny*j+ty*t;if(!x&&!y)continue;netPush(m,p,x,y,nw);if(O){O.vx-=x/O.m;O.vy-=y/O.m;O.om-=(rx*y-ry*x)/O.I;if(O.sim)O.sim.hits.push(p.j,-x,-y);}}}
+    for(let i=0;i<n;i++)if(im[i]){const v=vx[i]*vx[i]+vy[i]*vy[i];if(v>81){const f=9/Math.sqrt(v);vx[i]*=f;vy[i]*=f;}px[i]+=vx[i]*h;py[i]+=vy[i]*h;}
+    for(const p of l)if(p.deep){netMove(m,p,p.nx*p.deep/p.we*.3,p.ny*p.deep/p.we*.3,nw);p.deep=0;}
+    // a spring at its limit has given: what it was stretched or squeezed by is its new length
+    for(let e=0;e<k0;e++){const q=links[e];if(dead[q])continue;const f=lam[q],R0=(q&3)>1?s*1.4142:s,hd=(1+.9*Math.min(1,pl[q]*3))*lim*.999,a=endA(o,q),c=endB(o,q),d=Math.hypot(px[c]-px[a],py[c]-py[a]),C2=d-rest[q];
+      const e0=R0*.015; /* so far it still springs back */if(du[q]<1e5&&(f>0&&C2>e0&&f>=ct[q]*hd||f<0&&C2<-e0&&f<=-cc[q]*hd)){const g=abs(C2)-e0;rest[q]=Math.max(R0*.25,rest[q]+sgn(C2)*g);pl[q]+=g/R0;give+=g;}
+      if(m.age>3&&du[q]<1e5&&f>0&&d/R0-1>Math.min(.9,du[q])){
+        // material that is pressed from the sides spreads without tearing, as a coin does under the press: cracks only open where it is pulled
+        const k=q&3,u=q>>2,P=k===0?Math.max(la[u],u>=nw?la[u-nw]:0):k===1?Math.max(la[u],u?la[u-1]:0):la[u];if(P*s>.25*ct[q]*lim&&d<R0*2.8)continue;dead[q]=1;lam[q]=0;broke=true;}}
+    // a square of material cannot be turned inside out
+    for(let q=0;q<n;q++)if(o.qn[q]){const a=q,c=q+1,d=q+nw,e=q+nw+1,ux=px[e]-px[a],uy=py[e]-py[a],wx=px[d]-px[c],wy=py[d]-py[c],A0=s*s*.4,ar=.5*(ux*wy-uy*wx);if(ar>=A0)continue;const g=ux*ux+uy*uy+wx*wx+wy*wy+1e-6,wt=(im[a]+im[c]+im[d]+im[e])/4;if(!wt)continue;const f=Math.min(.5,(A0-ar)/g)/wt*.4;
+      px[a]-=f*wy*im[a];py[a]+=f*wx*im[a];px[e]+=f*wy*im[e];py[e]-=f*wx*im[e];px[c]+=f*uy*im[c];py[c]-=f*ux*im[c];px[d]-=f*uy*im[d];py[d]+=f*ux*im[d];}
+    // what the points do against one another dies down inside the material
+    let M2=0,ux=0,uy=0,cx=0,cy=0;for(let i=0;i<n;i++)if(im[i]){const w=o.m[i];M2+=w;ux+=w*vx[i];uy+=w*vy[i];cx+=w*px[i];cy+=w*py[i];}
+    ux/=M2;uy/=M2;cx/=M2;cy/=M2;let J=0,Lz=0;for(let i=0;i<n;i++)if(im[i]){const w=o.m[i],x=px[i]-cx,y=py[i]-cy;J+=w*(x*x+y*y);Lz+=w*(x*(vy[i]-uy)-y*(vx[i]-ux));}const om=J?Lz/J:0;let rel=0;
+    for(let i=0;i<n;i++)if(im[i]){const x=ux-om*(py[i]-cy),y=uy+om*(px[i]-cx),a=vx[i]-x,c=vy[i]-y;vx[i]=x+a*damp;vy[i]=y+c*damp;const r=(abs(a)+abs(c))*Math.min(1,o.m[i]);if(r>rel)rel=r;}m.rel=rel;}
+  // material does not make energy: it can only give back what it was given, and only the part that its springs kept
+  {let now=moved();for(const O of met.keys())now+=kin(O);const may=Math.max(0,had+put)+m.kept;if(now>may&&now>1e-6){const f=Math.sqrt(may/now);for(let i=0;i<n;i++){vx[i]*=f;vy[i]*=f;}for(const O of met.keys()){O.vx*=f;O.vy*=f;O.om*=f;}m.kept=0;}else m.kept=(m.kept+(may-m.kept-now)*.25)*.85;}
+  for(const [O,v] of was0){O.vx=v[0];O.vy=v[1];O.om=v[2];}
+  cj.fill(0);for(const p of l)cj[p.i]=p.jn;netPose(b);if(give>.02*Math.sqrt(b.live)&&b.live>60&&tick-(b.moan||-99)>40&&(METAL[b.t[0]]||RING[b.t[0]][1]>.3)){b.moan=tick;heard('groan',b.x,b.y,Math.sqrt(b.live)*Math.min(1.5,give));}
+  if(m.rel<.05&&give<.01)m.calm++;else m.calm=0;
+  // has its shape changed over the last while? What only trembles under its load is done giving
+  if(m.age%20===0){let e=0,c=0,far=0;if(m.shape)for(let i=0;i<n;i++)if(o.own[i]){const x=o.x[i]-m.shape[0][i],y=o.y[i]-m.shape[1][i],d=x*x+y*y;e+=d;c++;if(d>far)far=d;}if(c&&e<c*.015&&far<.36)m.calm+=30;m.shape=[o.x.slice(),o.y.slice()];}m.gave=give;m.broke=broke;return{l,hit,dug};}
+/* Soft metal that has flowed far has no memory of the shape it came from. Its net is laid out anew over the shape it has now, moving as it moved, so it can go on flowing;
+   what thins out until nothing is left between two parts comes apart there by itself. */
+const flows=t=>METALLIC[t]&&DUC[t]>=30;
+function renet(b){const o=b.net,m=b.sim;if(m.age<8||!flows(b.t[b.on.indexOf(1)]))return false;let far=0;for(const q of o.links){const R0=(q&3)>1?o.s*1.4142:o.s,d=Math.hypot(o.x[endB(o,q)]-o.x[endA(o,q)],o.y[endB(o,q)]-o.y[endA(o,q)])/R0;if(o.du[q]<1e5&&(d>1.55||d<.5))far++;}if(far<3||far<o.links.length*.02&&m.age<40)return false;
+  const at=new Map(),{s,nw}=o;for(let q=0;q<b.draw.length;q++){const i=b.di[q];if(!b.on[i])continue;const a=b.tx[i]/s|0,d=b.ty[i]/s|0,n=d*nw+a,u=(b.tx[i]+.5)/s-a,v=(b.ty[i]+.5)/s-d,w0=(1-u)*(1-v),w1=u*(1-v),w2=(1-u)*v,w3=u*v,f=k=>k[n]*w0+k[n+1]*w1+k[n+nw]*w2+k[n+nw+1]*w3;at.set(b.draw[q],[f(m.vx),f(m.vy)]);}
+  const n2=m.n2,had=b.live;softN-=o.links.length>>2;pull2(b);bake(b);if(b.live<had)props(b);if(!goSoft(b))return true;const p=b.net,z=b.sim;z.age=31;z.n2=n2;
+  for(let i=0;i<p.n;i++)if(z.im[i]){const x=Math.round(z.px[i]),y=Math.round(z.py[i]);let g=null;for(let r=0;r<6&&!g;r++)for(let v=-r;v<=r&&!g;v++)for(let u=-r;u<=r&&!g;u+=abs(v)===r?1:2*r||1)if(x+u>=0&&x+u<W)g=at.get((y+v)*W+x+u);if(g){z.vx[i]=g[0];z.vy[i]=g[1];}}
+  netPose(b);return true;}
+// cells of a net-shaped piece on the grid: every square of the net is drawn as it lies now
+function netPaint(b,old,nw2,gs,is,cov){const o=b.net,{s,nw,n}=o,c=Math.cos(b.th),sn=Math.sin(b.th),X=new Float32Array(n),Y=new Float32Array(n);for(let i=0;i<n;i++){const u=o.x[i]-b.cx,v=o.y[i]-b.cy;X[i]=b.x+c*u-sn*v;Y[i]=b.y+sn*u+c*v;}
+  for(let q=0;q<n;q++){if(!o.qn[q])continue;const ax=X[q],ay=Y[q],ex=X[q+1]-ax,ey=Y[q+1]-ay,fx=X[q+nw]-ax,fy=Y[q+nw]-ay,gx=X[q+nw+1]-ax-ex-fx,gy=Y[q+nw+1]-ay-ey-fy,x0=Math.max(0,Math.ceil(ax+Math.min(0,ex,fx,ex+fx+gx)-.02)),x1=Math.min(W-1,Math.floor(ax+Math.max(0,ex,fx,ex+fx+gx)+.02)),y0=Math.max(0,Math.ceil(ay+Math.min(0,ey,fy,ey+fy+gy)-.02)),y1=Math.min(Hh-1,Math.floor(ay+Math.max(0,ey,fy,ey+fy+gy)+.02)),d0=ex*fy-ey*fx;if(abs(d0)<.05)continue;const cx=(q%nw)*s,cy=(q/nw|0)*s;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const g=y*W+x;if(MK[g]===nw2)continue;const px=x-ax,py=y-ay;let u=(px*fy-py*fx)/d0,v=(ex*py-ey*px)/d0;for(let z=0;z<2;z++){const rx=px-ex*u-fx*v-gx*u*v,ry=py-ey*u-fy*v-gy*u*v,a=ex+gx*v,bb=fx+gx*u,cc=ey+gy*v,d=fy+gy*u,de=a*d-bb*cc;if(abs(de)<.02)break;u+=(rx*d-bb*ry)/de;v+=(a*ry-cc*rx)/de;}
+      if(u<-.004||v<-.004||u>1.004||v>1.004)continue;const p=cx+Math.max(0,Math.min(s-1,Math.floor(u*s))),r=cy+Math.max(0,Math.min(s-1,Math.floor(v*s)));if(p>=b.w||r>=b.h)continue;const i=b.G[r*b.w+p];if(i<0||!b.on[i])continue;
+      if(MK[g]!==old){if(solidFor(x,y,b.id)&&!loose(g)){b.hid++;continue;}cov.push(g);}MK[g]=nw2;gs.push(g);is.push(i);if(x<b.lo)b.lo=x;if(x>b.hi)b.hi=x;}}}
+// a part that has come off gets a net of its own; the points on the far side of the tear, which it still needs for its shape, are whole again
+function netPart(b,o){o.net=netCopy(b.net);const m=b.sim;if(m){o.sim={...netCopy(m),v0:m.v0.slice(),hits:[],cj:new Float64Array(o.n)};softN+=o.net.links.length>>2;}const own=new Uint8Array(o.net.n);for(let i=0;i<o.n;i++)if(o.on[i])own[nearPt(o,i)]=1;for(let l=0;l<o.net.n*4;l++)if(o.net.dead[l]&&!(own[endA(o.net,l)]&&own[endB(o.net,l)])){o.net.dead[l]=0;o.net.rest[l]=(l&3)>1?o.net.s*1.4142:o.net.s;o.net.pl[l]=0;if(o.sim)o.sim.lam[l]=0;}
+  const N3=o.net,{s,nw,n}=N3,need=new Uint8Array(n);for(let i=0;i<o.n;i++)if(o.on[i]){const q=(o.ty[i]/s|0)*nw+(o.tx[i]/s|0);need[q]=need[q+1]=need[q+nw]=need[q+nw+1]=1;}
+  for(let pass=0;pass<3;pass++){const add=[];for(let q=0;q<n;q++){if(!need[q]||own[q])continue;let k=0,x=0,y=0,px=0,py=0,vx=0,vy=0;const a=q%nw,c=q/nw|0;
+      for(let d=-1;d<2;d++)for(let e=-1;e<2;e++){const A2=a+e,C2=c+d,j=C2*nw+A2;if(A2<0||C2<0||A2>=nw||C2>=N3.nh||!own[j])continue;
+        // how the net is turned around the point j, from its own neighbours
+        let ux=0,uy=0;for(const [g,f] of [[1,0],[0,1],[-1,0],[0,-1]]){const z=j+g+f*nw,zx=A2+g,zy=C2+f;if(zx<0||zy<0||zx>=nw||zy>=N3.nh||!own[z])continue;const dx=N3.x[z]-N3.x[j],dy=N3.y[z]-N3.y[j];ux+=dx*g+dy*f;uy+=dy*g-dx*f;}
+        const m=Math.hypot(ux,uy),co=m>1e-3?ux/m:1,si=m>1e-3?uy/m:0,ex=-e*s,ey=-d*s;k++;x+=N3.x[j]+co*ex-si*ey;y+=N3.y[j]+si*ex+co*ey;if(m2(o)){vx+=o.sim.vx[j];vy+=o.sim.vy[j];}}
+      if(k)add.push(q,x/k,y/k,vx/k,vy/k);}
+    for(let z=0;z<add.length;z+=5){const q=add[z];N3.x[q]=add[z+1];N3.y[q]=add[z+2];own[q]=1;if(o.sim){const c=Math.cos(b.th),t=Math.sin(b.th),u=add[z+1]-b.cx,v=add[z+2]-b.cy;o.sim.px[q]=b.x+c*u-t*v;o.sim.py[q]=b.y+t*u+c*v;o.sim.vx[q]=add[z+3];o.sim.vy[q]=add[z+4];}}
+    if(!add.length)break;}}
+const m2=o=>!!o.sim;

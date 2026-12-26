@@ -27,7 +27,7 @@ function subatom(p){
   if(p.k===12)return tug(p);
   if(p.k===13){if(p.l>1){p.x+=p.vx;p.y+=p.vy;return true;}const a=R()*6.283;if(R()<.3){launch(p.x,p.y,1,a);launch(p.x,p.y,1,a+Math.PI);}else for(let z=0;z<9;z++)launch(p.x,p.y,[9,4,5,1,10,6][R()*6|0]);return false;}
   for(let z=0;z<n;z++){
-    const ox=p.x,oy=p.y;p.x+=p.vx/n;p.y+=p.vy/n;if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)return false;
+    const ox=p.x,oy=p.y;p.x+=p.vx/n;p.y+=p.vy/n;if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)return false;if(doors.length&&T[(p.y|0)*W+(p.x|0)]===PORT){if(portRay(p))continue;return false;}
     const x=p.x|0,y=p.y|0,i=y*W+x,t=T[i],solid=t&&stateOf(t,K[i],i)!==3;
     if(t===HOLE)return false;
     if(q[1]&&magnetic){const c=CI[i],h=Math.min(9,Math.hypot(HXM[c],HYM[c]));if(h>.05){const a=q[1]*h/n,co=Math.cos(a),si=Math.sin(a),u=p.vx;p.vx=u*co-p.vy*si;p.vy=u*si+p.vy*co;}}
