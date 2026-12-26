@@ -22,8 +22,8 @@ const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n, JSON.stringif
       fresh(); box('H2O', 0, top, W, H); run(30); const n0 = count('H2O'), cy = top + 22; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (x * x + y * y <= 16) { const j = (cy + y) * W + cx + x; g.put(j, I.TNT, 293); s.F[j] = 1; } s.K[cy * W + cx] = 1500;
       const c4 = cx >> 2, mid = l => Math.min(...l.slice(c4 - 3, c4 + 4)), out = l => l.slice(c4 + 7, c4 + 38), crest = l => { let a = 0, m = 0; out(l).forEach((v, i) => { if (v > 1) { a += v; m += v * i; } }); return a ? +(m / a).toFixed(1) : -1; };
       run(5); const a = level(); let spray = 0; for (let i = 0; i < 14; i++) { g.step(); let n = 0; for (let j = 0; j < (top - 12) * W; j++) if (s.T[j] === I.H2O) n++; spray = Math.max(spray, n); }
-      const e = level(); run(200); const z = level();
-      o.blast = { hole: mid(a), ring: Math.max(...out(a)), front: [crest(a), crest(e)], spray, after: mid(z), kept: +(count('H2O') / n0).toFixed(3) };
+      const e = level(); run(200); let swing = 0; for (let q = 0; q < 10; q++) { run(60); swing += mid(level()) / 10; } /* the lake is still sloshing, so over a few waves */
+      o.blast = { hole: mid(a), ring: Math.max(...out(a)), front: [crest(a), crest(e)], spray, after: +swing.toFixed(1), kept: +(count('H2O') / n0).toFixed(3) };
     } else if (part === 2) {
       const beam = (bars, load) => { fresh(); const y = 100; box('STONE', 40, y + 8, 52, H, 1); box('STONE', 118, y + 8, 130, H, 1); box('CONC', 42, y, 128, y + 8, 2); if (bars) box('STEEL', 44, y + (bars > 1 ? 1 : 5), 126, y + (bars > 1 ? 3 : 7), 2); run(20); if (load) box('Fe', 75, y - load - 1, 95, y - 1, 2); run(170); return g.bodies() === (load ? 2 : 1); };
       o.plain = [beam(0, 0), beam(0, 10)]; o.bars = [beam(1, 0), beam(1, 10), beam(1, 48)]; o.top = beam(2, 10);

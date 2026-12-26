@@ -37,7 +37,7 @@ function shockOn(){for(const w of fronts){const d0=w.d,d1=w.d+11;w.d=d1;for(let 
       for(let d=d0;d<d1&&e>.03;d++){const X=w.x+u*d|0,Y=w.y+v*d|0;if(X<0||X>=W||Y>=Hh){e=0;w.gone[q]=1;break;}if(Y<0)continue;const j=Y*W+X,t=T[j],p=waveAt(w.r,d)*e;if((X&3)===1&&(Y&3)===1&&(!t||PH[t]===3)){const c=CI[j];if(!BLK[c])AP[c]=Math.max(AP[c],Math.min(16,p*2.4));}
         if(!t)continue;if(t===VIB){L[j]=Math.min(3000,L[j]+p*40);e=0;break;}wake(j);
         if(PH[t]===3||stateOf(t,K[j],j)===3){VX[j]=clampV(VX[j]+u*p*.3);VY[j]=clampV(VY[j]+v*p*.3);continue;}
-        if(!F[j]){const f=p*2.2/(1+Math.min(12,DN[t]));if(WET[j]&&R()>.12){lakePush(X,Y,u*f);e*=.8;continue;} /* a grain in a lake cannot fly off by itself: its share of the push goes into the flow of the whole lake */VX[j]=clampV(VX[j]+u*f);VY[j]=clampV(VY[j]+v*f-R()*f*.6);e*=stateOf(t,K[j],j)===2?.8:.95;continue;}
+        if(!F[j]){const f=p*2.2/(1+Math.min(12,DN[t]));if(WET[j]){VX[j]=clampV(VX[j]+u*f);VY[j]=clampV(VY[j]+v*f);e*=.8;continue;}VX[j]=clampV(VX[j]+u*f);VY[j]=clampV(VY[j]+v*f-R()*f*.6);e*=stateOf(t,K[j],j)===2?.8:.95;continue;}
         const ov=p/holdsTo(t,K[j]);
         if(F[j]===2){const b=bod.get(B[j]);if(b){const f=p*1.5,rx=X-b.x,ry=Y-b.y;b.vx+=Math.max(-.12,Math.min(.12,u*f/b.m));b.vy+=Math.max(-.12,Math.min(.12,v*f*.5/b.m));b.om+=(rx*v*.5-ry*u)*f/b.I;b.still=0;}}
         if(ov>1&&R()<Math.min(.85,(ov-1)*.45+.06)){F[j]=0;const f=Math.min(4,p*.55);VX[j]=clampV(u*f*(.6+R()*.8));VY[j]=clampV(v*f-R()*f*.5);}

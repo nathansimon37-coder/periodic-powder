@@ -38,8 +38,6 @@ const QUAKES=[['Weak earthquake',.12],['Strong earthquake',.4],['Great earthquak
 function startQuake(q){const p=()=>R()*6.283;quake={t:0,amp:QUAKES[q][1],len:[240,380,560][q],w:[[.36,p(),.34],[.23,p(),.4],[.13,p(),.26]]};heard('quake',W/2,Hh,20+q*25);}
 function shakeGround(){QA=0;if(!quake||!grav){quake=null;return;}const q=quake,t=q.t++;if(t>q.len){quake=null;AW.fill(30);return;}
   const e=Math.min(1,t/30)*Math.min(1,(q.len-t)/(q.len*.5));let a=0;for(const [w,p,s] of q.w)a+=s*Math.sin(t*w+p);QA=a*1.35*e*q.amp*G;shake=Math.max(shake,Math.min(7,abs(QA)/G*8));if(t%8===0)AW.fill(30);if(t%110===60&&q.amp>.3)heard('quake',W/2,Hh,20*q.amp);
-  // water sloshes in its basin
-  if(rust){const v=RVv();for(let c=0;c<v.length;c++)v[c]+=QA*.7;}else if(runs)for(let c=0;c<runs.v.length;c++)runs.v[c]+=QA*.7;
   // loose slopes creep and slide: grains at the surface lose their grip for a moment
   if(abs(QA)>G*.08)for(let n=W*q.amp*3;n>0;n--){const x=R()*W|0;let y=grav>0?0:Hh-1;while(y>=0&&y<Hh&&(!T[y*W+x]||F[y*W+x]===2||PH[T[y*W+x]]===3))y+=grav;const d=R()*5|0;y+=d*grav;if(y<0||y>=Hh)continue;const i=y*W+x,t2=T[i];if(!t2||F[i]||PH[t2]===3||PH[t2]===2||stateOf(t2,K[i],i)!==1)continue;const under=i+W*grav;if(under>=0&&under<NC&&(!T[under]||abs(VY[under])>.3))continue; /* only what rests on the ground feels it move */VX[i]+=QA*(6+10*R());VY[i]-=grav*q.amp*R()*.7;wake(i);}}
 
@@ -74,25 +72,7 @@ function glob(){for(let q=0;q<NT;q++){if(RUN[q]!==1)continue;const x0=(q%TW)<<4,
     for(let z=0;z<4;z++){const a=x+(R()*5|0)-2,b=y+(R()*5|0)-2;if(a<0||b<0||a>=W||b>=Hh)continue;const j=b*W+a;if(T[j])continue;const get=near8(a,b,m)-(abs(a-x)<2&&abs(b-y)<2?1:0);
     if(get>have+(b-y)*-grav*.5+.5){const u=VX[i],v=VY[i];swap(i,j);VX[j]=u;VY[j]=v;break;}}}}}
 
-/* A blast in or by water. Water cannot be squeezed, so the hot gas can only make room by pushing it away: the whole column above the bubble goes up
-   as a dome, a blast over the water pushes a bowl into it and throws up a crown. Then the sides fall in, and that starts the waves. */
-function douse(wet,cx,cy,r){const cols=new Map();for(const j of wet){const x=j%W,y=j/W|0,c=cols.get(x);if(c){c[0]++;if(y<c[1])c[1]=y;if(y>c[2])c[2]=y;}else cols.set(x,[1,y,y]);}
-  if(!grav)return;const up=-grav,wide=cols.size/2+1;let lo=W,hi=0;const aside=[],soft=j=>!T[j]||!F[j]&&(PH[T[j]]===3||stateOf(T[j],K[j],j)===3);
-  for(const [x,[c0,ya,yb]] of cols){let ys=grav>0?ya:yb,end=grav>0?yb:ya;while(ys+up>=0&&ys+up<Hh&&liquid((ys+up)*W+x))ys+=up;
-    let room=0;while(room<c0&&ys+up*(room+1)>=0&&ys+up*(room+1)<Hh&&soft((ys+up*(room+1))*W+x))room++;if(!room)continue;lo=Math.min(lo,x);hi=Math.max(hi,x);
-    const s=(x+.5-cx)/wide,deep=(cy-ys)*grav,n=abs(end-ys)+1;
-    const out=s<0?-1:1,rim=q=>{const i=(ys-up*q)*W+x;if(liquid(i))aside.push(i,out);};
-    if(deep>2){const lift2=Math.max(1,Math.round(room*.55)),v=Math.min(7.5,Math.sqrt(2*G*r*1.8*Math.max(.04,1-s*s)*Math.exp(-deep/(r*1.6))));
-      for(let q=0;q<n;q++){const y=ys-up*q,i=y*W+x,j=(y+up*lift2)*W+x;if(!T[i]||F[i]||!soft(j))continue;swap(i,j);const f=1-.6*q/n;VY[j]=up*v*f*(.94+.12*R());VX[j]=s*v*.28*f+(R()-.5)*.1;S[j]=stamp;}
-      for(let q=0;q<room-lift2;q++){const i=(end+up*(lift2+q))*W+x;if(i>=0&&i<NC&&liquid(i))aside.push(i,out);}}
-    else for(let q=0;q<room;q++){if(R()<.7){rim(q);continue;}const i=(ys-up*q)*W+x;if(!liquid(i))break;const p=Math.round(cx+out*wide*(1+R()*.35)),y=ys+up*(1+R()*room|0);if(p<0||p>=W||y<0||y>=Hh)continue;const j=y*W+p;if(T[j])continue;
-        swap(i,j);const v=Math.min(6,Math.sqrt(G*r*2.2))*(.4+.6*R());VX[j]=out*v*.6;VY[j]=up*v*.8;S[j]=stamp;}}
-  // what is pushed sideways heaps up as a ring around the hole, and that ring runs outward as the first wave
-  const top=new Map(),added=new Map();for(let q=0;q<aside.length;q+=2){const i=aside[q],o=aside[q+1];if(!liquid(i))continue;for(let z=0;z<6;z++){const p=(o<0?lo:hi)+o*(1+(R()+R())*wide*.8|0);if(p<0||p>=W)continue;
-      let y=top.get(p);if(y===undefined){y=Math.round(cy);if(y<0||y>=Hh)break;if(liquid(y*W+p))while(y>=0&&y<Hh&&liquid(y*W+p))y+=up;else{while(y>=0&&y<Hh&&!T[y*W+p])y-=up;if(y<0||y>=Hh||!liquid(y*W+p))continue;y+=up;}}
-      if(y<0||y>=Hh||T[y*W+p]&&!soft(y*W+p))continue;const j=y*W+p;swap(i,j);VX[j]=0;VY[j]=0;S[j]=stamp;top.set(p,y+up);added.set(p,(added.get(p)||0)+1);break;}}
-  // a wave carries its water along in proportion to its height, so the ring sets off outward instead of just sinking
-  const push=(p,v)=>{if(p<0||p>=W)return;for(let z=p*LM;z<p*LM+LM;z++)if(rust){RVv()[z]+=v;}else if(runs)runs.v[z]+=v;};
-  for(const [p,y] of added)push(p,(p<cx?-1:1)*Math.min(.5,1.25*y/26));}
-let rvV=null,splashes=null;let rtV=null,rbV=null;const RTv=()=>rtV&&rtV.length===W*LM?rtV:rtV=new Int32Array(MEMO.buffer,MAP.at.RT,W*LM),RBv=()=>rbV&&rbV.length===W*LM?rbV:rbV=new Int32Array(MEMO.buffer,MAP.at.RB,W*LM);
-const RVv=()=>rvV&&rvV.length===W*LM?rvV:rvV=new Float32Array(MEMO.buffer,MAP.at.RV,W*LM);
+/* A blast in or by water. The hot gas drives the water away from the middle, hardest where it is nearest. That is all that is given here: the hole, the dome,
+   the crown, the way the sides slam shut and the waves that run out follow from the flow. */
+let splashes=null;
+function douse(wet,cx,cy,r){const v=Math.min(7,1.15*Math.sqrt(r)),far=r*1.25;for(const j of wet){if(!liquid(j))continue;const x=j%W+.5-cx,y=(j/W|0)+.5-cy,d=Math.hypot(x,y)||1,f=v*Math.max(.1,1-d/far)/d;VX[j]=clampV(VX[j]+x*f);VY[j]=clampV(VY[j]+y*f);wake(j);}}

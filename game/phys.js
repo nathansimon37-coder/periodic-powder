@@ -30,11 +30,7 @@ function sticks(i,x,y,t,k,vx,vy){const ru=runny(t,k),thick=ru<.65;if(abs(vx)>1.5
   const reach=!thick?1:ru<.3?4:2;let best=99;for(let d=0;d<3;d++){const dx=d<2?d*2-1:0,dy=d<2?0:-grav;for(let q=1;q<=reach;q++){const a=x+dx*q,b=y+dy*q;if(a<0||b<0||a>=W||b>=Hh)break;const j=b*W+a,u=T[j];if(!u)break;if(F[j]||stateOf(u,K[j],j)===1){if(q<best)best=q;break;}if(u!==t)break;}}
   if(best===99)return false;VX[i]=0;VY[i]=0;const open=yy>=0&&yy<Hh&&!T[yy*W+x];
   if(R()<1-(1-STK[t])*(best*best)){if(thick&&open&&STK[t]<.99)wake(i);return true;}if(open){swap(i,yy*W+x);return true;}return thick&&yy>=0&&yy<Hh&&!F[yy*W+x]&&T[yy*W+x]===t;}
-function impact(x,y,v,den){
-  imp[x]+=v*Math.min(den,14)*.03;if(abs(v)<1.4)return;tally('water',x,y,abs(v)*Math.min(2,.3+den*.2));
-  for(let q=0;q<2;q++){const d=(R()<.5?-1:1)*(1+(R()*4|0)),a=x+d;if(a<0||a>=W)continue;
-    for(let h=-3;h<4;h++){const b=y+h*grav,j=b*W+a;if(b<1||b>=Hh-1)continue;if(liquid(j)){if(!T[j-W*grav]&&R()<Math.min(.9,den*.12)){VY[j]=-v*(.12+R()*.35);VX[j]=sgn(d)*(.2+R()*.5)*abs(v);}break;}}}
-}
+function impact(x,y,v,den){if(abs(v)>1.4)tally('water',x,y,abs(v)*Math.min(2,.3+den*.2));} // only the sound: what the water does follows from the push it gets
 function shove(b,j,v,den,vert){const f=v*den*b.m/(b.m+den),rx=j%W-b.x,ry=(j/W|0)-b.y;if(vert){b.vy+=f/b.m;b.om+=rx*f/b.I;}else{b.vx+=f/b.m;b.om-=ry*f/b.I;}if(abs(f)/b.m>.05)b.still=0;}
 function hit(c,j,t,s,vx,vy,vert){ // cell c, moving at (vx,vy), runs into cell j; returns its new velocity along the blocked axis
   const v=vert?vy:vx,u=T[j],den=DN[t]>50?20:DN[t],flub=t===I.FLUB||u===I.FLUB;
@@ -44,7 +40,7 @@ function hit(c,j,t,s,vx,vy,vert){ // cell c, moving at (vx,vy), runs into cell j
   if(F[j]===2){const b=bod.get(B[j]);if(b)shove(b,j,v,den,vert);return -v*e;}
   if(F[j])return -v*e;
   const V=vert?VY:VX,rel=v-V[j]; if(rel*v<=0)return v;   // already moving together
-  if(WET[j]&&vert&&v*grav>0){impact(j%W,j/W|0,v,den);return flub?-v:0;}
+  if(WET[j]){if(vert&&v*grav>0)impact(j%W,j/W|0,v,den);if(s===2)return v;/* a drop keeps its speed and joins in */V[j]=clampV(V[j]+rel*Math.min(6,den/DN[u]));return flub?-v:0;}
   if(abs(rel)<.35)return flub?-v:V[j];
   if(vert&&s===1&&abs(v)>1.6&&den>1.4*DN[u]&&loose(j)){VX[j]+=(R()-.5)*abs(v)*1.3;VY[j]=-v*R()*.45;return -v*e*.5;} // a heavy grain kicks lighter ones aside
   const md=DN[u]>50?20:DN[u],f=rel*(1+e)/(den+md);V[j]+=f*den*.92;return v-f*md;
@@ -69,7 +65,9 @@ function move(i,x,y,t,k,s){
   if(magnetic&&FERRO[t]&&k<CURIE[t]){vx+=GXM[pc]*FERRO[t];vy+=GYM[pc]*FERRO[t];}
   const thin=AIRM?(den<.4?.06:.004):0;vx=clampV(vx*(1-thin));vy=clampV(vy*(1-thin));
   if(grav&&L[i]>=1&&L[i]<2.5&&(t===I.SAND||t===I.SOIL)&&abs(vx)<.3&&abs(VY[i])<.1&&hangs(i,x,y,t)){VX[i]=VY[i]=0;return;}
-  if(grav&&s===2&&STK[t]>0&&!WET[i]&&sticks(i,x,y,t,k,vx,vy))return;
+  if(s===2&&WET[i]){ // part of a body of liquid: the flow moves it (see fluid). Only what is lighter below it changes places with it
+    const yy=y+grav;if(grav&&yy>=0&&yy<Hh){const e=R()<.5?1:-1;for(const d of [0,e,-e]){const a=x+d;if(a<0||a>=W)continue;const j=yy*W+a,u=T[j];if(u&&u!==t&&canEnter(j,den,s)){swap(i,j);return;}}}return;}
+  if(grav&&s===2&&STK[t]>0&&sticks(i,x,y,t,k,vx,vy))return;
   if(grav&&!light&&abs(vx)<.6&&vy*grav<1&&vy*grav>=0){ // resting, or only just starting to fall
     const yy=y+grav,floor=yy<0||yy>=Hh,j=yy*W+x;
     if(floor||T[j]&&!canEnter(j,den,s)){
@@ -77,12 +75,10 @@ function move(i,x,y,t,k,s){
       VX[i]=vx*(s===2?.9:.4);VY[i]=0;
       if(s===2&&!floor&&!F[j]&&!WET[j]&&(VY[j]*grav>.12||y+2*grav>=0&&y+2*grav<Hh&&!T[j+W*grav])&&stateOf(T[j],K[j],j)===2){VY[i]=VY[j];VX[i]=vx;return;} // the water below is falling too: follow it
       if(L[i]>=1&&clings(i,x,yy,t))return;
-      if(s===2&&VTH[t]>0&&!WET[i]&&R()>runny(t,k))return;
+      if(s===2&&VTH[t]>0&&R()>runny(t,k))return;
       if(!floor){const u=T[j];if(!F[j]&&stateOf(u,K[j],j)===2&&s===2&&u!==t&&DN[u]<den)return;
         const d=R()<.5?1:-1;for(const e of [d,-d]){const a=x+e;if(a>=0&&a<W&&canEnter(yy*W+a,den,s)&&(!F[y*W+a]||!F[j])){VX[i]=e*.3;VY[i]=grav*.5;swap(i,yy*W+a);return;}}}
       if(s===2){
-        const lj=x>0?j-1:j,rj=x<W-1?j+1:j;
-        if(!floor&&WET[i]&&WET[j]&&(WET[lj]||F[lj])&&(WET[rj]||F[rj]))return; // open pool: the wave solver levels it
         const ru=runny(t,k);let d=R()<.5?1:-1,c=i;const n=ru>.7?4:1;if(ru<=.7&&R()>(VTH[t]>0?ru*.8:.2+ru*.35))return;
         for(let q=1;q<=n;q++){const a=x+d*q;if(a<0||a>=W)break;const m=y*W+a;if(T[m]&&(T[m]===t||!canEnter(m,den,s)))break;swap(c,m);c=m;}}
       return;}
@@ -99,71 +95,17 @@ function move(i,x,y,t,k,s){
     if(!passes(j,den,s)){
       // which axis is blocked?
       const jv=r*W+a,jh=b*W+p,vb=r!==b&&!passes(jv,den,s),hb=p!==a&&!passes(jh,den,s);
-      if(vb||!hb){const o=vy,z=vb?jv:j;vy=clampV(hit(c,z,t,s,vx,vy,true));if(abs(o)>1&&!F[z]&&(s!==2||WET[z])&&!(L[c]>=1&&L[c]<2.5&&(t===I.SAND||t===I.SOIL)))vx+=(R()-.5)*abs(o)*.5;vx*=s===2?.95:.8;}
+      if(vb||!hb){const o=vy,z=vb?jv:j;vy=clampV(hit(c,z,t,s,vx,vy,true));if(abs(o)>1&&!F[z]&&s!==2&&!(L[c]>=1&&L[c]<2.5&&(t===I.SAND||t===I.SOIL)))vx+=(R()-.5)*abs(o)*.5;vx*=s===2?.95:.8;}
       if(hb)vx=clampV(hit(c,jh,t,s,vx,vy,false));
       if(vb&&!hb&&p!==a&&!T[jh]){swap(c,jh);c=jh;}
       break;}
     const u=T[j],wet=u&&stateOf(u,K[j],j)===2;
     if(wet){const side=a>0&&liquid(c-1)||a<W-1&&liquid(c+1)||liquid(c-W*grav<0||c-W*grav>=NC?c:c-W*grav);
       if(!side&&abs(vy)>.6)impact(p,r,vy,den);
-      const f=1-Math.max(.05,.25/(.5+den/3));vx*=f;vy=vy*f-grav*G*DN[u]/den/n;VX[j]+=vx*.05;}
+      const f=1-Math.max(.05,.25/(.5+den/3));vx*=f;vy=vy*f-grav*G*DN[u]/den/n;if(WET[j]){const q=(1-f)/f*Math.min(6,den/DN[u]);VX[j]=clampV(VX[j]+vx*q);VY[j]=clampV(VY[j]+vy*q);}else VX[j]+=vx*.05;}
     swap(c,j);c=j;a=p;b=r;if(wet&&q>=2+abs(vy)*.5)break;
   }
   if(abs(vx)<.02)vx=0;VX[c]=vx;VY[c]=vy;
-}
-
-/* ---------- waves: each pool is a row of water columns joined by flow that has momentum ---------- */
-const openAt=j=>!T[j]||!F[j]&&PH[T[j]]===3;
-const LM=4; // pools stacked above one another in a single column
-// push v given to one grain of open water: shared by the column it stands in, which flows as one
-function lakePush(x,y,v){if(!runs)return;const top=rust?RTv():runs.top,V=rust?RVv():runs.v,Yq=grav<0?Hh-1-y:y;for(let q=x*LM;q<x*LM+LM;q++){if(top[q]<0)continue;const bot=rust?RBv()[q]:runs.bot[q];if(Yq<top[q]-2||Yq>bot)continue;V[q]=Math.max(-3,Math.min(3,V[q]+v/Math.max(4,bot-top[q]+1)));return;}}
-function waves(){if(rust){tell();NUM[43]=runs?1:0;RS.waves();runs=NUM[43]?true:null;return;}
-  WET.fill(0);if(!grav){runs=null;imp.fill(0);return;}
-  const n=W*LM,R0=runs,r={top:new Int16Array(n).fill(-1),bot:new Int16Array(n),dep:new Float32Array(n),v:new Float32Array(n),ac:new Float32Array(n),to:new Int32Array(n).fill(-1),from:new Int32Array(n).fill(-1),damp:new Float32Array(n)};
-  const Y=y=>grav>0?y:Hh-1-y;
-  for(let x=0;x<W;x++){let l=0,top=-1,dep=0,gap=0,last=0,prevSolid=false;
-    const creeps=i=>VTH[T[i]]>0&&runny(T[i],K[i])<.3; // cold honey and tar do not level out like a pool, they creep grain by grain
-    const close=()=>{if(top>=0&&dep>=2&&!(dep<6&&last<Hh-1&&openAt(Y(last+1)*W+x))/* falling drops are not a pool */&&!creeps(Y(top)*W+x)){const q=x*LM+l;r.top[q]=top;r.bot[q]=last;r.dep[q]=dep;const t=T[Y(top)*W+x];{const ru=runny(t,K[Y(top)*W+x]);r.damp[q]=ru<.3?.85:ru<.75?.985:METAL[t]?.993:.9985;}
-        for(let y=top;y<=last;y++){const i=Y(y)*W+x;if(liquid(i))WET[i]=1;}
-        if(R0)for(let z=x*LM;z<x*LM+LM;z++)if(R0.top[z]>=0&&R0.top[z]-6<=last&&R0.bot[z]>=top-6){r.v[q]=R0.v[z];r.ac[q]=R0.ac[z];break;}
-        l++;}top=-1;dep=0;gap=0;};
-    for(let y=0;y<Hh&&l<LM;y++){const i=Y(y)*W+x,t=T[i];
-      if(!LQ[(Y(y)>>4)*TW+(x>>4)]){close();const g=Y(y);y+=grav>0?15-(g&15):g&15;if(y>=Hh-1)break;const j=Y(y)*W+x;prevSolid=T[j]>0&&(F[j]>0||stateOf(T[j],K[j],j)===1);continue;}
-      if(t&&!F[i]){const s=stateOf(t,K[i],i);
-        if(s===2&&abs(VY[i])<1){ /* what still flies is spray, it joins when it lands */if(top<0){if(prevSolid){last=y;continue;}top=y;}dep++;last=y;gap=0;continue;}
-        if(s===1){if(top<0)prevSolid=true;continue;}}
-      if(F[i]){close();prevSolid=true;continue;}
-      if(top>=0){if(dep<=2)close();else if(++gap>(t?Math.min(dep,40):2))close(); /* a bubble of steam under thick water does not split the lake */}
-      prevSolid=false;}
-    close();}
-  for(let x=0;x<W-1;x++)for(let a=x*LM;a<x*LM+LM;a++){if(r.top[a]<0)continue;let best=-1,most=0;for(let b=(x+1)*LM;b<(x+1)*LM+LM;b++)if(r.top[b]>=0&&r.from[b]<0){const o=Math.min(r.bot[a],r.bot[b])-Math.max(r.top[a],r.top[b])+1;if(o>most){most=o;best=b;}}if(best>=0){r.to[a]=best;r.from[best]=a;}
-    if(r.to[a]<0&&F[Y(r.top[a])*W+x+1]===2||r.to[a]<0&&F[Y(Math.min(Hh-1,r.top[a]+2))*W+x+1]===2){ // a floating chunk is in the way: join the water on its far side
-      const deep=Y(r.bot[a])*W;for(let z=x+1;z<W&&z<x+90;z++){if(!liquid(deep+z))break;const b=z*LM;if(r.top[b]>=0&&r.from[b]<0&&r.top[b]<=r.bot[a]&&F[Y(r.top[b])*W+z]!==2){r.to[a]=b;r.from[b]=a;break;}}}}
-  const lift=q=>-r.top[q]+(r.from[q]>=0?r.ac[r.from[q]]:0)-(r.to[q]>=0?r.ac[q]:0);
-  for(let a=0;a<n;a++){if(r.top[a]<0)continue;const b=r.to[a];if(b<0){r.v[a]=r.ac[a]=0;continue;}
-    const x=a/LM|0,d=Math.max(4,Math.min(r.dep[a],r.dep[b]));let k=(abs(imp[x])-abs(imp[b/LM|0]))/d*1.2;
-    const p=Y(r.top[a]),c=(Math.max(0,p-1)>>2)*PW;k+=Math.min(.6,Math.max(-.6,(AP[c+Math.max(0,x-1>>2)]-AP[c+Math.min(PW-1,(x-1>>2)+1)])*.06*Math.min(1,32/d)));/* a push from above moves the top of deep water, not all of it */
-    r.v[a]=Math.max(-3,Math.min(3,r.v[a]+k));}
-  imp.fill(0);
-  // viscosity: short ripples die quickly, long waves carry on
-  const sm=new Float32Array(n);for(let a=0;a<n;a++){const l=r.from[a],e=r.to[a];if(r.top[a]<0||e<0)continue;const o=r.v[a],lv=l>=0?r.v[l]:0,rv=r.to[e]>=0?r.v[e]:0;sm[a]=o+(lv+rv-2*o)*.16;}
-  for(let a=0;a<n;a++)r.v[a]=sm[a];
-  const h=new Float32Array(n);
-  for(let sub=0;sub<4;sub++){ // the same gravity as everything else, in four small steps: a wave in deep water outruns one column a step
-    for(let a=0;a<n;a++)if(r.top[a]>=0)h[a]=lift(a);
-    for(let a=0;a<n;a++){const b=r.to[a];if(b<0||r.top[a]<0)continue;const m=Math.min(r.damp[a],r.damp[b]);r.v[a]=Math.max(-3,Math.min(3,(r.v[a]+(h[a]-h[b])*.0225)*(1-(1-m)*.5)));const f=r.v[a]>0?a:b,d=Math.max(0,h[f]+r.bot[f]+1),e=h[a]-h[b],q=r.v[a]*Math.min(d,110)*.25+(e-Math.max(-3,Math.min(3,e)))*.12/* water cannot stand as a wall: a face that steep breaks */,z=d*.4;r.ac[a]+=q>z?z:q<-z?-z:q; /* no column gives more than it has */}
-  }
-  // turn the flow into whole cells: err is how far a column's drawn height is from its true height
-  const err=q=>(r.to[q]>=0?r.ac[q]:0)-(r.from[q]>=0?r.ac[r.from[q]]:0);
-  for(let z=0;z<n*2;z++){const w=z%n,a=(tick+(z/n|0))&1?w:n-1-w,b=r.to[a];if(b<0||r.top[a]<0)continue;
-    for(let q=0;q<60;q++){const e=err(a)-err(b),ac=r.ac[a];const go=ac>1.2||e>1.02&&ac>-.2?1:ac<-1.2||e<-1.02&&ac<.2?-1:0;if(!go)break;
-      const f=go>0?a:b,g=go>0?b:a,s=Y(r.top[f])*W+(f/LM|0),ty=r.top[g]-1,d=Y(ty)*W+(g/LM|0);
-      if(r.top[f]<r.bot[f]&&openAt(s)){r.top[f]++;continue;} // a gap under the surface
-      if(ty>=0&&!F[d]&&T[d]&&abs(VY[d])<1&&stateOf(T[d],K[d],d)===2){r.top[g]=ty;r.dep[g]++;WET[d]=1;VX[d]=VY[d]=0;continue;} // a drop that has just landed joins in
-      if(ty<0||r.top[f]>=r.bot[f]||!liquid(s)||F[d]||T[d]&&stateOf(T[d],K[d],d)===1){r.ac[a]*=.5;r.v[a]*=.5;break;}
-      swap(s,d);WET[s]=0;WET[d]=1;VX[d]=0;VY[d]=0;r.top[f]++;r.top[g]--;r.dep[f]--;r.dep[g]++;r.ac[a]-=go;}
-  }
-  runs=r;
 }
 
 /* ---------- air: pressure waves on a coarse grid ---------- */
@@ -413,18 +355,21 @@ function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const 
   for(let z=0;z<gs.length;z++){const g=gs[z],i=is[z];T[g]=b.t[i];A[g]=b.a[i];K[g]=b.k[i];L[g]=b.l[i];C[g]=b.c[i];F[g]=2;B[g]=b.id;MELT[g]=0;VX[g]=VY[g]=0;S[g]=stamp;wake(g);}for(const g of vac)wake(g);gs=Int32Array.from(gs);is=Int32Array.from(is);}
   b.draw=gs;b.di=is;
   // water and gas that was in the way: into the space left behind if that is under water, otherwise up beside the piece
-  const sub=[],dry=[];for(const g of vac)(sideWater(g)?sub:dry).push(g);let wet=0;const v=b.vy;
-  for(const p of fluid){let g=-1,splash=false;if(p[5])wet++;if(p[6]>=0&&heap(b,p,v))continue;
-    if(sub.length)g=sub.pop();else if(p[5]){const side=R()<.5?-1:1;splash=R()<Math.min(.28,(abs(v)-1.3)*.07);g=pushOut(b,v,side,splash);if(g<0)g=pushOut(b,v,-side,splash);if(g<0&&splash)g=pushOut(b,v*2,side,splash=false);if(g<0){splash=false;g=surfaceSpot(b,6);}}
+  // The liquid that was in the way goes where there is room, but its volume stays in front of the piece and is pressed out from there: that is what lifts the surface, throws the rim up and brakes nothing by itself.
+  // A slow piece is followed by the liquid at once; behind a fast one the hole stays open until the flow closes it
+  const sub=[],dry=[],v=b.vy,quick=Math.hypot(b.vx,b.vy)>1.3;for(const g of vac)(!quick&&sideWater(g)?sub:dry).push(g);let wet=0;
+  const ahead=[];if(fluid.length){const dx=sgn(b.vx)*(abs(b.vx)>abs(b.vy)*.4?1:0),dy=sgn(b.vy||grav)*(abs(b.vy)>=abs(b.vx)*.4?1:0);for(const g of cov){let x=g%W,y=g/W|0;for(let q=0;q<b.h+b.w+4;q++){x+=dx;y+=dy;if(x<0||y<0||x>=W||y>=Hh)break;const j=y*W+x;if(F[j]===2&&B[j]===b.id)continue;if(liquid(j))ahead.push(j);break;}}}
+  const lost=(g,p)=>{if(!p[5]||!ahead.length)return;const j=ahead[R()*ahead.length|0];wfAdd(j,1);wfAdd(g,-1);wake(j);};
+  for(const p of fluid){let g=-1;if(p[5])wet++;if(p[6]>=0&&heap(b,p,v))continue;
+    if(sub.length)g=sub.pop();else if(p[5]){const side=R()<.5?-1:1;g=pushOut(b,v,side,false);if(g<0)g=pushOut(b,v,-side,false);if(g<0)g=surfaceSpot(b,6);}
     if(g<0||T[g]){g=-1;while(dry.length&&g<0){const q=dry.pop();if(!T[q])g=q;}}
     if(g<0){g=surfaceSpot(b,20);if(g>=0&&T[g])g=-1;}
     if(g<0){let j=cov[0];for(let z=0;z<Hh&&g<0;z++){j-=W*grav;if(j<0||j>=NC)break;if(!T[j])g=j;}}
     if(g<0){for(let z=0;z<400&&g<0;z++){const j=R()*NC|0;if(!T[j])g=j;}}
-    if(g<0)continue;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];MELT[g]=p[7];F[g]=0;S[g]=stamp;VX[g]=VY[g]=0;
-    if(splash){const a=.35+R()*.75,q=Math.min(5,abs(v)*(.45+R()*.6));VX[g]=(g%W<b.x?-1:1)*Math.cos(a)*q;VY[g]=-sgn(v)*Math.sin(a)*q;}} // the rim leaves outward, 20 to 60 degrees up
+    if(g<0)continue;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];MELT[g]=p[7];F[g]=0;S[g]=stamp;VX[g]=VY[g]=0;lost(g,p);}
   for(const g of sub){if(T[g])continue; // a rising or turning piece must not leave air pockets under water
     for(let z=0;z<5;z++){const x=Math.round(R()<.5?b.lo-1-R()*9:b.hi+1+R()*9);if(x<0||x>=W)continue;let y=grav>0?0:Hh-1,n=0;while(n<Hh&&!T[y*W+x]){y+=grav;n++;}if(n>=Hh)continue;const j=y*W+x;if(!liquid(j)||(g/W|0)*grav<=y*grav)continue;swap(j,g);VX[g]=VY[g]=0;break;}}
-  if(wet){const z=wet*Math.min(4,abs(v)+abs(b.vx)*.5)*.05;if(abs(v)>.9&&b.dry)heard('splash',b.x,b.y,wet*abs(v));if(b.lo>0)imp[b.lo-1]+=z*.5;if(b.hi<W-1)imp[b.hi+1]+=z*.5;}
+  if(wet&&abs(v)>.9&&b.dry)heard('splash',b.x,b.y,wet*abs(v));
 }
 /* a melt that sets becomes one piece: grains that were liquid and have cooled enough join their neighbours of the same material, and whatever solid piece of it they touch */
 let setting=[];
@@ -471,10 +416,12 @@ function chunks(){tell();
       if(pressing){for(let d=0;d<4;d++){const v=faceP(x,y,d,b.id);if(v){const fx=-DX[d]*v,fy=-DY[d]*v;pu+=fx;pv+=fy;pt+=(x-b.x)*fy-(y-b.y)*fx;}}}
       if(heavy){const u=g-W*grav;if(u>=0&&u<NC&&T[u]&&!F[u]&&stateOf(T[u],K[u],u)===1){let s=0,j=u,n=0;while(j>=0&&j<NC&&T[j]&&!F[j]&&stateOf(T[j],K[j],j)===1&&n++<80){s+=DN[T[j]];j-=W*grav;}tops.push([x,y,s]);}}}
     b.side=side;if(heavy)b.pile=tops;b.lo=lo;b.hi=hi;let buoy=0,wetN=0,bt=0;if(core)[buoy,wetN,bt]=got.subarray(10);else for(const [,q] of rows)if(q[1]){buoy+=q[0]*q[1];wetN+=q[0];bt+=q[0]*q[1]*(q[2]/q[0]-b.x);}
+    // a level piece sits between two rows of the grid. What it takes up of the water counts to the fraction, or it could never find its balance
+    if(wetN&&wetN<b.draw.length&&grav&&!b.sim&&abs(Math.sin(b.th))<.02&&b.draw.length){const i=b.di[0],off=b.y+Math.sin(b.th)*(b.lx[i]-b.cx)+Math.cos(b.th)*(b.ly[i]-b.cy)-(b.draw[0]/W|0);buoy=Math.max(0,buoy+Math.max(-.6,Math.min(.6,off))*grav*(hi-lo+1)*buoy/wetN);}
     b.dry=!wetN||wetN<b.draw.length*.5;b.buoy=buoy;const f=wetN/(b.draw.length||1),all=b.m+buoy*.3;
     if(mu||mv||mt){const q=Math.min(1,b.m*.22/(Math.hypot(mu,mv)+1e-6)),z=Math.min(1,b.m*G*3/(abs(mt)+1e-6));pu+=mu*q;pv+=mv*q;pt+=mt*z;b.om*=.96;}
     b.vy+=grav*G*(b.m-buoy)/all+pv/all;b.vx+=pu/all;b.om+=(-grav*G*bt+pt)/(b.I*(1+buoy/b.m*.3));
-    const dr=.03*f*Math.min(3,buoy/b.m+.3);b.vx*=1-dr-.002;b.vy*=1-dr-(AIRM?.002:0);b.om*=1-dr*2-.003;
+    const dr=.03*f*Math.min(3,buoy/b.m+.3);b.vx*=1-dr-.002;b.vy*=1-dr-(AIRM?.002:0);if(wetN&&abs(b.vy)<.06&&abs(b.m-buoy)<(hi-lo+1)*buoy/wetN)b.vy*=.8; /* in balance to within one row of grains */b.om*=1-dr*2-.003;
     if(fuel)b.om=b.om*.7-Math.sin(b.th)*.004; // anything carrying rocket fuel gets a simple guidance system, or it would tumble
     b.vx+=QA;if(abs(pu)+abs(pv)>b.m*G*.35||side&&abs(side)*b.live>b.m*G*(hi-lo+1)**2*.6||abs(QA)>G*.02){b.still=0;b.quiet=false;b.mark=null;} // a steady pull must be able to get a resting piece going
     if(b.sim){if(b.pile)b.load.push(...b.pile);const r=softStep(b);redraw(b);if(!bod.has(b.id))continue;if(b.sim.broke){b.sim.broke=false;pull2(b);const l2=separate(b);if(l2.length!==1||l2[0]!==b){heard('snap',b.x,b.y,Math.sqrt(b.live),b.t[0]);shake=Math.min(6,shake+Math.sqrt(b.m)*.02);continue;}}

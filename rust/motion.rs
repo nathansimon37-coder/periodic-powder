@@ -31,16 +31,14 @@ fn sticks(i: i32, x: i32, y: i32, t: i32, k: f64, gr: i32, vx: f64, vy: f64) -> 
   let reach = if !thick { 1 } else if ru < 0.3 { 4 } else { 2 }; let mut best = 99; for (dx, dy) in [(-1, 0), (1, 0), (0, -gr)] { for q in 1..=reach { let (a, b) = (x + dx * q, y + dy * q); if a < 0 || b < 0 || a >= w || b >= h { break; } let j = b * w + a; let u = T.g(j); if u == 0 { break; } if F.g(j) != 0 || st(j) == 1 { if q < best { best = q; } break; } if u != t { break; } } }
   if best == 99 { return false; } VX.s(i, 0.0); VY.s(i, 0.0); let open = yy >= 0 && yy < h && T.g(yy * w + x) == 0;
   if R() < 1.0 - (1.0 - STK.g(t)) * (best * best) as f64 { if thick && open && STK.g(t) < 0.99 { wake(i); } return true; } if open { swap(i, yy * w + x); return true; } thick && yy >= 0 && yy < h && F.g(yy * w + x) == 0 && T.g(yy * w + x) == t }
-fn impact(x: i32, y: i32, v: f64, den: f64, gr: i32) { let (w, h) = (W(), H()); IMP.add(x, v * den.min(14.0) * 0.03); if v.abs() < 1.4 { return; } unsafe { tally(0, x as f64, y as f64, v.abs() * 2f64.min(0.3 + den * 0.2)); }
-  for _ in 0..2 { let d = (if R() < 0.5 { -1 } else { 1 }) * (1 + (R() * 4.0) as i32); let a = x + d; if a < 0 || a >= w { continue; }
-    for q in -3..4 { let b = y + q * gr; let j = b * w + a; if b < 1 || b >= h - 1 { continue; } if liquid(j) { if T.g(j - w * gr) == 0 && R() < 0.9f64.min(den * 0.12) { VY.s(j, -v * (0.12 + R() * 0.35)); VX.s(j, sgn(d as f64) * (0.2 + R() * 0.5) * v.abs()); } break; } } } }
+fn impact(x: i32, y: i32, v: f64, den: f64) { if v.abs() > 1.4 { unsafe { tally(0, x as f64, y as f64, v.abs() * 2f64.min(0.3 + den * 0.2)); } } }
 fn hit(c: i32, j: i32, t: i32, s: i32, vx: f64, vy: f64, vert: bool, gr: i32) -> f64 { let v = if vert { vy } else { vx }; let u = T.g(j); let den = if DN.g(t) > 50.0 { 20.0 } else { DN.g(t) }; let flub = is(t, vFLUB()) || is(u, vFLUB()); let w = W();
   if is(u, vVIB()) || is(t, vVIB()) { let k = if is(u, vVIB()) { j } else { c }; L.s(k, 3000f64.min(L.g(k) + den * v * v * 0.5)); return 0.0; }
   let e = if flub { 1.06 } else if s == 2 { 0.05 } else { BNC.g(t) };
   if vert && (v > 1.1 || v < -1.1) { unsafe { tally(if s == 2 { 1 } else if METAL.g(t) != 0 { 2 } else { 3 }, (c % w) as f64, (c / w) as f64, v.abs()); } }
   if F.g(j) == 2 { unsafe { knock(j, v, den, vert as i32); } return -v * e; } if F.g(j) != 0 { return -v * e; }
   let V = if vert { VY } else { VX }; let rel = v - V.g(j); if rel * v <= 0.0 { return v; }
-  if WET.g(j) != 0 && vert && v * gr as f64 > 0.0 { impact(j % w, j / w, v, den, gr); return if flub { -v } else { 0.0 }; }
+  if WET.g(j) != 0 { if vert && v * gr as f64 > 0.0 { impact(j % w, j / w, v, den); } if s == 2 { return v; } V.s(j, clampV(V.g(j) + rel * 6f64.min(den / DN.g(u)))); return if flub { -v } else { 0.0 }; }
   if rel.abs() < 0.35 { return if flub { -v } else { V.g(j) }; }
   if vert && s == 1 && v.abs() > 1.6 && den > 1.4 * DN.g(u) && F.g(j) == 0 && T.g(j) > 0 && st(j) == 1 && HARD.g(u) == 0 { VX.add(j, (R() - 0.5) * v.abs() * 1.3); VY.s(j, -v * R() * 0.45); return -v * e * 0.5; }
   let md = if DN.g(u) > 50.0 { 20.0 } else { DN.g(u) }; let f = rel * (1.0 + e) / (den + md); V.add(j, f * den * 0.92); v - f * md }
@@ -63,27 +61,26 @@ fn drift(i: i32, x: i32, y: i32, u: f64, w: f64) -> bool { let dx = (u + R()).fl
   if magnetic && FERROT.g(t) != 0.0 && k < CURIET.g(t) { vx += GXM.g(pc) * FERROT.g(t); vy += GYM.g(pc) * FERROT.g(t); }
   let thin = if AIRM() != 0.0 { if den < 0.4 { 0.06 } else { 0.004 } } else { 0.0 }; vx = clampV(vx * (1.0 - thin)); vy = clampV(vy * (1.0 - thin));
   if gr != 0 && L.g(i) >= 1.0 && L.g(i) < 2.5 && earth(t) && vx.abs() < 0.3 && VY.g(i).abs() < 0.1 && hangs(x, y, t, gr) { VX.s(i, 0.0); VY.s(i, 0.0); return; }
-  if gr != 0 && s == 2 && STK.g(t) > 0.0 && WET.g(i) == 0 && sticks(i, x, y, t, k, gr, vx, vy) { return; }
+  if s == 2 && WET.g(i) != 0 { let yy = y + gr; if gr != 0 && yy >= 0 && yy < h { let e = if R() < 0.5 { 1 } else { -1 }; for d in [0, e, -e] { let a = x + d; if a < 0 || a >= w { continue; } let j = yy * w + a; let u = T.g(j); if u != 0 && u != t && canEnter(j, den, s) { swap(i, j); return; } } } return; }
+  if gr != 0 && s == 2 && STK.g(t) > 0.0 && sticks(i, x, y, t, k, gr, vx, vy) { return; }
   if gr != 0 && !light && vx.abs() < 0.6 && vy * gf < 1.0 && vy * gf >= 0.0 { let yy = y + gr; let floor = yy < 0 || yy >= h; let j = yy * w + x;
     if floor || T.g(j) != 0 && !canEnter(j, den, s) {
       if is(t, vFLUB()) && VY.g(i) * gf > 0.5 { VY.s(i, -VY.g(i)); return; } VX.s(i, vx * if s == 2 { 0.9 } else { 0.4 }); VY.s(i, 0.0);
       if s == 2 && !floor && F.g(j) == 0 && WET.g(j) == 0 && (VY.g(j) * gf > 0.12 || y + 2 * gr >= 0 && y + 2 * gr < h && T.g(j + w * gr) == 0) && st(j) == 2 { VY.s(i, VY.g(j)); VX.s(i, vx); return; }
       if L.g(i) >= 1.0 && clings(i, x, yy, t, gr) { return; }
-      if s == 2 && VTH.g(t) > 0.0 && WET.g(i) == 0 && R() > runny(t, k) { return; }
+      if s == 2 && VTH.g(t) > 0.0 && R() > runny(t, k) { return; }
       if !floor { let u = T.g(j); if F.g(j) == 0 && st(j) == 2 && s == 2 && u != t && DN.g(u) < den { return; }
         let d = if R() < 0.5 { 1 } else { -1 }; for e in [d, -d] { let a = x + e; if a >= 0 && a < w && canEnter(yy * w + a, den, s) && (F.g(y * w + a) == 0 || F.g(j) == 0) { VX.s(i, e as f64 * 0.3); VY.s(i, gf * 0.5); swap(i, yy * w + a); return; } } }
-      if s == 2 { let lj = if x > 0 { j - 1 } else { j }; let rj = if x < w - 1 { j + 1 } else { j };
-        if !floor && WET.g(i) != 0 && WET.g(j) != 0 && (WET.g(lj) != 0 || F.g(lj) != 0) && (WET.g(rj) != 0 || F.g(rj) != 0) { return; }
-        let ru = runny(t, k); let d = if R() < 0.5 { 1 } else { -1 }; let mut c = i; let n = if ru > 0.7 { 4 } else { 1 }; if ru <= 0.7 && R() > if VTH.g(t) > 0.0 { ru * 0.8 } else { 0.2 + ru * 0.35 } { return; }
+      if s == 2 { let ru = runny(t, k); let d = if R() < 0.5 { 1 } else { -1 }; let mut c = i; let n = if ru > 0.7 { 4 } else { 1 }; if ru <= 0.7 && R() > if VTH.g(t) > 0.0 { ru * 0.8 } else { 0.2 + ru * 0.35 } { return; }
         for q in 1..=n { let a = x + d * q; if a < 0 || a >= w { break; } let m = y * w + a; if T.g(m) != 0 && (T.g(m) == t || !canEnter(m, den, s)) { break; } swap(c, m); c = m; } } return; } }
   let ji = jit(); let ix = (vx + sgn(vx) * ji) as i32; let iy = (vy + sgn(vy) * ji) as i32; let n = ix.abs().max(iy.abs()); VX.s(i, vx); VY.s(i, vy); if n == 0 { return; } let (mut c, mut a, mut b) = (i, x, y); let nf = n as f64;
   for q in 1..=n { let p = x + round((ix * q) as f64 / nf); let r = y + round((iy * q) as f64 / nf); if r < 0 && ajar(1) { T.s(c, 0); K.s(c, envK()); return; }
     if p < 0 || p >= w { vx *= -(if is(t, vFLUB()) { 1.02 } else { 0.3 }); break; } if r < 0 || r >= h { vy = if is(t, vFLUB()) { clampV(-vy * 1.06) } else if s == 2 { 0.0 } else { -vy * BNC.g(t) }; vx = (vx + (R() - 0.5) * vy.abs()) * 0.8; break; }
     let j = r * w + p; if !passes(j, den) { let (jv, jh) = (r * w + a, b * w + p); let vb = r != b && !passes(jv, den); let hb = p != a && !passes(jh, den);
-      if vb || !hb { let o = vy; let z = if vb { jv } else { j }; vy = clampV(hit(c, z, t, s, vx, vy, true, gr)); if o.abs() > 1.0 && F.g(z) == 0 && (s != 2 || WET.g(z) != 0) && !(L.g(c) >= 1.0 && L.g(c) < 2.5 && earth(t)) { vx += (R() - 0.5) * o.abs() * 0.5; } vx *= if s == 2 { 0.95 } else { 0.8 }; }
+      if vb || !hb { let o = vy; let z = if vb { jv } else { j }; vy = clampV(hit(c, z, t, s, vx, vy, true, gr)); if o.abs() > 1.0 && F.g(z) == 0 && s != 2 && !(L.g(c) >= 1.0 && L.g(c) < 2.5 && earth(t)) { vx += (R() - 0.5) * o.abs() * 0.5; } vx *= if s == 2 { 0.95 } else { 0.8 }; }
       if hb { vx = clampV(hit(c, jh, t, s, vx, vy, false, gr)); } if vb && !hb && p != a && T.g(jh) == 0 { swap(c, jh); c = jh; } break; }
     let u = T.g(j); let wet = u != 0 && st(j) == 2; if wet { let up = c - w * gr; let side = a > 0 && liquid(c - 1) || a < w - 1 && liquid(c + 1) || liquid(if up < 0 || up >= w * h { c } else { up });
-      if !side && vy.abs() > 0.6 { impact(p, r, vy, den, gr); } let f = 1.0 - 0.05f64.max(0.25 / (0.5 + den / 3.0)); vx *= f; vy = vy * f - gf * G * DN.g(u) / den / nf; VX.add(j, vx * 0.05); }
+      if !side && vy.abs() > 0.6 { impact(p, r, vy, den); } let f = 1.0 - 0.05f64.max(0.25 / (0.5 + den / 3.0)); vx *= f; vy = vy * f - gf * G * DN.g(u) / den / nf; if WET.g(j) != 0 { let q = (1.0 - f) / f * 6f64.min(den / DN.g(u)); VX.s(j, clampV(VX.g(j) + vx * q)); VY.s(j, clampV(VY.g(j) + vy * q)); } else { VX.add(j, vx * 0.05); } }
     swap(c, j); c = j; a = p; b = r; if wet && q as f64 >= 2.0 + vy.abs() * 0.5 { break; } }
   if vx.abs() < 0.02 { vx = 0.0; } VX.s(c, vx); VY.s(c, vy); }
 

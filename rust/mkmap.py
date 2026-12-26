@@ -12,6 +12,7 @@ GROUPS = [ # (names and types, entries each)
     (f('RT RB RTO RFR OT OB', 'I32') + f('RDP RV RA RDM OV OA RSM RHH', 'F32'), MAXL * 4),
     (f('AP AU AV LP PT RP PMP VV VS2 FU FV FP TF F1 F2 F3 FXN FYN GXM GYM HXM HYM SOOTM RP0 EXV', 'F32') + f('BLK SHUT SOL HU CU', 'U8') + f('CT FS2 LAB', 'I32'), MAXQ),
     (f('T F A S C WET MELT', 'U8') + f('K L VX VY QH', 'F32') + f('B', 'U16') + f('CI', 'I32'), MAXC),
+    (f('WU WV WU1 WV1 WE WX WR WD WAD WPR WCS', 'F32') + f('WK WID WM1 WCE WAI WMP WCO WCN WCT WCL WPA', 'I32') + f('WQ', 'U8'), MAXC + 65536), (f('GLL GRR GUU GDD GPP GCX GCY', 'I32') + f('GWR GWD GDG GXX GBB GIN', 'F32'), MAXC * 3 // 2 + 1024),
     (f('QX Q0 Q1 QB QP BTOP BREST BN BAT BLV BLEFT BFREE BFOFF PLST PLOFF PLID PLSUM PLNX PLB PLMO BYH BYT BYL', 'I32') + f('QF QS BAW', 'U8'), MAXC // 2),
     (f('LINKS', 'I32'), MAXC * 3), (f('DT DA DC DON', 'U8') + f('DK DL DLX DLY', 'F32') + f('DTX DTY DDRAW DDI DNEW DNI DCOV DVAC DLIST MK', 'I32'), MAXC), (f('DG', 'I32'), MAXC * 2), (f('DOX DOY RWD', 'F32') + f('RWN DROW', 'I32') + f('RWX', 'F64'), MAXL * 2), (f('DTOP', 'F64'), MAXC // 2),
     (f('ZPX ZPY ZVX ZVY ZIM ZGX ZGY ZLA', 'F64') + f('ZM', 'F32') + f('ZQN', 'U16') + f('ZSQ', 'I32'), MAXP), (f('ZAG', 'F64'), MAXP * 6),

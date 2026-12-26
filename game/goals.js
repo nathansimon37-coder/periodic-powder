@@ -52,10 +52,10 @@ const GOALS={
   finish(o){const s=o.order.n.filter(v=>o.now>=v).length;return[s,`${o.now||0} grains of ${M[I[o.order.k]].name.toLowerCase()}.`];},
   show:o=>`Ordered: ${M[I[o.order.k]].name}. ${o.order.tip} You have ${o.now||0} grains. Stars at ${o.order.n.join(', ')}`},
  'Flood':{about:'A dam breaks. Keep the water out of the town.',mats:{SAND:.2,SOIL:.2,CONC:1,STEEL:3},dig:.2,budget:500,zone:[84,-60,160,24],stars:byCost(200,90),
-  how:'Build in the marked ground between the dam and the town, or dig: the right mouse button digs soil, at the same price as pouring it. After Start the dam breaks. Less than a twentieth of the lake may reach the town.',
-  scene(o){gland();gset(74,0,170,28,'SOIL',1);gset(-goal.x,-54,4,0,'STONE',1);gset(4,-48,62,0,'H2O');gset(62,-54,70,0,'CONC',1);gset(63,-30,69,-2,'TNT',1);house2(goal.x+178,goal.y);house2(goal.x+210,goal.y);o.lake=58*48;o.wet=0;},
+  how:'Build in the marked ground between the dam and the town, or dig: the right mouse button digs soil, at the same price as pouring it. After Start the dam breaks. The wave runs a long way up a slope, so a low heap will not stop it. Less than a twentieth of the lake may reach the town.',
+  scene(o){gland();gset(74,0,170,28,'SOIL',1);gset(-goal.x,-54,4,0,'STONE',1);gset(4,-48,62,0,'H2O');gset(62,-54,70,0,'CONC',1);house2(goal.x+178,goal.y);house2(goal.x+210,goal.y);o.lake=58*48;o.wet=0;},
   start(){},
-  tick(o){if(o.t===30)gscan(64,-14,68,-10,i=>{K[i]=1600;warm(i);wake(i);});if(o.t%10===0){let n=0;gscan(172,-60,W,30,i=>{if(T[i]===WATER)n++;});o.wet=Math.max(o.wet,n/o.lake);}
+  tick(o){if(o.t===30)gscan(62,-40,70,0,i=>{if(T[i]===I.CONC){F[i]=0;wake(i);}});if(o.t%10===0){let n=0;gscan(172,-60,W,30,i=>{if(T[i]===WATER)n++;});o.wet=Math.max(o.wet,n/o.lake);}
    if(o.t>1500)return o.wet<.05?[o.g.stars(o.spent),`The town is dry, for ${coins(o.spent)}.`]:[0,`${Math.round(o.wet*100)}% of the lake got into the town.`];if(o.wet>.3)return[0,'The town is flooded.'];},
   show:o=>`Water in the town: ${Math.round((o.wet||0)*100)}% of the lake`},
  'Quake':{about:'Build a tower that outlasts three earthquakes.',mats:{WOOD:1,CONC:1,Fe:2,STEEL:3,Ti:4},budget:700,zone:[80,-118,160,0],

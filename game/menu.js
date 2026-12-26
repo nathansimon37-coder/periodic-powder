@@ -1,7 +1,7 @@
 /* ---------- one menu for every material ---------- */
 // what each filter lets through; a material counts by how the game treats it, not by a list kept by hand
 const ROOMT=293,BYKIND={metal:m=>m.id<=NZ?'aetplcu'.includes(m.cat):METAL[m.id]||METALLIC[m.id],gas:m=>stateOf(m.id,ROOMT)===3,liquid:m=>stateOf(m.id,ROOMT)===2,boom:m=>!!EX[m.id]||!!LIM[m.id],burn:m=>!EX[m.id]&&IG[m.id]>0&&IG[m.id]<8000,radio:m=>!!RD[m.id]||!!FIS[m.id],mag:m=>!!FERRO[m.id]||m.key==='MAGN',power:m=>!!CD[m.id]&&m.tab!=='wi'};
-const FILTERS=[['all','Everything'],['el','Elements'],['co','Compounds'],['metal','Metals'],['gas','Gases'],['liquid','Liquids'],['boom','Explosive'],['burn','Burns'],['radio','Radioactive'],['mag','Magnetic'],['power','Conducts'],['pt','Particles'],['wi','Wires'],['my','Mine']];
+const FILTERS=[['all','Everything'],['el','Elements'],['co','Compounds'],['metal','Metals'],['gas','Gases'],['liquid','Liquids'],['boom','Explosive'],['burn','Burns'],['radio','Radioactive'],['mag','Magnetic'],['power','Conducts'],['pt','Subatomic'],['wi','Wires'],['my','Mine']];
 let filter='all',kind='all',shownFor='';
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k))||[];localStorage.setItem(k,JSON.stringify(v));}catch{}return[];};
 let favs=store('pp-fav').filter(k=>I[k]),recent=store('pp-recent').filter(k=>I[k]);
@@ -51,7 +51,7 @@ function openTray(k){const s=SAME[k];if(s){k=s[0];if(s[1]){filter=s[1];kind=s[2]
     if(PANELS[k]==='mat'){const bu=k==='bu';query=$('q').value='';for(const i of ['quick','eltab','find','ptbox','sets','setp','setl'])$(i).hidden=bu;$('sttop').hidden=!bu;if(!bu){setFilter(filter);setKind(kind);quick();}else palette();$('matscroll').scrollTop=0;}
     $('info').hidden=k==='world'||k==='look'||k==='goals'||k==='brush';if(k==='goals')goalList();if(k==='brush')brushShow();}
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray||tray==='make'&&b.dataset.k==='mat');$('brushb').setAttribute('aria-pressed',tray==='brush');info();}
-for(const [k,n] of [['mat','Materials'],['bu','Builds'],['life','Life'],['tools','Tools'],['world','World'],['look','View'],['goals','Challenges']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
+for(const [k,n] of [['mat','Particles'],['bu','Builds'],['life','Life'],['tools','Tools'],['world','World'],['look','View'],['goals','Challenges']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
 $('now').onclick=()=>openTray(tray?'':tool==='build'||tool==='stamp'||tool==='copy'||tool==='cut'?'bu':PTS[tool]?'pt':LIFE[tool]?'life':tool?'tools':'mat');$('brushb').onclick=()=>openTray(tray==='brush'?'':'brush');
 $('q').oninput=e=>{query=e.target.value;palette();};$('q').onkeydown=e=>{if(e.key==='Enter'){const b=$('pal').querySelector('.list button');if(b)b.click();}};
 
