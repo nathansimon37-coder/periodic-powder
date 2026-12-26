@@ -12,11 +12,25 @@ function scald(x,y,r){const n=Math.ceil(r*30);for(let q=0;q<n;q++){const a=q/n*6
       if(IG[t]&&!METAL[t]){if(h>.17&&R()<h*2.2){if(R()<h*.8){put(j,FIRE,2600);L[j]=20+R()*40;A[j]=t;}else K[j]=Math.max(K[j],IG[t]+250);}else K[j]+=900*e;soot2(j,h*4);if(++deep<8)continue;break;}
       K[j]=Math.max(K[j],Math.min(BL[t]>400?BL[t]-60:3000,K[j]+4300*e));soot2(j,h*3-deep*.12);if(t===I.GLASS){deep+=.3;continue;}if(++deep>=5)break;}}}
 // the ground: rock near the burst turns to vapour, what lies around it is broken and thrown out, and the bed is left molten. Air in between costs reach, so a high burst digs nothing
-function dig(x,y,r){const n=Math.ceil(r*14),out=[];for(let q=0;q<n;q++){const a=q/n*6.283,u=Math.cos(a),v=Math.sin(a),e0=r*.95;let e=e0*(.93+R()*.14),bed=0;for(let d=1;d<r*2;d++){const X=x+u*d|0,Y=y+v*d|0;if(X<0||Y<0||X>=W||Y>=Hh)break;const j=Y*W+X,t=T[j];
+let embers=[]; // grains on their way through the air, too fast to be moved cell by cell
+function dig(x,y,r){const n=Math.ceil(r*14),out=[],gone=[];for(let q=0;q<n;q++){const a=q/n*6.283,u=Math.cos(a),v=Math.sin(a),e0=r*.95;let e=e0*(.93+R()*.14),bed=0;for(let d=1;d<r*2;d++){const X=x+u*d|0,Y=y+v*d|0;if(X<0||Y<0||X>=W||Y>=Hh)break;const j=Y*W+X,t=T[j];
       if(e<=0){if(!t||HARD[t]||bed++>4)break;K[j]=Math.max(K[j],2300-bed*260);soot2(j,1);warm(j);wake(j);continue;}
       if(!t||PH[t]===3||stateOf(t,K[j],j)===3||S[j]===-9){e-=1;continue;}if(HARD[t])break;e-=.8+DN[t]*.13;
-      if(e>e0*.2)put(j,0,3000);else{if(F[j])F[j]=0;soot2(j,.7);if(R()<.3)out.push(j);}}}
-  for(const j of out)if(T[j]&&!F[j])fling(j,x,r*1.5);}
+      if(e>e0*.2){if(R()<.3)gone.push(t);put(j,0,3000);}else{if(F[j])F[j]=0;soot2(j,.7);if(R()<.3)out.push(j);}}}
+  for(const j of out)if(T[j]&&!F[j])fling(j,x,r*1.5);
+  // part of what was torn loose leaves as glowing drops of the very stuff it was: the closer to the burst, the hotter and the faster
+  const max=Math.min(1400,r*9),keep=Math.min(1,max/Math.max(1,gone.length));for(const t of gone)if(R()<keep&&!IG[t]&&BL[t]>1000){const a=-Math.PI*R(),v=(1.5+R()*6.5)*Math.min(1.3,.5+r/160),d=r*.35*Math.sqrt(R());embers.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t,k:Math.min(BL[t]*.97,ML[t]*1.15+R()*2200),l:900});}
+  // and it takes along rubble that the blast has just broken loose, heated by how near it was
+  const R1=r*1.7,X0=Math.max(0,x-R1|0),X1=Math.min(W,x+R1),pick=[];for(let b=Math.max(0,y-R1|0);b<Math.min(Hh,y+R1);b++)for(let a=X0;a<X1;a++){const j=b*W+a,t=T[j];if(t&&!F[j]&&t!==FIRE&&!HARD[t]&&PH[t]!==3&&BL[t]>1000&&!IG[t]&&(b<1||!T[j-W]||!F[j-W])&&Math.hypot(a-x,b-y)<R1&&stateOf(t,K[j],j)!==3)pick.push(j);}
+  const p=Math.min(.35,max/Math.max(1,pick.length));for(const j of pick)if(R()<p){const a=j%W,b=j/W|0,u=a-x,w=b-y,d=Math.hypot(u,w)||1,h=1-d/R1,v=(1.2+R()*3+h*4)*Math.min(1.3,.5+r/160),t=T[j];embers.push({x:a+.5,y:b+.5,vx:u/d*v,vy:-abs(w/d*v*.7)-R()*v*.6,t,k:Math.max(K[j],Math.min(BL[t]*.97,900+h*ML[t]*1.6*(.6+R()*.8))),l:900});put(j,0,K[j]);}}
+// they fall, lose speed and heat to the air on the way, and where they land they are ordinary grains again that heat, melt or light what they touch
+function flyEmbers(){for(const e of embers){if(--e.l<0){e.off=1;continue;}e.vy+=G*grav*.8;if(AIRM){e.vx*=.992;e.vy*=.992;e.k+=(env.K-e.k)*.0022;}const n=Math.ceil(Math.max(abs(e.vx),abs(e.vy),1));let last=-1;
+    for(let q=0;q<n;q++){e.x+=e.vx/n;e.y+=e.vy/n;const X=e.x|0,Y=e.y|0;if(X<0||X>=W||Y>=Hh||Y<-400){e.off=1;break;}if(Y<0)continue;const j=Y*W+X,t=T[j];if(!t||PH[t]===3){if(!t)last=j;continue;}
+      if(HARD[t]){if(t===VIB)L[j]=Math.min(3000,L[j]+4);}else{K[j]+=(e.k-K[j])*.35;warm(j);wake(j);if(F[j]===2){const b=bod.get(B[j]);if(b){b.vx+=e.vx*DN[e.t]*.5/b.m;b.vy+=e.vy*DN[e.t]*.5/b.m;b.still=0;}}}
+      if(last<0||T[last])last=emptyNb(X,Y);if(last>=0){put(last,e.t,e.k);F[last]=0;VX[last]=clampV(e.vx*-.15);VY[last]=clampV(e.vy*-.1);warm(last);wake(last);}e.off=1;break;}
+    if(!e.off&&folk.length)for(const o of folk){const [a,b]=bodyOf(o);if(abs(a-e.x)<1.6&&abs(b-e.y)<4){hurt(o,6,'burns');if(env.ox&&AIRM)o.burn=Math.max(o.burn,60);e.off=1;break;}}}
+  embers=embers.filter(e=>!e.off);}
+function drawEmbers(c,z){for(const e of embers){const q=HOTC[Math.min(127,Math.max(12,e.k/60|0))],s=Math.max(1,z);c.strokeStyle=`rgba(${q[0]|0},${q[1]|0},${q[2]|0},.35)`;c.lineWidth=s;c.beginPath();c.moveTo((e.x-e.vx*2.2)*z,(e.y-e.vy*2.2)*z);c.lineTo(e.x*z,e.y*z);c.stroke();c.fillStyle=`rgb(${q[0]|0},${q[1]|0},${q[2]|0})`;c.fillRect((e.x-.5)*z,(e.y-.5)*z,s,s);}}
 function shockOut(x,y,r){const n=Math.min(2200,Math.ceil(r*5*6.283/1.5));fronts.push({x:x+.5,y:y+.5,r,d:r*.8,n,e:new Float32Array(n).fill(1),gone:new Uint8Array(n),gr:new Uint8Array(n),hit:new Set()});if(fronts.length>4)fronts.shift();}
 const waveAt=(r,d)=>26*Math.pow(r/Math.max(d,r*.7),1.45);
 function shockOn(){for(const w of fronts){const d0=w.d,d1=w.d+11;w.d=d1;for(let q=0;q<w.n;q++){let e=w.e[q];if(w.gone[q]||e<.03)continue;const a=q/w.n*6.283,u=Math.cos(a),v=Math.sin(a);
