@@ -23,7 +23,7 @@ const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n, JSON.stringif
   ok('time runs on from there', r.tnt0 > 90 && r.pieces >= 2 && r.after < 20, [r.tnt0, r.pieces, r.after]); ok('a falling block keeps its speed', Math.abs(r.fall[1][0] - r.fall[1][1]) < .7 && Math.abs(r.fall[0][2] - r.fall[0][3]) < 25, r.fall);
   ok('even Clear can be rewound', r.cleared > 300, r.cleared); ok('keeping track costs little', r.ms < 4, [r.ms, r.mb]);
   // the menu and the keys
-  await p.evaluate(() => { game.loadScene('Neon and lava'); game.pause(false); }); await p.waitForTimeout(1500); await p.click('#tabs [data-k=time]');
+  await p.evaluate(() => { game.loadScene('Neon and lava'); game.pause(false); }); await p.waitForTimeout(1500); await p.click('#tabs [data-k=world]');
   const rate = async v => { await p.click(`#rate [data-v="${v}"]`); await p.waitForTimeout(300); return p.evaluate(() => new Promise(done => { let n = 0; const f = game.tm.mark; const t0 = game.tk; setTimeout(() => done(game.tk - t0), 1600); })); };
   const fast = await rate(1), slow = await rate(.05); ok('slow motion takes a twentieth of the steps', slow >= 3 && slow <= 7 && fast > slow * 2, [fast, slow]); await p.click('#rate [data-v="1"]');
   const n = () => p.evaluate(() => [...game.tm.n, game.tm.on]); await p.waitForTimeout(800); await p.keyboard.down('r'); await p.waitForTimeout(500); const h = await n(); await p.keyboard.up('r'); await p.waitForTimeout(300); const u = await n(); ok('holding R goes back, letting go runs on', h[1] > 1 && h[2] && !u[2] && u[1] === 0, [h, u]);
