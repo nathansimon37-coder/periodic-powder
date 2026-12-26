@@ -15,8 +15,10 @@ function net(b){const thick=6*b.live/(b.edge.length||1),s0=Math.max(2,Math.min(6
 // ends of spring l: 0 across, 1 down, 2 and 3 the diagonals of the square below and right of point l>>2
 const endA=(o,l)=>(l&3)===3?(l>>2)+1:l>>2,endB=(o,l)=>{const n=l>>2,k=l&3;return k===0?n+1:k===1?n+o.nw:k===2?n+o.nw+1:n+o.nw;};
 // what each spring can carry follows from the cells around it, and so from their temperature
-function netFit(b){const o=b.net,{s,nw,n}=o,st=new Float32Array(n),sc=new Float32Array(n),sd=new Float32Array(n);o.m.fill(0);o.qn.fill(0);let mt=-1,mk2=-1,s0=0,s1=0,s2=0;
-  for(let i=0;i<b.n;i++)if(b.on[i]){const q=(b.ty[i]/s|0)*nw+(b.tx[i]/s|0),u=(b.tx[i]+.5)/s%1,v=(b.ty[i]+.5)/s%1,t=b.t[i],k=b.k[i],w=Math.min(25,DN[t]);if(t!==mt||k!==mk2){mt=t;mk2=k;s0=strength(t,k,0);s1=strength(t,k,1);s2=stretchOf(t,k);}const a=s1;o.qn[q]++;st[q]+=a;sc[q]+=s0;sd[q]+=a*s2;o.m[q]+=w*(1-u)*(1-v);o.m[q+1]+=w*u*(1-v);o.m[q+nw]+=w*(1-u)*v;o.m[q+nw+1]+=w*u*v;}
+function netFit(b){const o=b.net,{s,nw,n}=o,st=new Float32Array(n),sc=new Float32Array(n),sd=new Float32Array(n),un=new Uint16Array(n);o.m.fill(0);o.qn.fill(0);let mt=-1,mk2=-1,s0=0,s1=0,s2=0;
+  for(let i=0;i<b.n;i++)if(b.on[i]){const q=(b.ty[i]/s|0)*nw+(b.tx[i]/s|0),u=(b.tx[i]+.5)/s%1,v=(b.ty[i]+.5)/s%1,t=b.t[i],k=b.k[i],w=Math.min(25,DN[t]);if(t!==mt||k!==mk2){mt=t;mk2=k;s0=strength(t,k,0);s1=strength(t,k,1);s2=stretchOf(t,k);}o.qn[q]++;if(s1>=UNBENT)un[q]++;else{st[q]+=s1;sc[q]+=s0;sd[q]+=s1*s2;}o.m[q]+=w*(1-u)*(1-v);o.m[q+1]+=w*u*(1-v);o.m[q+nw]+=w*(1-u)*v;o.m[q+nw+1]+=w*u*v;}
+  // a square of two materials is as strong as the weaker one, unless most of it is the kind that never gives
+  for(let q=0;q<n;q++)if(un[q]){const w=o.qn[q]-un[q];if(un[q]>w){st[q]=sc[q]=1e9*o.qn[q];sd[q]=st[q]*1e6;}else{const f=o.qn[q]/w;st[q]*=f;sc[q]*=f;sd[q]*=f;}}
   o.ct.fill(0);o.cc.fill(0);o.du.fill(0);const add=(l,q,f)=>{const z=f*(.35+.65*o.qn[q]/(s*s))/s;o.ct[l]+=st[q]*z;o.cc[l]+=sc[q]*z;o.du[l]+=sd[q]*z;};
   for(let q=0;q<n;q++)if(o.qn[q]){add(q*4,q,.35);add((q+nw)*4,q,.35);add(q*4+1,q,.35);add(q*4+5,q,.35);add(q*4+2,q,.21);add(q*4+3,q,.21);}
   // a point that no cell sits next to is only a corner of the squares beside it: it follows the piece, whatever happens
@@ -33,7 +35,9 @@ function hardOf(b,i){const o=b.net,q=((b.ty[i]/o.s|0)*o.nw+(b.tx[i]/o.s|0))*4;re
 
 // a lattice of struts one or two cells thick is too fine for a net: it stays stiff and snaps where it is loaded most, unless heat softens it
 const lattice=b=>{if(b.net||b.live<=60||6*b.live/(b.edge.length||1)>=3.2)return false;for(let i=0;i<b.n;i+=3)if(b.on[i]&&b.k[i]>600)return false;return true;};
-function goSoft(b){if(b.sim)return true;if(softN>5000||lattice(b))return false;if(!b.net){b.net=net(b);b.bent=true;}netFit(b);const o=b.net,n=o.n,m={px:new Float64Array(n),py:new Float64Array(n),vx:new Float64Array(n),vy:new Float64Array(n),kept:0,la:new Float64Array(n),ag:new Float64Array(n*6),gx:new Float64Array(n),gy:new Float64Array(n),lam:new Float64Array(n*4),cj:new Float64Array(b.n),im:new Float64Array(n),hits:[],v0:null,age:0,calm:0,give:0};b.sim=m;softN+=o.links.length>>2;
+// what is mostly made of something that nothing can bend stays stiff, whatever it is wrapped in: the wrapping gives where it is touched
+const UNBENT=1e8,stiffCore=b=>{let n=0,c=0;for(let i=0;i<b.n;i+=3)if(b.on[i]){c++;if(STR[b.t[i]]&&STR[b.t[i]][1]>=UNBENT)n++;}return n>c*.5;};
+function goSoft(b){if(b.sim)return true;if(softN>5000||lattice(b)||stiffCore(b))return false;if(!b.net){b.net=net(b);b.bent=true;}netFit(b);const o=b.net,n=o.n,m={px:new Float64Array(n),py:new Float64Array(n),vx:new Float64Array(n),vy:new Float64Array(n),kept:0,la:new Float64Array(n),ag:new Float64Array(n*6),gx:new Float64Array(n),gy:new Float64Array(n),lam:new Float64Array(n*4),cj:new Float64Array(b.n),im:new Float64Array(n),hits:[],v0:null,age:0,calm:0,give:0};b.sim=m;softN+=o.links.length>>2;
   const c=Math.cos(b.th),s=Math.sin(b.th);for(let i=0;i<n;i++){m.im[i]=o.m[i]>0?1/Math.max(.4,o.m[i]):0;const u=o.x[i]-b.cx,v=o.y[i]-b.cy,rx=c*u-s*v,ry=s*u+c*v;m.px[i]=b.x+rx;m.py[i]=b.y+ry;m.vx[i]=b.vx-b.om*ry;m.vy[i]=b.vy+b.om*rx;}
   m.v0=[b.vx,b.vy,b.om];b.still=0;return true;}
 // back to one block: the net keeps its shape
@@ -95,6 +99,10 @@ function softRust(l,io,n,nw,k0,ns,z0,z1,age,t1,tn,s,N2,lim,damp){const c=NSH.co,
     c[j]=p.n;c[j+1]=p.w0;c[j+2]=p.w1;c[j+3]=p.w2;c[j+4]=p.w3;c[j+5]=p.nx;c[j+6]=p.ny;c[j+7]=p.px;c[j+8]=p.py;c[j+9]=p.we;c[j+10]=p.soft?p.max*h:1e9;c[j+11]=p.jn;c[j+12]=0;c[j+13]=w;c[j+14]=p.soft?1:0;c[j+15]=1;c[j+16]=p.deep||0;c[j+17]=c[j+18]=0;});
   NUM[64]=io.put;NUM[65]=io.hit;NUM[66]=io.dug;NUM[67]=io.give;NUM[68]=io.broke;RS.soften(n,nw,k0,ns,l.length,z0,z1,age,t1,tn,s,N2,lim,damp);io.put=NUM[64];io.hit=NUM[65];io.dug=NUM[66];io.give=NUM[67];io.broke=NUM[68];io.rel=NUM[69];
   l.forEach((p,i)=>{const j=i*24;p.jn=c[j+11];p.jt=c[j+12];p.hx=c[j+17];p.hy=c[j+18];p.first=false;p.deep=0;});for(const [O,w] of at){const e=w*8;O.vx=b[e+2];O.vy=b[e+3];O.om=b[e+4];}}
+// a piece that is bending or squashing goes through a wall by the same rule as a stiff one (see punch): it cannot push harder than it takes to squash it
+function softPunch(b,m,l,h){const o=b.net,{nw,n}=o,{vx,vy}=m,hit=[];let M2=0,u=0,v=0;for(const p of l){if(p.j<0||F[p.j]!==1||p.soft)continue;const q=p.n,s=(vx[q]*p.w0+vx[q+1]*p.w1+vx[q+nw]*p.w2+vx[q+nw+1]*p.w3)*p.nx+(vy[q]*p.w0+vy[q+1]*p.w1+vy[q+nw]*p.w2+vy[q+nw+1]*p.w3)*p.ny;if(s<-.9)hit.push([p,-s]);}
+  if(!hit.length)return false;for(let i=0;i<n;i++){const w=o.m[i];M2+=w;u+=w*vx[i];v+=w*vy[i];}u/=M2;v/=M2;let X=0,Y=0;const c=hit.map(([p,s])=>{const jn=Math.min(p.y*G*h,b.m*s/hit.length);X+=p.nx*jn;Y+=p.ny*jn;return{...p,jn};});
+  const a=b.vx,d=b.vy;b.vx=u+X/b.m;b.vy=v+Y/b.m;const went=punch(b,c,h);if(went){const x=b.vx-u,y=b.vy-v;for(let i=0;i<n;i++)if(m.im[i]){vx[i]+=x;vy[i]+=y;}}b.vx=a;b.vy=d;return went;}
 /* One step of a piece whose net is alive. The forces on the block as a whole are already in b.vx, b.vy and b.om.
    Every spring remembers the push or pull it carries from one moment to the next, so a load finds its way through the piece and stays there, and stiff things are stiff. */
 function softStep(b){const o=b.net,m=b.sim,{nw,s,rest,pl,dead,ct,cc,du}=o,n=o.n,{px,py,vx,vy,im,lam,cj,gx,gy}=m;m.age++;if(m.age%12===0){pull2(b);netFit(b);for(let i=0;i<n;i++)im[i]=o.m[i]>0?1/Math.max(.4,o.m[i]):0;}const links=o.links,k0=links.length;
@@ -111,7 +119,7 @@ function softStep(b){const o=b.net,m=b.sim,{nw,s,rest,pl,dead,ct,cc,du}=o,n=o.n,
   const long=Math.max(nw,o.nh),io={put:0,hit:0,dug:0,give:0,broke:0,rel:0},core=rust&&n<=4096&&NSH;let own=null;if(core)own=softIn(o,m,n,links,sq2);
   // each pass hands a force on from one spring to the next, so in something long and thin it takes many passes before the far end knows of a load: most of them over the first five steps
   const tn=m.age<12?6:3+(long>30&&k0<2500?3:0),t1=m.age<6?Math.max(tn,Math.min(900,long*long*.6,1.5e6/k0)/5|0):tn;
-  for(let z=0;z<N2;z+=every){if(l.length){cj.fill(0);for(const p of l)cj[p.i]=p.jn;}l=netTouch(b);bed(b,l);
+  for(let z=0;z<N2;z+=every){if(l.length){cj.fill(0);for(const p of l)cj[p.i]=p.jn;}l=netTouch(b);if(top>.9&&softPunch(b,m,l,h*every))l=netTouch(b);bed(b,l);
     for(const p of l){if(p.w&&!met.has(p.w)){if(p.w.sim)was0.set(p.w,[p.w.vx,p.w.vy,p.w.om]);const e=kin(p.w);met.set(p.w,e);had+=e;}p.jn=Math.min(cj[p.i],p.soft?p.max*h:1e9);p.first=true;p.hx=p.hy=0;}
     const z1=Math.min(N2,z+every);if(core&&l.length<=2048)softRust(l,io,n,nw,k0,sq2.length,z,z1,m.age,t1,tn,s,N2,lim,damp);else softSub(o,m,l,io,n,nw,links,sq2,z,z1,m.age,t1,tn,s,N2,lim,damp);
     for(const p of l)if(p.w&&p.w.sim&&(p.hx||p.hy))p.w.sim.hits.push(p.j,p.hx,p.hy);}
