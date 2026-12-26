@@ -45,7 +45,7 @@ function subatom(p){
       K[i]+=7;warm(i);wake(i);return false;}
     if(p.k===7&&t===4&&R()<.3){put(i,6,K[i]+60);shoot(x,y,0);return false;}
     if(p.k===6&&(t===3||t===5)&&R()<.35){put(i,2,K[i]+900);for(let a=t===5?3:2;a--;)launch(x,y,7);return false;}
-    if(p.k===4){if(CD[t]&&!C[i]){if(DN[t]>15&&R()<.12)launch(x,y,1);C[i]=4;K[i]+=4;warm(i);wake(i);return false;}}
+    if(p.k===4){if(t===WATER||t===I.BRINE){K[i]+=4;warm(i);wake(i);return false;} /* water stops a stray electron; that is no current, so it splits nothing */if(CD[t]&&!C[i]){if(DN[t]>15&&R()<.12)launch(x,y,1);C[i]=4;K[i]+=4;warm(i);wake(i);return false;}}
     const loss=q[3]*DN[t]/q[4]*sp/n;p.l-=loss;K[i]+=(p.k===9?1:p.k===4?5:p.k===7?60:14)*(p.l<loss*2?6:1)*sp/n;warm(i);
     if(p.l<=0)return settle(p,ox,oy);
   }
