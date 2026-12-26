@@ -129,6 +129,7 @@ let SEEN,VV,VS2,FS2,RP0; // squares looked at since the last count, and each coa
 const beyond=(x,y)=>!(y<0&&!(edges&1)||x>=W&&!(edges&2)||y>=Hh&&!(edges&4)||x<0&&!(edges&8));
 function drain(){const go=(i,y)=>{if(!T[i]||F[i])return;T[i]=0;A[i]=0;L[i]=0;C[i]=0;WET[i]=0;MELT[i]=0;VX[i]=VY[i]=0;K[i]=AMB[y];wake(i);},z=(Hh-1)*W;
   if(edges&1)for(let x=0;x<W;x++)go(x,0);if(edges&4)for(let x=0;x<W;x++)go(z+x,Hh-1);if(edges&8)for(let y=0;y<Hh;y++)go(y*W,y);if(edges&2)for(let y=0;y<Hh;y++)go(y*W+W-1,y);}
+let vesLab=null;
 function vessels(){
   const n=PW*PH2,lab=new Int32Array(n),old=RP.slice(),sum=[0],vol=[0],size=[0];let l=0;RP.fill(0);
   for(let c=0;c<n;c++){if(BLK[c]||!SEEN[CT[c]])continue;const a=c%PW,b=c/PW|0;let v=0,s=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){v++;s+=K[i]/airK()*atm;}else if(stateOf(t,K[i],i)===3){v++;s+=BL[t]<airK()?K[i]/airK()*atm:K[i]/300*45;}}VV[c]=v;VS2[c]=s;}
@@ -144,10 +145,30 @@ function vessels(){
   if(pumped){const ex=new Float32Array(l+1);for(let c=0;c<n;c++)if(PMP[c]){if(SHUT[c]===1)ex[lab[c]]+=PMP[c];else PMP[c]=0;}pumped=false;
     for(let q=1;q<=l;q++)if(ex[q]){ex[q]=Math.max(ex[q],-sum[q]*.995);sum[q]+=ex[q];if(Math.abs(ex[q])>.01)pumped=true;}for(let c=0;c<n;c++)if(SHUT[c]===1)PMP[c]=ex[lab[c]]/size[lab[c]];}
   let wetP=false;const fresh=tick-NUM[117]<6;for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}const k=fresh?PKR[c]:0;if(k&&(!q||q===main)){RP[c]=k;wetP=true;continue;}if(PKH[c]&&(!q||q===main)){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5||old[c]<-.3)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*(PMP[c]<0?.995:.9),Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;if(RP[c]>12||RP[c]<-12||PMP[c]&&abs(want-old[c])>.02)AW[CT[c]]=30;/* the walls feel it even where nothing moves */}}
-  for(let c=0;c<n;c++)PKH[c]=fresh&&PKR[c]?1:0;if(wetP)regions=Math.max(1,regions);
+  vesLab=lab;for(let c=0;c<n;c++)PKH[c]=fresh&&PKR[c]?1:0;if(wetP)regions=Math.max(1,regions);
   if(regions)for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let m=0;const far=v=>{if(abs(v)>abs(m))m=v;};if(a&&!BLK[c-1])far(RP[c-1]);if(a<PW-1&&!BLK[c+1])far(RP[c+1]);if(c>=PW&&!BLK[c-PW])far(RP[c-PW]);if(c<n-PW&&!BLK[c+PW])far(RP[c+PW]);RP[c]=m;}
 }
-function air(){if(rust){tell();RS.air();pumped=NUM[17]>0;regions=NUM[18];return;}
+/* air shut in by a piece that moves. The passes above count empty cells, so a piston would simply make them vanish: here what it squeezes out of the way stays in, as extra pressure, and warms up as squeezed air does
+   (heat rises with the squeeze to the power 0.4). Both come back out when the piece lets go. Only a room that a loose piece closes off counts, so pouring sand into a jar does not blow it up */
+let sqLab=null,sqR=[];const unpack=()=>{sqLab=null;sqR=[];};
+function packAir(lab){if(!regions){sqLab=null;sqR=[];return;}const n=PW*PH2,r=[],was=sqLab,old=sqR;const at=l=>r[l]||(r[l]={v:0,n:0,c:[],e:0,h:1,loose:false,from:new Map()});
+  const room=c=>{let v=0,ch=false;const a=c%PW,b=c/PW|0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t||PH[t]===3||F[i]===0&&stateOf(t,K[i],i)===3)v++;else if(F[i]===2&&!ch){const b=bod.get(B[i]);ch=!!b&&!b.net&&!b.sim;}}return[v,ch];}; /* a piece that has bent no longer fits closely enough to seal */
+  for(let c=0;c<n;c++){if(SHUT[c]!==1||BLK[c]||!lab[c])continue;const q=at(lab[c]);q.n++;q.c.push(c);if(was&&was[c])q.from.set(was[c],(q.from.get(was[c])||0)+1);}
+  for(let l=0;l<r.length;l++){const q=r[l];if(!q)continue;const seen=new Set(q.c);for(const c of q.c){const a=c%PW;for(const d of [a?c-1:-1,a<PW-1?c+1:-1,c>=PW?c-PW:-1,c<n-PW?c+PW:-1])if(d>=0&&BLK[d])seen.add(d);}for(const c of seen){const [v,ch]=room(c);q.v+=v;if(ch)q.loose=true;}q.all=seen;}
+  /* a room that falls into two has not been squeezed: what counts is all that became of it, with what has opened to the outside */
+  const now=[],kids=[];if(was)for(let c=0;c<n;c++)if(was[c]&&old[was[c]]&&SHUT[c]!==1&&!BLK[c])now[was[c]]=(now[was[c]]||0)+room(c)[0];
+  for(const q of r)if(q&&q.from.size){q.o=[...q.from].sort((a,b)=>b[1]-a[1])[0][0];if(old[q.o]){now[q.o]=(now[q.o]||0)+q.v;kids[q.o]=(kids[q.o]||0)+1;}}
+  for(let l=0;l<r.length;l++){const q=r[l];if(!q||!q.from.size)continue;const o=q.o,p0=old[o];if(!p0)continue;let had=0;for(const k of q.from.keys())if(k!==o&&old[k]&&!now[k])had+=old[k].v;/* and two that grow together have not been let out */
+    const part=q.v/(now[o]||1),p={v:(p0.v+had)*part,e:p0.e*part,h:p0.h,p:(p0.p||0)*part,n:p0.n*part,per:p0.per};q.e=p.e;q.h=p.h;if(!q.loose||!p.v||!q.v)continue;
+    const less=p.v-q.v,moved=abs(less)>=2;if(!moved&&!q.e){q.v=p.v;continue;}if(!moved)q.v=p.v;
+    /* e counts the air cells squeezed out of sight. They push as hard as the air still showing, at the same heat */
+    const small=q.v<90||q.v<q.n*4,/* a pocket this small, or no more than a seam, leaks past the piece and gives its heat to the walls at once */e=small?q.e*.5:moved?Math.max(0,q.e+less):q.e,f=small?1:moved?Math.max(1/q.h,Math.pow(p.v/q.v,.4)):1;q.e=e;q.h=small?1:q.h*f;let sum=0,m=0;
+    for(const c of q.all){const a=c%PW,b=c/PW|0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t||PH[t]===3||F[i]===0&&stateOf(t,K[i],i)===3){if(f!==1){K[i]=Math.min(4000,K[i]*f);warm(i);if(t)wake(i);}sum+=K[i];m++;}}}
+    const add=m?e*atm*sum/m/airK():0,gone=(p.per||0)*Math.max(0,p.n-(q.from.get(o)||0)),d=add-(p.p||0)+gone;q.p=add;if(abs(d)>1e-3){for(const c of q.c){PMP[c]+=d/q.n;if(moved)RP[c]+=d/q.v+(f-1)*atm*sum/m/airK()/f;}pumped=true;}}
+  for(const q of r)if(q)q.per=PMP[q.c[0]];/* what a cell held when the piece slid over it goes back to the rest of the room */
+  sqLab=lab.slice();sqR=r;}
+function air(){if(rust){tell();RS.air();pumped=NUM[17]>0;regions=NUM[18];}else airJs();if(tick%4===1&&AIRM)packAir(rust?new Int32Array(MEMO.buffer,MAP.at.LAB,PW*PH2):vesLab);}
+function airJs(){
   const n=PW*PH2;for(let t=0;t<NT;t++)if(RUN[t]||HRUN[t])SEEN[t]=1;
   if(!AIRM){AP.fill(0);AU.fill(0);AV.fill(0);RP.fill(0);field();return;}
   if(tick%4===1){for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){if(!SEEN[CT[b*PW+a]])continue;let c=0,v=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x;if(F[i]){c++;if(T[i]===VIB)v++;}}BLK[b*PW+a]=c>=4?1:0;}}
@@ -377,6 +398,25 @@ function heap(b,p,v){const g0=p[6],x0=g0%W;let g=-1,j=g0,n=0;
       // it was hanging over a drop: let it fall from there
     }}
   if(g<0)return false;T[g]=p[0];MELT[g]=p[7];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];F[g]=0;S[g]=stamp;const f=abs(v);VX[g]=f>.8?(side||sgn(x0-b.x))*R()*f*.55:0;VY[g]=f>.8?-grav*R()*f*.5:0;return true;}
+/* Loose grains in the way of a piece. Each one pushes its neighbour, that one the next, until the last in the line finds room at an open surface: every grain moves by one, none jumps.
+   The nearest open surface gives way first, which is what throws up a rim and a spray around a hit. The hole a fast piece leaves behind does not count, it cannot suck grains around the piece in time */
+let CRQ=new Int32Array(0),CRP=null,CRM=null,crN=0;
+function crowd(b,lot){if(CRM===null||CRM.length!==NC){CRQ=new Int32Array(NC);CRP=new Int32Array(NC);CRM=new Int32Array(NC);crN=0;}
+  const sp=Math.hypot(b.vx,b.vy),fast=sp>1.3,ux=sp?b.vx/sp:0,uy=sp?b.vy/sp:0,half=Math.min(b.rad,(abs(uy)*b.w+abs(ux)*b.h)/2+1);let M=0,done=0;
+  for(let pass=0;pass<(fast?2:1)&&done<lot.length;pass++){const m=++crN;let q=0,e=0,open=[];for(let z=done;z<lot.length;z++){const g=lot[z][6];if(CRM[g]!==m){CRM[g]=m;CRP[g]=-1;CRQ[e++]=g;}}
+    const own=new Set();while(q<e&&open.length<lot.length-done&&e<60000){const c=CRQ[q++],x=c%W,r=R()*4|0;for(let d=0;d<4;d++){const k=(d+r)&3,j=k===0?(x?c-1:-1):k===1?(x<W-1?c+1:-1):k===2?c-W:c+W;if(j<0||j>=NC||CRM[j]===m)continue;if(!T[j]||PH[T[j]]===3&&!F[j]){if(fast&&!pass){const rx=j%W-b.x,ry=(j/W|0)-b.y;if(rx*ux+ry*uy<0&&abs(rx*uy-ry*ux)<half)continue;}CRM[j]=m;CRP[j]=c;open.push(j);if(open.length>=lot.length-done)break;}else if(loose(j)){CRM[j]=m;CRP[j]=c;CRQ[e++]=j;}}}
+    for(const o of open){const p=lot[done];let c=o,n=0;const gas=T[o]?[T[o],K[o],L[o],C[o],A[o]]:null;
+      /* the line back to the piece. Cells of the piece itself are only passed through */
+      let to=o,from=CRP[o];while(from>=0){if(!(F[from]===2&&B[from]===b.id)){if(T[from]){T[to]=T[from];K[to]=K[from];L[to]=L[from];C[to]=C[from];A[to]=A[from];MELT[to]=MELT[from];F[to]=0;B[to]=0;S[to]=stamp;VX[to]=VX[from]*.9+b.vx*.1/(1+n*.2);VY[to]=VY[from]*.9+b.vy*.1/(1+n*.2);wake(to);to=from;n++;}}from=CRP[from];}
+      T[to]=p[0];K[to]=p[1];L[to]=p[2];C[to]=p[3];A[to]=p[4];MELT[to]=p[7];F[to]=0;B[to]=0;S[to]=stamp;VX[to]=VY[to]=0;wake(to);warm(to);
+      if(gas){for(const d of [1,-1,W,-W,W+1,W-1,-W+1,-W-1]){const j=o+d;if(j>=0&&j<NC&&!T[j]){T[j]=gas[0];K[j]=gas[1];L[j]=gas[2];C[j]=gas[3];A[j]=gas[4];break;}}}
+      /* the last one leaves the surface, slower the longer the line that pushed it */
+      if(fast){const a=CRP[o];let nx=o%W-a%W,ny=(o/W|0)-(a/W|0);const rx=o%W-b.x,ry=(o/W|0)-b.y,r=Math.hypot(rx,ry)||1,w=sp*(.35+.5*R())/(1+n/(half+3));VX[o]=(nx*.75+rx/r*.6)*w;VY[o]=(ny*.75+ry/r*.6)*w;}
+      M+=DN[p[0]];done++;}
+  }
+  /* what it sets moving it has to push: the momentum comes out of the piece */
+  if(fast&&M){const q=1/(1+1.1*M/b.m);b.vx*=q;b.vy*=q;}
+  return done;}
 function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const old=mkN,nw=mkN+1,core=rust&&fits(b)&&!b.net;let gs=[],is=[],cov=[],vac=[];const fluid=[];
   if(core){tell();lay(b,'t','a','k','l','c','on','draw','di','G');RS.lift(b.draw.length);unlay(b,'t','a','k','l','c');RS.place(b.n,b.draw.length,b.id,b.w,b.h,0,old,b.x,b.y,c,s,b.cx,b.cy);
     gs=DNEW.slice(0,NUM[64]);is=DNI.slice(0,NUM[64]);cov=DCOV.slice(0,NUM[65]);vac=DVAC.slice(0,NUM[66]);b.hid=NUM[67];b.lo=NUM[68];b.hi=NUM[69];}
@@ -409,7 +449,8 @@ function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const 
   // some of its momentum to what it throws aside
   if(quick){let M=0,n=0;for(const p of fluid)if(p[5]){M+=DN[p[0]];n++;}if(n){const sp=Math.hypot(b.vx,b.vy),wide=Math.min(n/sp,(abs(b.vy)*b.w+abs(b.vx)*b.h)/sp),was=b.slap||0,am=Math.max(was*.9,1.571*wide*wide/4*M/n),q=(b.m+Math.min(was,am))/(b.m+am)/(1+.4*M/b.m);b.slap=am;b.vx*=q;b.vy*=q;}else b.slap=0;}else b.slap=0;
   let outs=null,outAt=0;if(quick&&ahead.length)outs=outlets(b,ahead,fluid.length);
-  for(const p of fluid){let g=-1;if(p[5])wet++;if(p[6]>=0&&heap(b,p,v))continue;
+  const lot=fluid.filter(p=>p[6]>=0),put1=lot.length?crowd(b,lot):0;for(let z=0;z<put1;z++)lot[z][6]=-2;
+  for(const p of fluid){let g=-1;if(p[6]===-2)continue;if(p[5])wet++;if(p[6]>=0&&heap(b,p,v))continue;
     if(outs&&p[5]&&outAt<outs.length){const [o,c]=outs[outAt++];if(!T[o]){T[o]=p[0];K[o]=p[1];L[o]=p[2];C[o]=p[3];A[o]=p[4];MELT[o]=p[7];F[o]=0;S[o]=stamp;VX[o]=VX[c];VY[o]=VY[c];wake(o);lost(o,p);continue;}}
     if(sub.length)g=sub.pop();else if(p[5]){const side=R()<.5?-1:1;g=pushOut(b,v,side,false);if(g<0)g=pushOut(b,v,-side,false);if(g<0)g=surfaceSpot(b,6);}
     if(g<0||T[g]){g=-1;while(dry.length&&g<0){const q=dry.pop();if(!T[q])g=q;}}

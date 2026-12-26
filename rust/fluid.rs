@@ -104,7 +104,9 @@ fn shift(mut n: i32, l: i32, wn: i32, mark: &mut i32) -> i32 { let w = W(); let 
     if (best < 0 || WE.g(a) - low <= need) && !speck && WE.g(a) > 1.5 { *mark += 1; let mk = *mark; let (mut q, mut e, mut hit) = (0, 0, -1); WM1.s(a, mk); WCL.s(e, a); e += 1;
       while q < e && hit < 0 { let c = WCL.g(q); q += 1; let x = c % w; for (ok, j) in [(c >= w, c - w), (x > 0, c - 1), (x < w - 1, c + 1), (c < nc - w, c + w)] { if ok && WQ.g(j) == 1 && WM1.g(j) != mk { WM1.s(j, mk); WCT.s(j, c); WCL.s(e, j); e += 1; if WE.g(a) - WE.g(j) > need && bare(j, a) { hit = j; break; } } } }
       if hit >= 0 { low = WE.g(hit); let mut k = 0; let mut c = hit; while c != a { k += 1; c = WCT.g(c); } best = k - 1; c = hit; while c != a { k -= 1; WPA.s(k, c); c = WCT.g(c); } } }
-    if best < 0 || WE.g(a) - low <= need { continue; } let s = WPA.g(best); enter(a, WPA.g(0)); let mut to = a; for k in 0..=best { swap(to, WPA.g(k)); to = WPA.g(k); } WQ.s(s, 0); WE.s(a, WE.g(a) - 1.0); WE.add(s, 1.0); WID.s(a, n); WCE.s(n, a); n += 1; } } n }
+    if best < 0 || WE.g(a) - low <= need { continue; } let s = WPA.g(best); enter(a, WPA.g(0)); let mut to = a; for k in 0..=best { swap(to, WPA.g(k)); to = WPA.g(k); } WQ.s(s, 0);
+    if T.g(s) != 0 && best > 2 && K.g(s) > 500.0 && st(s) == 3 { let up = if grav() < 0.0 { w } else { -w }; let mut e = a + up; while e >= 0 && e < nc && T.g(e) != 0 && F.g(e) == 0 { e += up; } if e >= 0 && e < nc && T.g(e) == 0 { swap(e, s); } } // a bubble that closes comes up above where it was, not where the surface sank
+    WE.s(a, WE.g(a) - 1.0); WE.add(s, 1.0); WID.s(a, n); WCE.s(n, a); n += 1; } } n }
 fn root(mut z: i32) -> i32 { while WCO.g(z) != z { let q = WCO.g(WCO.g(z)); WCO.s(z, q); z = q; } z }
 // Every body of liquid by itself: which grains belong together, and whether it lies still. One that is level to within a grain, and has too little speed left to raise a wave of one, has nothing left to do
 fn rest(n: i32, qa: f64) -> i32 { let (w, h) = (W(), H()); let nc = w * h; let gr = grav(); let up = if gr < 0.0 { w } else { -w }; let no = gr == 0.0;
