@@ -79,7 +79,7 @@ function goalLets(i,x,y,erase){const o=goal,z=o.g.zone;if(o.phase==='done')retur
   if(erase||tool==='erase'){if(!T[i])return false;if(o.g.live)return o.base[i]!==T[i];if(!o.base[i]){o.spent-=priceOf(T[i])||0;return true;}if(!o.g.dig||T[i]!==I.SOIL)return false;if(o.spent+o.g.dig>o.g.budget)return no('The budget is spent');o.spent+=o.g.dig;return true;}
   if(T[i])return false;const p=priceOf(sel);if(p===undefined)return no('Not part of this challenge');if(o.spent+p>o.g.budget)return no('The budget is spent');return true;}
 const goalPaid=()=>{goal.spent+=priceOf(sel)||0;};
-const goalSnap=()=>[W,Hh,T.slice(),K.slice(),L.slice(),C.slice(),F.slice(),A.slice(),B.slice()];
+const goalSnap=()=>[W,Hh,T.slice(),K.slice(),L.slice(),C.slice(),F.slice(),A.slice(),B.slice(),folkCopy(folk)];
 function goalLoad(n){const g=GOALS[n];if(!goal)goalWas={cells,bw,bh,w:goalSnap(),env,atm,grav,edges,speed,sel,tool,paused};const again=goal&&goal.n===n&&goal.order;goal=null;if(env!==ENVS[0])setEnv(ENVS[0]);setAtm(1);showAtm();grav=1;setEdges(0);label();setSpeed(1);if(cells<100000){cells=100000;fit();}wipe();undo.length=0;tmReset();const wide=Math.min(W,GWIDE*1.04/Math.max(.4,1-310/Math.max(1,cv.clientWidth))),x=Math.max(0,Math.round((W-wide)/2+GWIDE*.02));
   goal={n,g,t:0,spent:0,phase:g.live?'run':'build',x,y:Hh-44};if(again)goalDone.order=ORDERS.indexOf(again)-1;g.scene(goal);goal.base=T.slice();tool='';const m=Object.keys(matsOf(goal));if(m.length)sel=I[m[0]];else if(g.tools)tool=g.tools[0];
   setBrush(g.live?3:1);document.body.classList.add('ingoal');pause(!g.live);openTray('');info();goalPanel();const z=Math.min(zMax(),W/wide,Hh/160);setView(z,x-GWIDE*.02,Hh);}

@@ -17,6 +17,8 @@ const BUILDS={
  'Neon sign':[70,18,'Five noble gases in glass, each with its own battery.',(r)=>{['He','Ne','Ar','Kr','Xe'].forEach((g,q)=>{const x=q*14;r(x,0,x+13,18,'GLASS',{f:1});r(x+2,2,x+11,16,g);r(x,7,x+2,11,'BATT');});}],
  'Vibranium shelter':[50,36,'Soaks up blasts, then lets them back out. Put something fragile inside.',(r)=>{r(0,0,50,36,'VIB',{f:1});r(5,5,45,36,0);r(8,26,16,36,'PLANT',{f:1});r(30,24,42,36,'WOOD',{f:1});}]
 };
+BUILDS['Door']=[2,11,'People walk through it. Everything else is stopped, as by any thin wooden wall, and it burns like one.',(r)=>{r(0,0,2,11,'WOOD',{c:1,L:77});}];
+BUILDS['Ladder']=[4,48,'People climb it, up through a hole in a floor or down a shaft.',(r)=>{for(let y=0;y<48;y+=1)if(y%3===0)r(0,y,4,y+1,'WOOD',{f:1,L:78});else{r(0,y,1,y+1,'WOOD',{f:1,L:78});r(3,y,4,y+1,'WOOD',{f:1,L:78});}}];
 BUILDS['Terrarium']=[120,84,'A sealed glass world: pond, damp soil and seeds. Water evaporates, clouds over, rains and gets drunk by the plants. Warm the pond gently to speed it up.',(r)=>{r(0,0,120,84,'GLASS',{f:1});r(3,3,117,81,0);r(3,74,117,81,'STONE',{f:1});r(52,64,117,74,'SOIL',{L:3});r(50,62,53,74,'STONE',{f:1});r(3,66,50,74,'H2O',{K:300});for(let q=0;q<8;q++)r(57+q*7,63,58+q*7,64,'SEED');}];
 BUILDS['Plain beam']=[90,22,'A concrete beam on two blocks. Pile weight on it and it snaps in the middle.',(r)=>{r(0,8,12,22,'STONE',{f:1});r(78,8,90,22,'STONE',{f:1});r(2,0,88,8,'CONC',{c:1});}];
 BUILDS['Reinforced beam']=[90,22,'The same beam with steel bars (rebar) near the bottom, where the pull is. Carries several times as much.',(r)=>{r(0,8,12,22,'STONE',{f:1});r(78,8,90,22,'STONE',{f:1});r(2,0,88,8,'CONC',{c:1});r(4,5,86,7,'STEEL',{c:1});}];
@@ -39,7 +41,7 @@ function template(n){if(buildCache[n])return buildCache[n];const [w,h,,f]=BUILDS
   const pv=document.createElement('canvas');pv.width=w;pv.height=h;const g=pv.getContext('2d');for(let i=0;i<w*h;i++)if(c[i]&&c[i].t){g.fillStyle=`rgb(${M[c[i].t].col})`;g.fillRect(i%w,i/w|0,1,1);}
   return buildCache[n]={w,h,c,pv};}
 // the brush size also sets the size of a build
-function buildBox(){const b=template(buildSel),s=Math.min(buildSel==='Power plant'?1:Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
+function buildBox(){const b=template(buildSel),s=Math.min(buildSel==='Power plant'||buildSel==='Door'||buildSel==='Ladder'?1:Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
   return {b,s,w,h,x:Math.max(0,Math.min(W-w,mouse.x-(w>>1))),y:Math.max(0,Math.min(Hh-h,mouse.y-(h>>1)))};}
 function placeBuild(){if(buildSel==='Power plant'&&!T.includes(RODD)){rodIn=1;scram=false;rxSet();} // it is delivered shut down
   const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,env.K);if(!c)continue;if(!c.t){K[i]=c.K;continue;}put(i,c.t,c.K||env.K);F[i]=c.f;if(c.L)L[i]=c.L;if(c.f===2)B[i]=id;}}

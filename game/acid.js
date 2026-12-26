@@ -25,4 +25,4 @@ function acid(){
       if(u===WATER){const d=L[i]-L[n];if((d>.01||d<-.01)&&stateOf(WATER,K[i],i)===2){const m=(L[i]+L[n])/2;L[i]=L[n]=m;}}
       else if(stateOf(WATER,K[i],i)===2){if(FUME[u]===2)takeUp(i,n);else if(L[i]>0)eat(i,n);}}
     // sulfurous and nitric acid thin out in plenty of water
-    else if((t===I.ACID&&A[i]===16||t===I.NITRIC)&&y&&y<Hh-1&&x&&x<W-1){let w=0;for(let d=0;d<8;d++)if(T[i+DX[d]+DY[d]*W]===WATER)w++;if(w>5){put(i,WATER,K[i]);L[i]=100;}}}}
+    else if((t===I.ACID&&A[i]===16||t===I.NITRIC)&&y&&y<Hh-1&&x&&x<W-1){let w=0;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++)if(x+a>=0&&x+a<W&&y+b>=0&&y+b<Hh&&T[i+a+b*W]===WATER)w++;if(w>30){put(i,WATER,K[i]);L[i]=100;}}}}

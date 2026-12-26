@@ -5,7 +5,7 @@ const stretch=(x0,y0,x1,y1,wide,k,f)=>{const n=Math.max(abs(x1-x0),abs(y1-y0))*2
 function tower2(x,g,w,floors,o={}){const h=o.h||12,top=g-floors*h;for(let q=0;q<floors;q++){const y=g-(q+1)*h;mason(x+1,y,x+w-1,y+2,'CONC',2);mason(x+2,y+1,x+w-2,y+2,'STEEL',2);
     for(const c of w>34?[x+1,x+(w>>1)-1,x+w-3]:[x+1,x+w-3])mason(c,y+2,c+2,y+h,'STEEL',2);mason(x,y+3,x+1,y+h-1,'GLASS',2);mason(x+w-1,y+3,x+w,y+h-1,'GLASS',2);mason(x,y+h-1,x+1,y+h,'CONC',2);mason(x+w-1,y+h-1,x+w,y+h,'CONC',2);mason(x,y,x+1,y+3,'CONC',2);mason(x+w-1,y,x+w,y+3,'CONC',2);}
   mason(x,top-2,x+w,top,'CONC',2);if(o.spire){const m=x+(w>>1);mason(m-5,top-8,m+5,top-2,'STEEL',2);mason(m-2,top-18,m+2,top-8,'STEEL',2);mason(m-1,top-o.spire,m+1,top-18,'STEEL',2);}if(o.tank){mason(x+4,top-10,x+14,top-2,'WOOD',2);mason(x+6,top-9,x+12,top-4,'H2O');}}
-function house2(x,g){mason(x,g-15,x+2,g,'WOOD',2);mason(x+24,g-15,x+26,g,'WOOD',2);mason(x+2,g-15,x+24,g-13,'WOOD',2);mason(x,g-10,x+1,g-5,'GLASS',2);mason(x+25,g-10,x+26,g-5,'GLASS',2);for(let q=0;q<9;q++)mason(x+12-q*1.6,g-24+q,x+14+q*1.6,g-23+q,'WOOD',2);}
+function house2(x,g){mason(x,g-15,x+2,g,'WOOD',2);mason(x+24,g-15,x+26,g,'WOOD',2);mason(x+2,g-15,x+24,g-13,'WOOD',2);for(let q=0;q<9;q++)mason(x+12-q*1.6,g-24+q,x+14+q*1.6,g-23+q,'WOOD',2);for(const a of [x,x+24])mason(a,g-10,a+2,g,'WOOD',2,{L:77});}
 function tree2(x,g,h){mason(x,g-h,x+2,g,'WOOD',1);for(let y=-6;y<=6;y++)for(let a=-7;a<=7;a++)if(a*a*.8+y*y<36&&R()<.93)mason(x+1+a,g-h+y,x+2+a,g-h+y+1,'PLANT',1);}
 function car2(x,g){mason(x,g-4,x+13,g-1,'STEEL',2);mason(x+3,g-7,x+10,g-4,'GLASS',2);mason(x+3,g-7,x+10,g-6,'STEEL',2);mason(x+2,g-1,x+4,g,'STEEL',2);mason(x+9,g-1,x+11,g,'STEEL',2);}
 const MAPS={
@@ -26,7 +26,8 @@ const MAPS={
     x=r[1]+18;while(x+28<W-4){house2(x,g);x+=28+Math.round(9*u);}}
    // under the street: a railway tunnel with a train, and the tank of a filling station
    {const a=8,b=lake[0]-20,y=g+18;mason(a,y,b,y+22,'CONC',1);mason(a+3,y+3,b-3,y+19,0);let x=a+10;for(let q=0;q<3&&x+44<b-6;q++){mason(x,y+7,x+42,y+9,'STEEL',2);mason(x,y+9,x+2,y+17,'STEEL',2);mason(x+40,y+9,x+42,y+17,'STEEL',2);mason(x,y+17,x+42,y+19,'STEEL',2);mason(x,y+10,x+1,y+14,'GLASS',2);x+=46;}}
-   {const x=lake[1]+20,y=g+12;mason(x,y,x+50,y+20,'STEEL',1);mason(x+2,y+2,x+48,y+18,'OIL');}},
+   {const x=lake[1]+20,y=g+12;mason(x,y,x+50,y+20,'STEEL',1);mason(x+2,y+2,x+48,y+18,'OIL');}
+   moveIn(22,6,g-9,W-6,g);moveIn(26,10,Math.max(20,g-190),lake[0]-10,g-14);moveIn(12,lake[1]+20,Math.max(20,g-130),W*.79,g-14);moveIn(5,12,g+24,lake[0]-30,g+38);},
  'Nuclear bunker':()=>{const g=Math.round(Hh*.36),cx=W>>1,w=Math.round(Math.min(150,W*.3)),y0=g+Math.round(Hh*.25),y1=Math.min(Hh-26,y0+Math.round(Hh*.32)),a=cx-w,b=cx+w;
    mason(0,g,W,Hh,'STONE',1);mason(0,g,W,g+12,'SOIL',1);for(let x=0;x<W;x++){const h=14*Math.exp(-(((x-cx)/(w*.8))**2))|0;mason(x,g-h,x+1,g,'SOIL',1);}for(let q=0;q<Math.round(W/70);q++){const x=20+R()*(W-40);if(abs(x-cx)>w+20)tree2(x|0,g,15+(R()*7|0));}
    // a burster slab over it, so that a bomb goes off up there and not against the roof
@@ -42,6 +43,8 @@ const MAPS={
    {const x=X(.38);mason(x,y1-26,x+34,y1,'STEEL',1);mason(x+2,y1-26,x+32,y1-2,'H2O');for(let q=0;q<3;q++){mason(x+6+q*9,y1-20,x+8+q*9,y1-4,'U',1);if(q<2)mason(x+10+q*9,y1-24,x+13+q*9,y1-4,'Hf',1);}}
    for(let q=0;q<3;q++){const x=X(.7)+q*14;mason(x,y1-20,x+7,y1,'STEEL',2);mason(x+2,y1-17,x+5,y1-12,'Pu',2);mason(x+1,y1-12,x+6,y1-3,'TNT',2);}
    for(let q=0;q<3;q++){mason(X(.05)+q*22,mid-5,X(.05)+q*22+15,mid-3,'WOOD',2);mason(X(.05)+q*22,mid-3,X(.05)+q*22+2,mid,'WOOD',2);mason(X(.05)+q*22+13,mid-3,X(.05)+q*22+15,mid,'WOOD',2);}
-   for(let q=0;q<4;q++)mason(X(.32)+q*10,mid-9,X(.32)+q*10+9,mid,'WOOD',2);for(let q=0;q<3;q++)mason(X(.68)+q*12,mid-12,X(.68)+q*12+9,mid,'GLASS',1),mason(X(.68)+q*12+1,mid-11,X(.68)+q*12+8,mid-1,'H2O');}
+   for(let q=0;q<4;q++)mason(X(.32)+q*10,mid-9,X(.32)+q*10+9,mid,'WOOD',2);for(let q=0;q<3;q++)mason(X(.68)+q*12,mid-12,X(.68)+q*12+9,mid,'GLASS',1),mason(X(.68)+q*12+1,mid-11,X(.68)+q*12+8,mid-1,'H2O');
+   for(const [x,y0a,y1a] of [[X(.53)+5,mid-6,y1],[sx+5,y0-2,mid]])for(let y=Math.round(y0a);y<y1a;y++)if((y-Math.round(y0a))%3===0)mason(x,y,x+4,y+1,'WOOD',1,{L:78});else{mason(x,y,x+1,y+1,'WOOD',1,{L:78});mason(x+3,y,x+4,y+1,'WOOD',1,{L:78});}
+   moveIn(16,a+4,y0,b-4,y1);moveIn(8,20,g-14,W-20,g);}
 };
 const loadMap=n=>{snap();wipe();setStage(true);MAPS[n]();setView(1,0,0);say(cells<400000?n+'. It has more room in the large world':n);};
