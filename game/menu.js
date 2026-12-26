@@ -23,7 +23,11 @@ function fromBook(q){lookup();const f=readFormula(query.trim()),k=f?fkey(f):'',l
 // sorting by a characteristic: the same figures the panel shows. Whatever has no such figure is left out and counted
 const big=v=>v>=1e9?`${+(v/1e9).toPrecision(2)} billion`:v>=1e6?`${+(v/1e6).toPrecision(2)} million`:(+(+v).toPrecision(3)).toLocaleString('en-US',{maximumSignificantDigits:3});
 const plain=m=>m.id!==FIRE&&!HARD[m.id]&&m.tab!=='sf',melts=m=>!PH[m.id]&&m.bl>m.ml&&m.ml>=2&&m.ml<8e9;
+// how hard something is to squash or break, as a share of steel. Figures that stand for a whole group of metals say about
+const firm=m=>STR[m.id]&&m.phase!==3&&m.phase!==2&&!FIX[m.id]&&!(m.ml<ROOMT)?STR[m.id][0]:null,firmText=(v,m)=>v>1e8?'unbreakable':`${v===2600||v===1200||m.made?'about ':''}${+(v/STR[I.STEEL][0]*100).toPrecision(2)}% of steel`;
 const SORTS={'':['Usual order'],
+  str:['Strength, soft to hard',firm,firmText,1],
+  duc:['Stretch before it breaks',m=>firm(m)!==null&&firm(m)<1e8?DUC[m.id]:null,v=>v?+(+v).toPrecision(2)+'%':'none, it snaps'],
   den:['Density',m=>m.den>0&&m.den<100?m.den:null,v=>big(v)+' g/cm³'],
   mj:['Energy per kilo',m=>MJ[m.id]?MJ[m.id][0]:null,(v,m)=>big(v)+' MJ/kg, '+{x:'exploding',b:'burning',f:'splitting',a:'with matter'}[MJ[m.id][1]]],
   mv:['Energy per litre',m=>MJ[m.id]&&m.den>0&&m.den<100?MJ[m.id][0]*m.den:null,(v,m)=>big(v)+' MJ/L, '+{x:'exploding',b:'burning',f:'splitting',a:'with matter'}[MJ[m.id][1]]],
@@ -77,7 +81,7 @@ function openTray(k){const s=SAME[k];if(s){k=s[0];if(s[1]){filter=s[1];kind=s[2]
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray||tray==='make'&&b.dataset.k==='mat');$('brushb').setAttribute('aria-pressed',tray==='brush');info();}
 for(const [k,n] of [['mat','Particles'],['bu','Builds'],['life','Life'],['tools','Tools'],['world','World'],['look','View'],['goals','Challenges']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
 $('now').onclick=()=>openTray(tray?'':tool==='build'||tool==='stamp'||tool==='copy'||tool==='cut'?'bu':PTS[tool]?'pt':LIFE[tool]?'life':tool?'tools':'mat');$('brushb').onclick=()=>openTray(tray==='brush'?'':'brush');
-$('sortby').append(...Object.entries(SORTS).map(([k,v])=>new Option(v[0],k)));$('sortby').onchange=e=>{sortBy=e.target.value;palette();};$('sortup').onclick=()=>{sortUp=!sortUp;palette();};
+$('sortby').append(...Object.entries(SORTS).map(([k,v])=>new Option(v[0],k)));$('sortby').onchange=e=>{sortBy=e.target.value;sortUp=!!SORTS[sortBy][3];palette();};$('sortup').onclick=()=>{sortUp=!sortUp;palette();};
 $('q').oninput=e=>{query=e.target.value;palette();};$('q').onkeydown=e=>{if(e.key==='Enter'){const b=$('pal').querySelector('.list button');if(b)b.click();}};
 
 /* ---------- brush settings ---------- */

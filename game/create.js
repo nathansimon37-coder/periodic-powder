@@ -1,7 +1,7 @@
 /* ---------- the creator: put elements together, find out whether that is a real compound, and pour it ----------
-   A made material is a short note: {f: atoms, n: name, c: colour, k: real | est | alloy, and measured or estimated figures}. fit it into one of 24 places at the end of the
+   A made material is a short note: {f: atoms, n: name, c: colour, k: real | est | alloy, and measured or estimated figures}. fit it into one of the places at the end of the
    material table with makeUp(), which works out everything the simulation needs. Mixtures need no place of their own: the brush pours their parts in proportion. */
-const U0=236,PV=255,UD=[],SEC=new Uint8Array(N),OXI=new Uint8Array(N),UB=[],UA=new Uint8Array(N),UL=new Uint8Array(N),SO4=200;UD[I.LIME]=[1100,[[I.ASH,20],[I.CO2]]];
+const U0=238,PV=255,UD=[],SEC=new Uint8Array(N),OXI=new Uint8Array(N),UB=[],UA=new Uint8Array(N),UL=new Uint8Array(N),SO4=200;UD[I.LIME]=[1100,[[I.ASH,20],[I.CO2]]];
 const fkey=a=>Object.keys(a).map(Number).sort((x,y)=>x-y).map(z=>a[z]>1?z+':'+a[z]:''+z).join('.'),unkey=s=>{const a={};s.split('.').forEach(q=>{const [z,n]=q.split(':');a[z]=+n||1;});return a;};
 let book=null;const BOOKN=[];
 const lookup=()=>{if(book)return book;book=new Map();for(const l of COMPOUNDS.split('\n')){const [f,n,ml,bl,d,h,ig,lo,hi]=l.split('|'),r={f,n,ml:+ml||0,bl:+bl||0,den:+(d||'').replace('~','')||0,dg:(d||'')[0]==='~'||!d,h:h===''||h===undefined?null:+h,ig:+ig||0,lo:+lo||0,hi:+hi||0};BOOKN.push(r);if(book.has(f))book.get(f).push(r);else book.set(f,[r]);}return book;};
@@ -133,4 +133,4 @@ const mixes2=[];// mixtures the brush can pour, numbered from 256
 function mixFor(d){let q=mixes2.findIndex(m=>sameDef(m.def,d));if(q<0){q=mixes2.length;const parts=d.p.map(([k,n])=>[typeof k==='object'?placeFor(k):I[k],n]).filter(p=>p[0]),tot=parts.reduce((s,p)=>s+p[1],0),c=[0,0,0];for(const [t,n] of parts)M[t].col.forEach((v,z)=>c[z]+=v*n/tot);
     mixes2.push(M[256+q]={id:256+q,key:'mix'+q,sym:'mix',name:d.n,col:c.map(Math.round),def:d,parts,tot,tab:'my',fact:'A mixture: '+parts.map(([t,n])=>`${n} ${lower(M[t].name)}`).join(', ')+'. The brush pours the grains in these amounts, and each keeps its own nature.'});}return 256+q;}
 const partOf=t=>{if(t<256)return t;const m=M[t];let r=R()*m.tot;for(const [u,n] of m.parts)if((r-=n)<0)return u;return m.parts[0][0];};
-const choose=d=>{const t=d.k==='mix'?mixFor(d):placeFor(d);if(!t){say('24 made materials are in this world already. Clear one first.');return 0;}pick(t);return t;};
+const choose=d=>{const t=d.k==='mix'?mixFor(d):placeFor(d);if(!t){say(PV-U0+' made materials are in this world already. Clear one first.');return 0;}pick(t);return t;};

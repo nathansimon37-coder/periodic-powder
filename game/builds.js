@@ -28,6 +28,10 @@ BUILDS['Terrarium']=[120,84,'A sealed glass world: pond, damp soil and seeds. Wa
 BUILDS['Plain beam']=[90,22,'A concrete beam on two blocks. Pile weight on it and it snaps in the middle.',(r)=>{r(0,8,12,22,'STONE',{f:1});r(78,8,90,22,'STONE',{f:1});r(2,0,88,8,'CONC',{c:1});}];
 BUILDS['Reinforced beam']=[90,22,'The same beam with steel bars (rebar) near the bottom, where the pull is. Carries several times as much.',(r)=>{r(0,8,12,22,'STONE',{f:1});r(78,8,90,22,'STONE',{f:1});r(2,0,88,8,'CONC',{c:1});r(4,5,86,7,'STEEL',{c:1});}];
 BUILDS['Beam mould']=[90,24,'Timber mould with two rebars on spacers. Pour wet concrete in, wait for it to set, then burn or erase the timber.',(r)=>{r(0,0,4,24,'WOOD',{f:1});r(86,0,90,24,'WOOD',{f:1});r(0,20,90,24,'WOOD',{f:1});for(const x of [16,44,72]){r(x,16,x+2,20,'STONE',{f:1});}r(8,14,82,16,'STEEL',{c:1});}];
+BUILDS['Gel torso']=[74,82,'A chest cast in ballistics gel, seen from the side: ribs along the front on the right, the spine at the back on the left. Shoot something at it in slow motion.',(r,o)=>{
+  const front=y=>y<8?48+y*1.1:57+Math.sin(Math.min(1,(y-8)/46)*Math.PI)*7+Math.max(0,y-50)*.5;
+  for(let y=0;y<82;y++)r(4+(y<8?(8-y)*1.2:0)-Math.max(0,y-58)*.16,y,front(y),y+1,'GEL',{c:1});
+  for(let q=0;q<7;q++)r(11,7+q*10.5,21,15+q*10.5,'BONE',{c:1});for(let q=0;q<5;q++){const y=14+q*10;o(front(y)-6,y,2.6,4,'BONE',{c:1});}}];
 BUILDS['Magnet crane']=[44,40,'A fixed magnet over a pile of iron filings.',(r)=>{r(6,0,38,8,'MAGN',{f:1});r(2,24,42,40,'Fe');}];
 BUILDS['Tesla tower']=[30,70,'A tall copper mast. Lightning prefers it to anything nearby.',(r)=>{for(let y=0;y<60;y++){const w=1+y*.05;r(15-w,y,15+w,y+1,'Cu',{f:1});}r(4,60,26,70,'STONE',{f:1});r(12,60,18,64,'Cu',{f:1});}];
 BUILDS['Plasma globe']=[44,44,'Krypton in glass, heated until it glows on its own.',(r,o)=>{o(22,22,22,22,'GLASS',{f:1});o(22,22,19,19,'Kr');o(22,22,8,8,'PLAS',{K:14000});}];
