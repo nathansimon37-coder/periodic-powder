@@ -173,7 +173,7 @@ const STR=[];{const wide=(q,a,b=a)=>q.split(' ').forEach(k=>{STR[I[k]]=[a,b];});
 const softAt=x=>{const a=x*x*4,b=a*a;return 1/(1+b*b*a);},SROOM=new Float32Array(N).fill(1),METALLIC=new Uint8Array(N);for(const m of M)if(m&&m.ml>0&&m.ml<8e9&&(METAL[m.id]||CD[m.id]===1&&!NOBLE[m.id])){METALLIC[m.id]=1;SROOM[m.id]=softAt(293/m.ml);}
 // concrete falls apart in a fire long before it melts: its cement lets go of the water in it (about 45% left at 600 degrees, next to nothing at 1000)
 const hotStone=k=>k<570?1:k<870?1-(k-570)/300*.55:k<1070?.45-(k-870)/200*.3:Math.max(.03,.15-(k-1070)/200*.11);
-const strength=(t,k,q)=>{const m=ML[t];if(t===WATER)return STR[t][q];/* ice holds right up to melting */if(t===I.CONC)return STR[t][q]*hotStone(k);if(METALLIC[t])return STR[t][q]*Math.max(.02,Math.min(1,softAt(k/m)/SROOM[t]));return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
+const strength=(t,k,q)=>{const m=ML[t];if(t===WATER)return STR[t][q];/* ice holds right up to melting */if(t===I.CONC)return STR[t][q]*hotStone(k);if(t===I.GLASS)return STR[t][q]*(k<800?1:Math.max(.004,Math.exp((800-k)/40)));/* glass has no melting point: from about 530 C it turns softer and softer, like toffee */if(METALLIC[t])return STR[t][q]*Math.max(.02,Math.min(1,softAt(k/m)/SROOM[t]));return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
 function flood(i,from,to){const st=[i],out=[];B[i]=to;while(st.length){const c=st.pop();out.push(c);const x=c%W;for(const j of [x?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<NC&&F[j]===2&&B[j]===from&&T[j]&&(T[j]===I.GEL)===(T[c]===I.GEL)){B[j]=to;st.push(j);}}return out;}
 const freshB=()=>{do nextB=nextB%65000+1;while(bod.has(nextB)||nextB===held);return nextB;};
 let MK=new Int32Array(0),mkN=0,SV=new Float32Array(0);
@@ -219,7 +219,7 @@ function bed(b,l){let low=null,any=false;for(const p of l){p.soft=p.j>=0&&loose(
   const s=Math.max(1,b.nc/l.length);for(const p of l)if(p.soft)p.max=GRIP[T[p.j]]*((T[p.j]===I.SOIL||T[p.j]===I.SAND)&&L[p.j]>=1?L[p.j]>=2.5?.4:1.15:1)*(1+Math.max(0,(p.gy-top)*grav)*.34)*s;return true;}
 /* Plastic flow: metal takes only so much pressure where it touches something. Past that it gives, and what was in the way is squeezed out beside the contact.
    The limit is 5 times its strength, about what a hardness test gives and a bit more, since pieces fall far here, so it falls with heat: lead and gold mould at room temperature, steel when it glows. */
-const yieldOf=(t,k)=>METALLIC[t]&&DUC[t]>=8?5*strength(t,k,0):1e9,SOFTY=13500;
+const yieldOf=(t,k)=>METALLIC[t]&&DUC[t]>=8&&ducOf(t,k)>=4?5*strength(t,k,0):1e9,SOFTY=13500;
 const local=(b,x,y)=>{const c=Math.cos(b.th),s=Math.sin(b.th);return[c*x+s*y,c*y-s*x];};
 function widen(b,p){const w=b.w+2*p,h=b.h+2*p,G2=new Int32Array(w*h).fill(-1);for(let y=0;y<b.h;y++)G2.set(b.G.subarray(y*b.w,y*b.w+b.w),(y+p)*w+p);b.G=G2;
   for(let i=0;i<b.n;i++){b.tx[i]+=p;b.ty[i]+=p;b.lx[i]+=p;b.ly[i]+=p;}for(const [f,n] of [['offX',h],['sX',h],['offY',w],['sY',w]]){const o=b[f],q=new Float32Array(n);q.fill(o[0],0,p);q.set(o,p);q.fill(o[o.length-1],p+o.length);b[f]=q;}b.cx+=p;b.cy+=p;b.w=w;b.h=h;}
@@ -298,13 +298,22 @@ function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts ap
   for(const p of l)if(p.soft&&p.jn>0){const v=(b.vx-b.om*p.ry)*p.nx+(b.vy+b.om*p.rx)*p.ny;if(v>-1)continue;const d=v-(VX[p.j]*p.nx+VY[p.j]*p.ny),t=Math.max(d,-p.jn/Math.min(25,DN[T[p.j]]));if(t<0){VX[p.j]+=p.nx*t;VY[p.j]+=p.ny*t;wake(p.j);}}
   // a piece whose net is alive feels each push where it lands, not as a whole
   for(const p of l){const o=p.w;if(!o||!o.sim||!(p.jn||p.jt))continue;const x=p.nx*p.jn-p.ny*p.jt,y=p.ny*p.jn+p.nx*p.jt;o.vx+=x/o.m;o.vy+=y/o.m;o.om+=(p.sx*y-p.sy*x)/o.I;o.sim.hits.push(p.j,-x,-y);}
+  if(hitV>.9){let by=null;for(const p of l){const o=p.w;if(!o||o.sim||p.j<0||!(p.jn>0)||tick-(o.prop??-99)<12)continue;const q=(by||(by=new Map())).get(o)||[];q.push([p.j,-p.nx*p.jn+p.ny*p.jt,-p.ny*p.jn-p.nx*p.jt,p.px,p.py]);by.set(o,q);}if(by)for(const [o,q] of by)whip(o,q);}
   for(const p of l)if(p.y&&p.jn>p.top*.97){p.gave=true;b.gives=1;}
   return hitV;}
 
 /* Stress: cut the piece along every row and every column, and ask what each cut has to carry.
    Direct load plus bending gives the worst squeeze and the worst pull on that cut; past the material's strength it cracks there. */
+const LINE=new Float64Array(4096);
+// A piece that nothing holds up is bent by a blow as well: where it is hit it moves off at once, and its ends lag behind by their own weight. A bar hit in the middle has to carry
+// an eighth of the push times its length there. When that is more than it can bear, its net takes the blow just where it landed, and it bends or breaks as it will.
+function whip(b,l){if(b.sim||b.live<24||isGel(b)||lattice(b)||stiffCore(b))return false;let J=0,X=0,Y=0,px=0,py=0;for(const [,x,y,u,v] of l){const w=Math.hypot(x,y);J+=w;X+=x;Y+=y;px+=u*w;py+=v*w;}const j=Math.hypot(X,Y);if(!J||j<J*.5||j<b.m*.05)return false;px/=J;py/=J;const nx=X/j,ny=Y/j,c=Math.cos(b.th),s=Math.sin(b.th);
+  let a0=1e9,a1=-1e9,st=0,cnt=0;for(let i=0;i<b.n;i+=2)if(b.on[i]){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,a=-(c*u-s*v)*ny+(s*u+c*v)*nx;if(a<a0)a0=a;if(a>a1)a1=a;st+=strength(b.t[i],b.k[i],1);cnt++;}
+  const L=a1-a0+1,t=b.live/L,at=-(px-b.x)*ny+(py-b.y)*nx,near=Math.max(0,Math.min(at-a0,a1-at))/L*2;if(L<t*2.5||j*L/8*near<st/cnt*G*t*t/5||!goSoft(b))return false;
+  let Q=0;for(const [k,x,y,u,v] of l){Q+=(u-b.x)*y-(v-b.y)*x;b.sim.hits.push(k,x,y);}
+  b.vx-=X/b.m;b.vy-=Y/b.m;b.om-=Q/b.I;const m=b.sim,o=b.net;m.v0=[b.vx,b.vy,b.om];for(let i=0;i<o.n;i++){m.vx[i]=b.vx-b.om*(m.py[i]-b.y);m.vy[i]=b.vy+b.om*(m.px[i]-b.x);}return true;}
 function stress(b,l,kick){
-  const sup=l.filter(p=>p.ny*grav<-.35);if(!sup.length||b.live<24)return false;
+  const sup=l.filter(p=>p.ny*grav<-.35);if(!sup.length||b.live<24)return false;b.prop=tick;
   const c=Math.cos(b.th),s=Math.sin(b.th),n=b.n,X=new Int16Array(n),Y=new Int16Array(n);let x0=1e4,x1=-1e4,y0=1e4,y1=-1e4;
   for(let i=0;i<n;i++)if(b.on[i]){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,x=X[i]=Math.round(b.x+c*u-s*v),y=Y[i]=Math.round(b.y+s*u+c*v)*grav;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
   const nr=y1-y0+1,nc=x1-x0+1,mk=q=>({n:new Float32Array(q),s:new Float64Array(q),ss:new Float64Array(q),lo:new Float32Array(q).fill(1e4),hi:new Float32Array(q).fill(-1e4),sc:new Float64Array(q),st:new Float64Array(q),w:new Float64Array(q),wx:new Float64Array(q),p:new Float64Array(q),u:new Float32Array(q),m:new Float32Array(q),mn:new Float32Array(q).fill(1e9)}),r=mk(nr),q=mk(nc),g=1+kick;
@@ -329,9 +338,12 @@ function stress(b,l,kick){
   b.util=best;for(let z=0;z<b.draw.length;z++){const i=b.di[z];if(b.on[i])SV[b.draw[z]]=Math.max(r.u[Y[i]-y0],q.u[X[i]-x0]);}
   // one leg that has gone soft in the heat is not seen in the average of a cut, so the weakest cell counts too: then the net finds out whether the rest can take over
   if(best<=1&&!soft){let w=0,N1=0;for(let y=0;y<nr-1;y++){N1+=r.w[y];if(r.n[y]&&y>0)w=Math.max(w,N1/r.n[y]/r.mn[y]);}if(w>1&&w>(b.held||0)*1.15&&goSoft(b)){b.held=w;return false;}}
-  if(best<=1||calm<=1&&DUC[b.t[0]]>8)return false; // a shock is gone too soon to bend tough metal, but it can crack what is brittle
+  // a long thin piece visibly gives long before it bends for good. How far: how sharply every cut is bent, added up twice along its length, against the straight line between its ends
+  if((best<=1||(b.hold||0)*1.12>best)&&!soft&&!lattice(b)&&!stiffCore(b)){let e0=0,cnt=0,st=0,crisp=0;for(let i=0;i<n;i+=7)if(b.on[i]){if(stretchOf(b.t[i],b.k[i])<.012)crisp++;e0+=stiffOf(b.t[i],b.k[i])*YK;st+=strength(b.t[i],b.k[i],1);cnt++;}const e=crisp*3>cnt?0:st/(e0||1);/* what is brittle cracks long before it visibly bends */let D=0;for(const [o,m] of [[q,nc],[r,nr]]){let v=0,w=0;for(let z=0;z<m;z++){if(o.n[z])v+=sgn(o.m[z])*o.u[z]*e/((o.hi[z]-o.lo[z])/2+.5);w+=v;LINE[z]=w;}for(let z=0;z<m;z++)D=Math.max(D,abs(LINE[z]-w*(z+1)/m));}
+    if(abs(D-(b.flexed||0))>Math.max(.25,(b.flexed||0)*.15)*(tick-(b.flexT||-999)<400?1+(b.flexN||0):1)&&goSoft(b)){b.flexN=tick-(b.flexT||-999)<400?(b.flexN||0)+.5:0;b.flexT=tick;b.flexed=D;return false;}/* the same piece again and again only for a bigger change each time, or a stack would never lie still */}
+  if(best<=1||calm<=1&&ducOf(b.t[0],b.k[0])>8)return false; // a shock is gone too soon to bend tough metal, but it can crack what is brittle
   // what can stretch does not snap: from here on its net is simulated, and it gives where and as far as the forces in it say
-  {let D=0,cnt=0;for(let i=0;i<n;i++)if(b.on[i]&&(axis?X[i]:Y[i])===at){D+=stretchOf(b.t[i],b.k[i]);cnt++;}D/=cnt||1;if(D>=.012&&best<30){if(b.hold&&best<b.hold*1.12)return false;if(goSoft(b))return false;if(lattice(b)&&best<1.15+Math.min(.45,D))return false;} /* thin struts give a little before they part */}
+  {let D=0,cnt=0;for(let i=0;i<n;i++)if(b.on[i]&&(axis?X[i]:Y[i])===at){D+=stretchOf(b.t[i],b.k[i]);cnt++;}D/=cnt||1;if(D>=.012&&(best<30||D>.12)){if(b.hold&&best<b.hold*1.12)return false;if(goSoft(b))return false;if(lattice(b)&&best<1.15+Math.min(.45,D))return false;} /* thin struts give a little before they part */}
   if(soft&&best<4)return false;
   // crack along the worst cut, with a ragged edge and some rubble
   const side=new Uint8Array(n),rag=[];let z=0;for(let i=0;i<500;i++){z=Math.max(-2,Math.min(2,z+(R()*3|0)-1));rag.push(z);}
@@ -453,6 +465,7 @@ function chunks(){tell();
     if(fuel)b.om=b.om*.7-Math.sin(b.th)*.004; // anything carrying rocket fuel gets a simple guidance system, or it would tumble
     b.vx+=QA;if(abs(pu)+abs(pv)>b.m*G*.35||side&&abs(side)*b.live>b.m*G*(hi-lo+1)**2*.6||abs(QA)>G*.02){b.still=0;b.quiet=false;b.mark=null;} // a steady pull must be able to get a resting piece going
     if(isGel(b)){gels.push(b);continue;}if(b.bed&&inBed(b))continue;
+    if(wetN>3)stagn(b,b.vx,b.vy);
     if(b.sim){if(b.pile)b.load.push(...b.pile);const r=softStep(b);redraw(b);if(!bod.has(b.id))continue;if(b.sim.broke){b.sim.broke=false;pull2(b);const l2=separate(b);if(l2.length!==1||l2[0]!==b){heard('snap',b.x,b.y,Math.sqrt(b.live),b.t[0]);shake=Math.min(6,shake+Math.sqrt(b.m)*.02);continue;}}
       if(b.sim&&b.sim.age%8===0&&renet(b)){redraw(b);const l2=separate(b);if(l2.length!==1||l2[0]!==b||!b.sim)continue;}
       if(b.sim&&(b.sim.calm>18||b.live<40&&b.sim.age>20&&b.sim.calm>4))goStiff(b);const w=Math.max(r.hit,r.dug),v=w-(b.felt||0);b.felt=Math.max(w,(b.felt||0)*.97);if(v>.5&&r.l.length){const p=r.l.find(p=>p.jn>0)||r.l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});shake=Math.min(6,shake+Math.sqrt(b.m)*v*.01);const q=Math.min(1,.25+b.m/900)*Math.min(1,2/Math.sqrt(r.l.length));for(const p of r.l)if(p.jn>0){ripHit(p.px|0,p.py|0,v,q*.5);if(p.j>=0)ripHit(p.gx,p.gy,v,q);if(p.j>=0&&T[p.j]===VIB)L[p.j]=Math.min(3000,L[p.j]+b.m*v*v/r.l.length*.5);}}continue;}

@@ -16,7 +16,7 @@ GROUPS = [ # (names and types, entries each)
     (f('QX Q0 Q1 QB QP BTOP BREST BN BAT BLV BLEFT BFREE BFOFF PLST PLOFF PLID PLSUM PLNX PLB PLMO BYH BYT BYL', 'I32') + f('QF QS BAW', 'U8'), MAXC // 2),
     (f('LINKS', 'I32'), MAXC * 3), (f('DT DA DC DON', 'U8') + f('DK DL DLX DLY', 'F32') + f('DTX DTY DDRAW DDI DNEW DNI DCOV DVAC DLIST MK', 'I32'), MAXC), (f('DG', 'I32'), MAXC * 2), (f('DOX DOY RWD', 'F32') + f('RWN DROW', 'I32') + f('RWX', 'F64'), MAXL * 2), (f('DTOP', 'F64'), MAXC // 2),
     (f('ZPX ZPY ZVX ZVY ZIM ZGX ZGY ZLA', 'F64') + f('ZM', 'F32') + f('ZQN', 'U16') + f('ZSQ', 'I32'), MAXP), (f('ZAG', 'F64'), MAXP * 6),
-    (f('ZLAM', 'F64') + f('ZRE ZPL ZCT ZCC ZDU', 'F32') + f('ZDE', 'U8') + f('ZLK', 'I32'), MAXP * 4), (f('ZWK', 'F64'), MAXP * 4 * 8), (f('ZWI', 'I32'), MAXP * 4 * 3), (f('KNOWN', 'U8'), 65536), (f('ZCO', 'F64'), 2048 * 24), (f('ZBO', 'F64'), 2048 * 8),
+    (f('ZLAM', 'F64') + f('ZRE ZPL ZCT ZCC ZDU ZGK', 'F32') + f('ZDE', 'U8') + f('ZLK', 'I32'), MAXP * 4), (f('ZWK', 'F64'), MAXP * 4 * 8), (f('ZWI', 'I32'), MAXP * 4 * 3), (f('KNOWN', 'U8'), 65536), (f('ZCO', 'F64'), 2048 * 24), (f('ZBO', 'F64'), 2048 * 8),
     (f('TMT TMC TMF TMA TMM', 'U8') + f('TMB', 'U16') + f('TMK TML', 'F32') + f('TMV', 'U16'), MAXC), (f('TMD', 'U8'), MAXT), (f('TMREC', 'I32'), MAXT * 27), (f('TMBUF', 'U8'), (MAXC + 65536) * 20)]
 SIZE = {'U8': 1, 'U16': 2, 'F32': 4, 'I32': 4, 'F64': 8}
 at = 4 << 20; rs = []; js = []

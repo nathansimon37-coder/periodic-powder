@@ -46,13 +46,25 @@ function meet(b,m,h,may){const o=b.net,{nw,n,qn}=o,{px,py,vx,vy,im,tears:dead}=m
     for(let i=0;i<n;i++)if(im[i])hit(px[i],py[i],[i],1);
     for(let q=0;q<n;q++){if(!qn[q]||dead[q*4]||dead[q*4+1]||dead[q*4+5]||dead[(q+nw)*4])continue;hit((px[q]+px[q+1]+px[q+nw]+px[q+nw+1])/4,(py[q]+py[q+1]+py[q+nw]+py[q+nw+1])/4,[q,q+1,q+nw,q+nw+1],.25);}}
   let e=gkin(b.guests);for(let i=0;i<n;i++)if(im[i])e+=.5*o.m[i]*(vx[i]*vx[i]+vy[i]*vy[i]);if(e>may&&e>1e-6)calmDown(m,b.guests,e,may);}
+/* Gel or liquid that runs head-on into something has to stop, and that takes a pressure of half its density times speed squared. On a slope it can slide off, so only the part that
+   runs straight at the face counts; in a hollow it is shut in, and presses on every wall of it with all it has. What the walls make of that is up to how strong they are.
+   Top speed (9) counts as 400 m/s, which in gel makes 80 MPa: a fifth of what steel can bear. */
+const RAMP=STR[I.STEEL][1]*.2/81;
+function stagn(O,u,v){const V2=u*u+v*v;if(V2<4||O.live<24||stiffCore(O))return;const V=Math.sqrt(V2),c=Math.cos(O.th),s=Math.sin(O.th),fx=-u/V,fy=-v/V,e=O.edge,id=O.id,own=(x,y)=>{const a=Math.round(x),d=Math.round(y);return a>=0&&d>=0&&a<W&&d<Hh&&F[d*W+a]===2&&B[d*W+a]===id;}; // f: the way the gel runs, seen from the piece
+  const far=Math.min(40,O.rad*2)|0,meets=(x,y,dx,dy)=>{for(let q=1;q<far;q++)if(own(x+dx*q,y+dy*q))return true;return false;},l=[];let X=0,Y=0,most=0;
+  for(let q=0;q<e.length;q+=3){const i=e[q];if(!O.on[i])continue;const nx=c*e[q+1]-s*e[q+2],ny=s*e[q+1]+c*e[q+2],n=Math.hypot(nx,ny),rx=O.lx[i]-O.cx,ry=O.ly[i]-O.cy,j0=O.net?-1:0;let x,y;
+    if(j0<0){const o=O.net,z=o.s,a=O.tx[i]/z|0,d=O.ty[i]/z|0,k=d*o.nw+a,U=(O.tx[i]+.5)/z-a,Q=(O.ty[i]+.5)/z-d,lx=o.x[k]*(1-U)*(1-Q)+o.x[k+1]*U*(1-Q)+o.x[k+o.nw]*(1-U)*Q+o.x[k+o.nw+1]*U*Q-O.cx,ly=o.y[k]*(1-U)*(1-Q)+o.y[k+1]*U*(1-Q)+o.y[k+o.nw]*(1-U)*Q+o.y[k+o.nw+1]*U*Q-O.cy;x=O.x+c*lx-s*ly;y=O.y+s*lx+c*ly;}else{x=O.x+c*rx-s*ry;y=O.y+s*rx+c*ry;}
+    const ox=x+nx/n*1.6,oy=y+ny/n*1.6,j=Math.round(oy)*W+Math.round(ox);if(ox<0||oy<0||ox>=W||oy>=Hh)continue;const runny=j=>T[j]===GEL||T[j]&&!F[j]&&stateOf(T[j],K[j],j)===2;let at=runny(j)?j:-1;
+    const shut=meets(ox,oy,-fy,fx)&&meets(ox,oy,fy,-fx)&&meets(ox,oy,fx,fy)&&!meets(ox,oy,-fx,-fy);if(shut&&at<0)for(let g=1;g<16&&at<0;g++){const a=Math.round(ox-fx*g),d=Math.round(oy-fy*g);if(a<0||d<0||a>=W||d>=Hh)break;const z=d*W+a;if(runny(z))at=z;else if(T[z]&&F[z])break;} /* what is about to be rammed into the hollow */if(at<0)continue;const cs=-(nx*fx+ny*fy)/n;let P=shut?1:cs>0?cs*cs:0;if(!P)continue;P*=RAMP*V2*n*Math.min(3,DN[T[at]]);if(shut)most=Math.max(most,P/strength(O.t[i],O.k[i],1));
+    const px=-nx/n*P*G,py=-ny/n*P*G;X+=px;Y+=py;l.push([Math.round(y)*W+Math.round(x),px,py]);}
+  if(!l.length||!O.sim&&most<.12)return;if(!O.fine&&most>=.12){O.fine=1; /* thin walls need a finer net to fold */if(O.sim)renet(O,1);else if(O.net){pull2(O);bake(O);}goSoft(O);redraw(O);return;}if(!goSoft(O))return;for(const [j,x,y] of l)O.sim.hits.push(j,x,y);O.vx-=X/O.m;O.vy-=Y/O.m; /* how much it is slowed is settled where it meets the net of the gel; this only tells how hard it is squeezed */}
 // where the gel has torn it turns cloudy, so the track of a bullet stays visible
 function scar(b){const o=b.net,{s,nw,dead}=o;for(let i=0;i<b.n;i++){if(b.a[i])continue;const q=((b.ty[i]/s|0)*nw+(b.tx[i]/s|0))*4,z=nw*4;if(dead[q]+dead[q+1]+dead[q+2]+dead[q+3]+(dead[q+5]||0)+(dead[q+z]||0)>1)b.a[i]=1;}}
 // after every other piece has moved: the gels, and what is inside them
 function gelRun(){const l=gels;gels=[];gelOff=-1;NUM[120]=-1;
   for(const b of l){if(bod.get(b.id)!==b)continue;
     if(!b.sim){if(!gelWakes(b)){b.vx=b.vy=b.om=0;b.still++;continue;}b.poke=0;if(!gelSoft(b)){b.vx=b.vy=0;continue;}}
-    b.guests=guests(b);bind(b,b.guests);const r=softStep(b);for(const g of b.guests){const O=g.o;if(!g.push)continue;O.still=0;O.nap=false;if(O.sim)continue;if(Math.hypot(g.u-b.vx,g.v-b.vy)<.25){g.u+=(b.vx-g.u)*.12;g.v+=(b.vy-g.v)*.12;g.w*=.8;} /* gel is sticky: what hardly moves in it comes to rest */O.vx=g.u;O.vy=g.v;O.om=g.w;if(b.ties.has(O.id))O.th=g.th;O.x=g.x;O.y=g.y;gelOff=NUM[120]=GEL;redraw(O);gelOff=NUM[120]=-1;}
+    b.guests=guests(b);bind(b,b.guests);for(const g of b.guests)if(!b.ties.has(g.o.id))stagn(g.o,g.u-b.vx,g.v-b.vy);const r=softStep(b);for(const g of b.guests){const O=g.o;if(!g.push)continue;O.still=0;O.nap=false;if(O.sim)continue;if(Math.hypot(g.u-b.vx,g.v-b.vy)<.25){g.u+=(b.vx-g.u)*.12;g.v+=(b.vy-g.v)*.12;g.w*=.8;} /* gel is sticky: what hardly moves in it comes to rest */O.vx=g.u;O.vy=g.v;O.om=g.w;if(b.ties.has(O.id))O.th=g.th;O.x=g.x;O.y=g.y;gelOff=NUM[120]=GEL;redraw(O);gelOff=NUM[120]=-1;}
     redraw(b);if(!bod.has(b.id))continue;
     if(b.sim.broke){b.sim.broke=false;pull2(b);scar(b);const e0=b.sim.kept,m0=b.m,l2=separate(b);for(const q of l2)if(q.sim)q.sim.kept=e0*Math.min(1,q.m/m0);if(l2.length!==1||l2[0]!==b){heard('snap',b.x,b.y,Math.sqrt(b.live)*.5,I.PLANT);continue;}}
     const w=Math.max(r.hit,r.dug),v=w-(b.felt||0);b.felt=Math.max(w,(b.felt||0)*.97);if(v>.5&&r.l.length)shake=Math.min(6,shake+Math.sqrt(b.m)*v*.006);

@@ -43,8 +43,8 @@ function ripple(){if(!SHP||SHP.length!==PW*PH2){ripFit();}
         for(let q=0;q<4;q++){const x=a*4+q;if(x>=W)break;let y=up<0?b*4+3:b*4,j=y*W+x,k=0;while(k<8&&j>=0&&j<NC&&T[j]){j+=up*W;k++;}j-=up*W;if(!k||k>7||j<0||j>=NC)continue;
         for(let deep=0;deep<4;deep++,j-=up*W){if(j<0||j>=NC||!T[j]||F[j]||FIX[T[j]]||PH[T[j]]===3||VY[j]*up>.05||R()>1-deep*.2)break;const s=stateOf(T[j],K[j],j);if(s!==1)break; /* liquids have waves of their own, see water.js */const g=Math.min(1.7,Math.sqrt(v)*3.6*(L[j]>0&&s===1?.7:1)*(1-deep*.12));VY[j]=up*g*(.9+.2*R());VX[j]+=side*g+(R()-.5)*Math.max(0,g-.6)*.4;wake(j);}}}}
     // pulled harder than it can take, it cracks: mostly near a far face, where the wave comes back as a pull
-    if(p*SHOCK<-45){const y0=b*4,x0=a*4;for(let q=0;q<3;q++){const x=x0+(R()*4|0),y=y0+(R()*4|0);if(x>=W||y>=Hh)continue;const i=y*W+x,t=T[i];if(!t||!F[i]||FIX[t]||HARD[t]||t===VIB||t>=206&&t<=215||t===MAGN||PH[t]===3)continue;const u=-p*SHOCK/strength(t,K[i],1)/(DUC[t]>8?20:1); // tough metals stretch instead of flaking
-        if(u>1.5&&R()<Math.min(.5,(u-1.5)*.4)*(DUC[t]>8?.15:1)){F[i]=0;VX[i]=SHU[c]+(R()-.5)*.6;VY[i]=SHV[c]+(R()-.5)*.6;wake(i);heard(t===I.GLASS?'shatter':'snap',x,y,2,t===I.GLASS?0:t);}}}
+    if(p*SHOCK<-45){const y0=b*4,x0=a*4;for(let q=0;q<3;q++){const x=x0+(R()*4|0),y=y0+(R()*4|0);if(x>=W||y>=Hh)continue;const i=y*W+x,t=T[i];if(!t||!F[i]||FIX[t]||HARD[t]||t===VIB||t>=206&&t<=215||t===MAGN||PH[t]===3)continue;const u=-p*SHOCK/strength(t,K[i],1)/(ducOf(t,K[i])>8?20:1); // tough metals stretch instead of flaking
+        if(u>1.5&&R()<Math.min(.5,(u-1.5)*.4)*(ducOf(t,K[i])>8?.15:1)){F[i]=0;VX[i]=SHU[c]+(R()-.5)*.6;VY[i]=SHV[c]+(R()-.5)*.6;wake(i);heard(t===I.GLASS?'shatter':'snap',x,y,2,t===I.GLASS?0:t);}}}
   }
   // solid pieces a strong wave is running through have their load checked with the wave added, and do not doze through it
   for(const b of bod.values()){if(!ripHot.length){b.wave=0;continue;}let m=0;const s=Math.max(1,b.draw.length>>6);for(let q=0;q<b.draw.length;q+=s){const e=SHM[CI[b.draw[q]]];if(e>m)m=e;}b.wave=m;}
