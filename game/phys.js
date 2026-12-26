@@ -258,16 +258,35 @@ function touches(b){
     let m=Math.hypot(nx,ny);if(m<1||(nx*p.ox+ny*p.oy)/m>-.2){nx=-p.ox;ny=-p.oy;m=1;}p.nx=nx/m;p.ny=ny/m;p.deep=solidFor(Math.round(p.px),Math.round(p.py),b.id);
     const j=p.gx>=0&&p.gy>=0&&p.gx<W&&p.gy<Hh?p.gy*W+p.gx:-1;p.j=j;p.o=j>=0&&F[j]===2?bod.get(B[j]):null;p.jn=0;p.jt=0;}
   return l;}
+/* A blow on something that is held in place. The wall can only push back as hard as the strip around the place that was hit can bear before it shears off, all the way through.
+   When the blow is harder than that a plug comes out, and the piece goes on with what is left of its momentum. A soft slug cannot push harder than it takes to squash it (see p.top),
+   so lead goes through a window but flattens on steel. */
+function punch(b,l,share){let J=0,nx=0,ny=0;const hits=[];for(const p of l)if(p.j>=0&&p.jn>0&&F[p.j]===1&&!p.soft){J+=p.jn;nx+=p.nx*p.jn;ny+=p.ny*p.jn;hits.push(p);}
+  if(!J)return false;const m=Math.hypot(nx,ny);if(m>=J*.5&&plug(b,hits,nx/m,ny/m,m,m,share))return true;
+  // what only catches the rim of a hole breaks the rim off the way it is going
+  const v=Math.hypot(b.vx,b.vy);if(v<1)return false;const ux=-b.vx/v,uy=-b.vy/v;return plug(b,hits,ux,uy,J,Math.max(0,nx*ux+ny*uy),share);}
+// can a plug be driven out along -n? force: how hard the push is, m: what it took from the piece along n
+function plug(b,hits,nx,ny,force,m,share){let a=1e9,z=-1;const flat=abs(nx)>abs(ny),d=flat?(nx>0?-1:1):(ny>0?-1:1),step=flat?d:d*W,at=new Map();
+  for(const p of hits){const k=flat?p.gy:p.gx,g=flat?p.gx:p.gy;if(k<a)a=k;if(k>z)z=k;if(!at.has(k)||(g-at.get(k))*d<0)at.set(k,g);}
+  const out=[],top=flat?Hh:W,held=j=>j<0||j>=NC||F[j]===1,cross=flat?W:1;let first=0,last=0,near=at.get(a);a=Math.max(0,a-1);z=Math.min(top-1,z+1); /* the plug is a little wider than what drives it out */for(let k=a;k<=z;k++){if(at.has(k))near=at.get(k);let i=flat?k*W+near:near*W+k,n=0;while(n<60){const x=i%W;if(i<0||i>=NC||flat&&(x===0||x===W-1))return false; /* it goes on beyond the edge of the world */const t=T[i];if(F[i]!==1){if(n||F[i]||!T[i])break;}else{if(FIX[t]||t===VIB)return false;const w=strength(t,K[i],1)*(METALLIC[t]?.58:1);if(k===a&&held(i-cross))first+=w;if(k===z&&held(i+cross))last+=w;out.push(i);} /* an edge that is broken already holds nothing */i+=step;n++;}
+    if(n>=60)return false;}
+  // two things have to hold: the push is harder than the edge can bear, and there is enough energy in it to shear the plug out over the whole thickness of the wall
+  const can=(first+last)*G,vn=m/b.m-(b.vx*nx+b.vy*ny),work=can*out.length/(z-a+1);if(!out.length||force<=can*share||vn<=0||.5*b.m*vn*vn<=work)return false;
+  let pm=0;for(const i of out)pm+=Math.min(25,DN[T[i]]);const v1=Math.sqrt(vn*vn-2*work/b.m)*b.m/(b.m+pm),back=v1+b.vx*nx+b.vy*ny;b.vx-=nx*back;b.vy-=ny*back;
+  for(const i of out){F[i]=0;VX[i]=b.vx*(1+.4*R())+(R()-.5)*.8;VY[i]=b.vy*(1+.4*R())+(R()-.5)*.8;wake(i);}
+  const c=out[out.length>>1];heard(T[c]===I.GLASS?'shatter':'snap',c%W,c/W|0,Math.sqrt(out.length),T[c]===I.GLASS?0:T[c]);return true;}
 const asleep=b=>b.nap&&b.still>24&&!b.sim;
 function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts apart and apply friction
   let hitV=0;for(const p of l){p.rx=p.px-b.x;p.ry=p.py-b.y;let o=p.o;p.hard=o&&(b.vx-b.om*p.ry-o.vx+o.om*(p.py-o.y))*p.nx+(b.vy+b.om*p.rx-o.vy-o.om*(p.px-o.x))*p.ny<-.35;p.w=o=o&&o.still>8&&!p.hard?null:o; /* a piece at rest carries what lies on it like the ground does; only a real blow wakes it */p.sx=o?p.px-o.x:0;p.sy=o?p.py-o.y:0;
     const rn=p.rx*p.ny-p.ry*p.nx,rt=p.rx*p.nx+p.ry*p.ny;let a=1/b.m+rn*rn/b.I,t=1/b.m+rt*rt/b.I;if(o){const q=p.sx*p.ny-p.sy*p.nx,w=p.sx*p.nx+p.sy*p.ny;a+=1/o.m+q*q/o.I;t+=1/o.m+w*w/o.I;}p.kn=1/a;p.kt=1/t;
-    const vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0),vn=vx*p.nx+vy*p.ny;p.bias=vn<-.9?-vn*(p.j>=0&&T[p.j]===VIB?0:T[p.j]===I.FLUB||b.t[0]===I.FLUB?1:BNC[b.t[0]]*.7):0;if(p.soft){p.bias=0;p.top=p.max*share;b.dug=Math.max(b.dug,-vn);}else{p.top=1e9;const j=p.j,y=Math.min(yieldOf(b.t[p.i],b.k[p.i]),p.o?yieldOf(T[j],K[j]):1e9);p.gave=false;if(y<1e9){p.top=y*G*Math.max(1,b.near/l.length)*share*(vn>-.25?1.6:1);p.y=y;}
+    const vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0),away=p.soft?Math.min(0,VX[p.j]*p.nx+VY[p.j]*p.ny):0,vn=Math.min(0,vx*p.nx+vy*p.ny-away);p.away=away; /* a grain that flies ahead only holds back what catches up with it */p.bias=vn<-.9?-vn*(p.j>=0&&T[p.j]===VIB?0:T[p.j]===I.FLUB||b.t[0]===I.FLUB?1:BNC[b.t[0]]*.7):0;if(p.soft){p.bias=0;p.top=p.max*share;b.dug=Math.max(b.dug,-vn);}else{p.top=1e9;const j=p.j,y=Math.min(yieldOf(b.t[p.i],b.k[p.i]),p.o?yieldOf(T[j],K[j]):1e9);p.gave=false;if(y<1e9){p.top=y*G*Math.max(1,b.near/l.length)*share*(vn>-.25?1.6:1);p.y=y;}
       if(y<SOFTY){p.bias=0;b.thud=Math.max(b.thud||0,-vn);}else hitV=Math.max(hitV,-vn);}}
   const push=(p,x,y)=>{b.vx+=x/b.m;b.vy+=y/b.m;b.om+=(p.rx*y-p.ry*x)/b.I;const o=p.w;if(o){o.vx-=x/o.m;o.vy-=y/o.m;o.om-=(p.sx*y-p.sy*x)/o.I;if(p.hard&&Math.hypot(x,y)/o.m>.15)o.still=0;}};
   for(let it=0;it<8;it++)for(const p of l){const o=p.w,vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0);
-    let j=(p.bias-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.min(p.top,Math.max(0,was+j));j=p.jn-was;push(p,p.nx*j,p.ny*j);
+    let j=(p.bias+p.away-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.min(p.top,Math.max(0,was+j));j=p.jn-was;push(p,p.nx*j,p.ny*j);
     const tx=-p.ny,ty=p.nx,vt=(b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0))*tx+(b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0))*ty,cap=.55*p.jn,w=p.jt;p.jt=Math.max(-cap,Math.min(cap,w-vt*p.kt));push(p,tx*(p.jt-w),ty*(p.jt-w));}
+  // what a loose grain takes from the piece it gets itself: it is knocked ahead, and holds nothing back any more unless something behind it stops it
+  for(const p of l)if(p.soft&&p.jn>0){const v=(b.vx-b.om*p.ry)*p.nx+(b.vy+b.om*p.rx)*p.ny;if(v>-1)continue;const d=v-(VX[p.j]*p.nx+VY[p.j]*p.ny),t=Math.max(d,-p.jn/Math.min(25,DN[T[p.j]]));if(t<0){VX[p.j]+=p.nx*t;VY[p.j]+=p.ny*t;wake(p.j);}}
   // a piece whose net is alive feels each push where it lands, not as a whole
   for(const p of l){const o=p.w;if(!o||!o.sim||!(p.jn||p.jt))continue;const x=p.nx*p.jn-p.ny*p.jt,y=p.ny*p.jn+p.nx*p.jt;o.vx+=x/o.m;o.vy+=y/o.m;o.om+=(p.sx*y-p.sy*x)/o.I;o.sim.hits.push(p.j,-x,-y);}
   for(const p of l)if(p.y&&p.jn>p.top*.97){p.gave=true;b.gives=1;}
@@ -443,7 +462,7 @@ function chunks(){tell();
     else{const n=Math.min(12,Math.ceil(sp/.8)||1);
       for(let z=0;z<n;z++){b.x+=b.vx/n;b.y+=b.vy/n;b.th+=b.om/n;const c=touches(b);if(!c.length)continue;l=c;
         const deep=c.filter(p=>p.deep&&(!p.y||p.y>=SOFTY||b.stuck));if(deep.length){let nx=0,ny=0;for(const p of deep){nx+=p.nx;ny+=p.ny;}const m=Math.hypot(nx,ny);if(m>.1){b.x+=nx/m*.3;b.y+=ny/m*.3;}}
-        hitV=Math.max(hitV,solve(b,c,parts2));dug=Math.max(dug,b.dug);}
+        hitV=Math.max(hitV,solve(b,c,parts2));if(hitV>.9||b.thud>.9)punch(b,c,parts2);dug=Math.max(dug,b.dug);}
       {const over=b.hid>2+b.live*.002&&!b.gives&&yieldOf(b.t[b.di[0]],b.k[b.di[0]])<SOFTY;if(b.bent&&b.lost>4+b.live*.01&&yieldOf(b.t[b.di[0]],b.k[b.di[0]])<SOFTY){pull2(b);bake(b);b.draw=b.draw.filter((g,q)=>b.on[b.di[q]]);b.di=b.di.filter(i=>b.on[i]);}if(b.gives||over){pull2(b);mould(b,l);if(b.gives)b.still=0;}}redraw(b);if(!bod.has(b.id))continue;
       if(b.gives){const p=l.find(p=>p.gave&&p.o&&bod.get(p.o.id)===p.o&&p.j>=0&&T[p.j]===b.t[p.i]&&COLDW.has(T[p.j]));if(p){coldWeld(b,p.o);continue;}}}
     {const v=Math.max(hitV,dug*.8,b.thud*.7);b.hush=(b.hush||0)*.97;if(v>.35+b.hush&&b.live>5&&l.length){b.hush=v;const p=l.find(p=>!!p.soft===(dug*.8>hitV))||l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});}
