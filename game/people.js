@@ -21,12 +21,13 @@ function moveIn(n,x0,y0,x1,y1){for(let q=0;q<n*60&&n>0;q++){const x=Math.round(x
 
 const poseOf=p=>{const s=Math.sin(p.ph),c=Math.cos(p.ph),go=Math.min(1,abs(p.vx)*6),sw=p.st==='swim',f=p.f;let hy=-3.1,low=p.st==='cower'?1.3:0;hy+=low;
   if(p.climb)return[[0,-7],[0,-5],[0,-3.1],[-1.1,-7+s],[1.1,-7-s],[-.8,-.6+s*.8],[.8,-.6-s*.8]];
+  if(p.st==='fly'){const v=Math.min(1,abs(p.vx)*1.1),u=1-v,q=p.aimT>0&&p.aim,b=s*.25;return[[f*2.6*v,-7+v*1.6+b],[f*1.2*v,-5.1+v*.9+b],[-f*.7*v,-3.1-v*.2+b],q?[f*1.2*v+q[0]*2.3,-5+v*.9+q[1]*2.3+b]:[f*(3.4*v+.9*u),-3.6-v*1.2+b],[-f*.9*u+f*.6*v,-3.4+b],[-f*3.4*v-.5*u,-.3-v*2.4+b],[-f*3.2*v+.5*u,-.5-v*1.7+b]];}
   if(sw)return[[f*1.2,-7],[f*.4,-5.4],[-f*.6,-3.8],[f*(1+c*1.6),-5.2+s],[f*(1-c*1.6),-5.2-s],[-f*1.6+c*.5,-1.4],[-f*1.2-c*.5,-1.2]];
   const run=abs(p.vx)>.3?1.35:1,arm=p.fear>0&&go>.5?-1.6:0,wave=p.st==='chat'&&s>.3?-2.6:0;
-  return[[f*.3*go,-7+low*1.4],[f*.2*go,-5.1+low*1.2],[0,hy],[s*1.5*go*run+(1-go)*-.9,-3.6+low+arm],[-s*1.5*go*run+(1-go)*.9,-3.6+low+arm+wave],[-s*1.5*go*run-(1-go)*.6,-.2-Math.max(0,c)*.9*go],[s*1.5*go*run+(1-go)*.6,-.2-Math.max(0,-c)*.9*go]];};
+  if(p.aimT>0&&p.aim){const [u,v]=p.aim;return[[f*.3*go,-7],[f*.2*go,-5.1],[0,hy],[u*2.3,-5+v*2.3],[-f*.9,-3.6],[-s*1.5*go-(1-go)*.8,-.2],[s*1.5*go+(1-go)*.8,-.2]];}return[[f*.3*go,-7+low*1.4],[f*.2*go,-5.1+low*1.2],[0,hy],[s*1.5*go*run+(1-go)*-.9,-3.6+low+arm],[-s*1.5*go*run+(1-go)*.9,-3.6+low+arm+wave],[-s*1.5*go*run-(1-go)*.6,-.2-Math.max(0,c)*.9*go],[s*1.5*go*run+(1-go)*.6,-.2-Math.max(0,-c)*.9*go]];};
 const RODS=[[0,1,1.9],[1,2,2],[1,3,2.4],[1,4,2.4],[2,5,3],[2,6,3]];
-function goLimp(p,vx=p.vx,vy=p.vy,spin=(R()-.5)*.3){if(p.rag)return;p.climb=0;p.rag=poseOf(p).map(([a,b],q)=>{const x=p.x+.5+a,y=p.y+b,u=vx-spin*(b+4),v=vy+spin*a;return[x,y,u,v];});p.rest=0;}
-function hurt(p,n,why){if(p.dead||!(n>0))return;p.hp-=n;p.hit=6;p.why=why;if(p.hp<=0){p.hp=0;p.dead=1;goLimp(p);}}
+function goLimp(p,vx=p.vx,vy=p.vy,spin=(R()-.5)*.3){if(p.rag||!p.dead&&gripped!==p&&has(p,'tough')&&Math.hypot(vx,vy)<2.6)return;p.lt=0;p.up=0;p.climb=0;p.rag=poseOf(p).map(([a,b],q)=>{const x=p.x+.5+a,y=p.y+b,u=vx-spin*(b+4),v=vy+spin*a;return[x,y,u,v];});p.rest=0;}
+function hurt(p,n,why){if(p.dead||!(n>0))return;if(p.pw&&!((n=armour(p,n,why))>0))return;p.hp-=n;p.hit=6;p.why=why;if(p.hp<=0){p.hp=0;p.dead=1;goLimp(p);}}
 // someone close to a blast hears it and runs from it
 function fright(x,y,r){if(r<3)return;for(const p of folk)if(!p.dead&&Math.hypot(p.x-x,p.y-y)<60+r*8){p.fear=Math.max(p.fear,300+r*4);p.fx=x;}}
 
@@ -43,7 +44,7 @@ function suffer(p,cx,cy,box){
     else if(k>370)heat+=Math.min(1.2,(k-370)/900);else if(k<220&&!p.suit)cold+=.05;
     if(p.dead&&p.rag&&k>1100)p.char=(p.char||0)+.02;}
   if(heat)hurt(p,heat*.035,'heat');if(cold)hurt(p,cold*.02,'cold');
-  if(worst>3200&&heat>8){p.gone=2;return;}
+  if(worst>3200&&heat>8&&!has(p,'tough')&&!has(p,'heat')){p.gone=2;return;}
   if(flame>1&&!wet&&!p.suit&&AIRM&&env.ox)p.burn=Math.max(p.burn,150);
   if(p.burn>0){p.burn=wet||!AIRM?0:p.burn-1;hurt(p,.28,'burns');if(R()<.3){const j=emptyNb(cx,cy);if(j>=0){put(j,FIRE,1200);A[j]=I.WOOD;}}if(p.dead)p.char=(p.char||0)+.12;}
   if(p.char>60)p.gone=1;
@@ -73,16 +74,17 @@ function tumble(p){const g=p.rag;let speed=0,worst=0,sx=0,sy=0;
   p.x=g[2][0]-.5;p.y=g[2][1]+3;p.vx=g[2][2];p.vy=g[2][3];
   if(p.pin>40){p.pin=0;hurt(p,25,'being crushed');}else if(p.pin)p.pin-=.5;
   if(speed<1.1)p.rest++;else p.rest=Math.max(0,p.rest-2);
-  if(!p.dead&&gripped!==p&&grav>0&&(p.rest>40||wetAt(g[1][0]|0,g[1][1]|0)&&speed<4)){const x=Math.round(g[2][0]-.5);for(let d=4;d>-7;d--)for(const e of [0,1,-1,2,-2]){const y=Math.round(g[2][1])+d;if(roomAt(x+e,y)){let z=y;while(z<y+3&&!floorAt(x+e,z)&&roomAt(x+e,z+1))z++;p.rag=null;p.x=x+e;p.y=z;p.vx=p.vy=0;p.st='idle';p.t=30;return;}}}}
+  if(!p.dead&&gripped!==p&&grav>0&&(p.rest>(p.pw?12:40)||has(p,'fly')&&++p.lt>45||wetAt(g[1][0]|0,g[1][1]|0)&&speed<4)){const x=Math.round(g[2][0]-.5);for(let d=4;d>-7;d--)for(const e of [0,1,-1,2,-2]){const y=Math.round(g[2][1])+d;if(roomAt(x+e,y)){let z=y;while(z<y+3&&!floorAt(x+e,z)&&roomAt(x+e,z+1))z++;p.rag=null;p.x=x+e;p.y=z;p.vx=p.vy=0;p.st='idle';p.t=30;if(has(p,'fly')&&!floorAt(p.x,p.y))p.up=1;return;}}}}
 
 /* ---- on their feet ---- */
 const deepAhead=(x,y,m)=>{for(let d=0;d<=m;d++)if(solidAt(x,y+d)||rung(x,y+d))return d;return m+1;};
 function badAhead(p,x,y){for(let b=y-6;b<y+3;b++)for(let a=x-1;a<=x+1;a++){if(a<0||b<0||a>=W||b>=Hh)continue;const i=b*W+a,t=T[i];if(t===FIRE||K[i]>345&&(t?1:K[i]>450)||BURNS[t]||BADAIR[t]&&!p.suit)return true;}return false;}
 function lookOut(p,x,y){ // something burning, bursting, poisonous or falling within sight
+  for(const v of foes)if(abs(v.x-x)<46&&abs(v.y-y)<40){p.fear=Math.max(p.fear,160);p.fx=v.x;}
   for(let q=0;q<34;q++){const a=x+((R()-.5)*96|0),b=y-4+((R()-.5)*44|0);if(a<0||b<0||a>=W||b>=Hh)continue;const i=b*W+a,t=T[i],near=abs(a-x);
     if(t===FIRE||K[i]>700&&(t||near<20)||BADAIR[t]&&!p.suit||AP[CI[i]]>.8){let clear=true;const n=Math.max(near,abs(b-y+5))>>1;for(let z=1;z<n&&clear;z++){const j=(y-6+(b-y+6)*z/n|0)*W+(x+(a-x)*z/n|0);if(F[j]&&T[j]!==I.GLASS&&!passage(j))clear=false;}if(!clear)continue;p.fear=Math.max(p.fear,200);p.fx=a;return;}}
   for(let b=y-10,z=0;z<46&&b>0;z++,b--){const i=b*W+x;if(F[i]===1)break;if(F[i]===2){const v=bod.get(B[i]);if(v&&v.vy>.35){p.fear=Math.max(p.fear,120);p.fx=v.x;}break;}}}
-function think(p,x,y){
+function think(p,x,y){if(p.id===rideId){steer(p);return;}if(p.pw&&brain(p,x,y))return;
   if((tick+p.id)%8===0)lookOut(p,x,y);
   if(p.fear>0){p.fear--;const away=p.x>=p.fx?1:-1;if(p.st!=='flee'&&p.st!=='cower'){p.st='flee';p.dir=away;p.stuck=0;}
     if(p.st==='cower'){p.dir=0;if(--p.t<=0)p.st='idle';return;}
@@ -102,54 +104,58 @@ function walkOn(p){let x=Math.round(p.x),y=Math.round(p.y);
   if(hard){let ok=false;for(let d=0;d<=4&&!ok;d++)for(const e of [0,1,-1,2,-2,3,-3])if(roomAt(x+e,y-d)){p.x=x=x+e;p.y=y=y-d;ok=true;break;}if(!ok){p.pin=(p.pin||0)+1;if(p.pin>25){p.pin=0;hurt(p,30,'being crushed');}}else p.pin=0;}
   const buried=soft>12,wet=wetAt(x,y-4),c=CI[Math.max(0,Math.min(Hh-1,y-4))*W+x];
   // a strong gust or a blast takes the feet away
-  const gu=AU[c]*.09+(flowing?FXN[c]*.05:0),gv=AV[c]*.09+(flowing?FYN[c]*.05:0),gust=Math.hypot(gu,gv);if(gust>.09||grav<=0){p.vx+=gu*4;p.vy+=gv*4;goLimp(p);return;}
-  think(p,x,y);if(buried){p.vx*=.3;p.dir=0;if(R()<.05&&roomAt(x,y-1,PH8+1))p.y--;return;}
+  const gu=AU[c]*.09+(flowing?FXN[c]*.05:0),gv=AV[c]*.09+(flowing?FYN[c]*.05:0),gust=Math.hypot(gu,gv);if(gust>(has(p,'tough')?.6:has(p,'fly')?.25:.09)||grav<=0&&!has(p,'fly')){p.vx+=gu*4;p.vy+=gv*4;goLimp(p);if(p.rag)return;}
+  const mine=p.id===rideId;think(p,x,y);if(p.up&&!buried){if(has(p,'fly')){p.climb=0;flyOn(p,p.goX||0,p.goY||0);return;}p.up=0;}if(buried){p.vx*=.3;p.dir=0;if(R()<.05&&roomAt(x,y-1,PH8+1))p.y--;return;}
   const lad=rung(x,y-1)||rung(x,y-4)||rung(x,y),onTop=rung(x,y)&&!rung(x,y-1)&&!p.climb;
-  if(p.lad>0)p.lad--;if(lad&&!p.climb&&!p.lad&&(p.dir||p.fear)&&!wet){p.lad=260;let l=x,r=x;const yy=rung(x,y-1)?y-1:rung(x,y)?y:y-4;while(rung(l-1,yy)&&x-l<5)l--;while(rung(r+1,yy)&&r-x<5)r++;const mid=Math.round((l+r)/2);let up=0,dn=0;while(rung(x,y-1-up)&&up<200)up++;while(rung(x,y+dn)&&dn<200)dn++;if(R()<(p.fear?.85:.65)&&up+dn>8&&roomAt(mid,y)){p.x=x=mid;p.climb=up>8&&(dn<=8||R()<.5)?-1:dn>8?1:0;}}
-  if(p.climb){p.vx=0;p.vy=0;const v=(p.fear?.42:.24)*p.climb;const ny=Math.round(p.y+v);if(p.climb<0&&!rung(x,ny-1)||p.climb>0&&(!rung(x,ny)&&(floorAt(x,ny)||!rung(x,ny-1)))||!roomAt(x,ny)&&ny!==y){p.y=p.climb<0&&roomAt(x,ny)&&(floorAt(x,ny)||rung(x,ny))?ny:y;p.climb=0;p.dir=p.dir||(R()<.5?-1:1);if(!p.fear){p.st='walk';p.t=150;}}else p.y+=v;p.ph+=.16;return;}
+  if(p.lad>0)p.lad--;if(lad&&!p.climb&&!wet&&(mine?padY:!p.lad&&(p.dir||p.fear))){p.lad=260;let l=x,r=x;const yy=rung(x,y-1)?y-1:rung(x,y)?y:y-4;while(rung(l-1,yy)&&x-l<5)l--;while(rung(r+1,yy)&&r-x<5)r++;const mid=Math.round((l+r)/2);let up=0,dn=0;while(rung(x,y-1-up)&&up<200)up++;while(rung(x,y+dn)&&dn<200)dn++;if(mine){if((padY<0?up:dn)>2&&roomAt(mid,y)){p.x=x=mid;p.climb=padY;}}else if(R()<(p.fear?.85:.65)&&up+dn>8&&roomAt(mid,y)){p.x=x=mid;p.climb=up>8&&(dn<=8||R()<.5)?-1:dn>8?1:0;}}
+  if(p.climb&&mine){if(padY)p.climb=padY;else if(padX&&roomAt(x+padX*3,y))p.climb=0;else{p.vx=p.vy=0;return;}}
+  if(p.climb){p.vx=0;p.vy=0;const v=(p.fear||mine?.42:.24)*p.climb;const ny=Math.round(p.y+v);if(p.climb<0&&!rung(x,ny-1)||p.climb>0&&(!rung(x,ny)&&(floorAt(x,ny)||!rung(x,ny-1)))||!roomAt(x,ny)&&ny!==y){p.y=p.climb<0&&roomAt(x,ny)&&(floorAt(x,ny)||rung(x,ny))?ny:y;p.climb=0;p.dir=p.dir||(R()<.5?-1:1);if(!p.fear){p.st='walk';p.t=150;}}else p.y+=v;p.ph+=.16;return;}
   const ground=floorAt(x,y)||onTop;
-  if(wet){p.st=p.fear?'flee':'swim';const head=wetAt(x,y-7);p.vy+=head?-.035:p.vy>-.02&&!wetAt(x,y-5)?.02:-.008;p.vy=Math.max(-.35,Math.min(.6,p.vy*.9));if(!p.shore||p.t%90===0){let d=0;for(let q=2;q<260&&!d;q++){if(solidAt(x+q,y-3)||x+q<W&&!wetAt(x+q,y+1)&&!wetAt(x+q,y+8))d=1;else if(solidAt(x-q,y-3)||x-q>=0&&!wetAt(x-q,y+1)&&!wetAt(x-q,y+8))d=-1;}p.shore=d||p.f;}p.dir=p.shore;if(p.t<1)p.t=200;p.ph+=.13;}
+  if(wet){p.st=p.fear?'flee':'swim';const head=wetAt(x,y-7);p.vy+=head?-.035:p.vy>-.02&&!wetAt(x,y-5)?.02:-.008;p.vy=Math.max(-.35,Math.min(.6,p.vy*.9));if(!p.shore||p.t%90===0){let d=0;for(let q=2;q<260&&!d;q++){if(solidAt(x+q,y-3)||x+q<W&&!wetAt(x+q,y+1)&&!wetAt(x+q,y+8))d=1;else if(solidAt(x-q,y-3)||x-q>=0&&!wetAt(x-q,y+1)&&!wetAt(x-q,y+8))d=-1;}p.shore=d||p.f;}if(mine)p.vy+=padY*.04;else p.dir=p.shore;if(p.t<1)p.t=200;p.ph+=.13;}
   else{p.shore=0;if(p.st==='swim')p.st='idle';if(!ground)p.vy+=G;}
   // legs: slow to a stop or up to speed
-  const want=p.dir*(wet?.13:p.fear>0?.46:.17);if(ground||wet)p.vx+=(want-p.vx)*.2;if(p.dir)p.f=p.dir;
-  if(p.dir&&ground&&!wet){const a=x+p.dir*3,near=p.fear>0&&abs(p.x-p.fx)<16,deep=deepAhead(a,y,14),lim=near?14:p.fear?11:5;if(deep>lim&&!wetAt(a,y+6)||!near&&!p.fear&&wetAt(a,y+2)||badAhead(p,a+p.dir,y)&&(p.x-p.fx)*p.dir<0+(p.fear?0:1e9)){p.vx=0;p.stuck+=p.fear?2:5;}}
+  const want=p.dir*(wet?.13:p.fear>0||p.run?.46:.17);if(ground||wet)p.vx+=(want-p.vx)*.2;if(p.dir)p.f=p.dir;
+  if(p.jump){if(ground&&!wet&&!p.climb&&roomAt(x,y-1)){p.vy=-Math.sqrt(2*G*(has(p,'strong')?34:9));p.leap=60;p.y-=1;y-=1;}p.jump=0;}
+  if(p.dir&&ground&&!wet&&!mine){const a=x+p.dir*3,near=p.fear>0&&abs(p.x-p.fx)<16,deep=deepAhead(a,y,14),lim=near?14:p.fear?11:5;if(deep>lim&&!wetAt(a,y+6)||!near&&!p.fear&&wetAt(a,y+2)||badAhead(p,a+p.dir,y)&&(p.x-p.fx)*p.dir<0+(p.fear?0:1e9)){p.vx=0;p.stuck+=p.fear?2:5;}}
   p.ph+=abs(p.vx)*1.1;let nx=p.x+p.vx;
   if(Math.round(nx)!==x){const X=Math.round(nx);if(!roomAt(X,y)){let up=0;for(let s=1;s<=(wet?7:3)&&!up;s++)if(roomAt(x,y-s)&&roomAt(X,y-s))up=s;
       if(up&&(ground||wet)){p.y-=up;y-=up;p.vy=0;}else{nx=p.x;p.vx*=.2;p.stuck++;if(ground&&p.stuck%7===3){let j=0;for(let s=4;s<=8&&!j;s++)if(roomAt(x,y-s)&&roomAt(X,y-s))j=s;if(j){p.vy=-Math.sqrt(2*G*(j+1));p.vx=p.dir*.2;p.leap=40;}}}}
     else if(ground&&!wet&&!floorAt(X,y)&&p.vy>=0){for(let s=1;s<=3;s++)if(floorAt(X,y+s)){if(roomAt(X,y+s)){p.y+=s;y+=s;}break;}}}
-  if(p.leap>0){p.leap--;if(!ground&&p.dir)p.vx=p.dir*.28;}
+  if(p.leap>0){p.leap--;if(!ground&&p.dir)p.vx=p.dir*(p.run?.46:.28);}
   p.x=nx;x=Math.round(nx);
-  const land=v=>{if(v>1.8){hurt(p,(v-1.8)*42,'a fall');heard('knock',p.x,p.y,v,I.WOOD);if(v>2)goLimp(p,p.vx,-.2);}p.vy=0;};
+  const land=v=>{if(v>(has(p,'strong')?3.2:1.8)){hurt(p,(v-1.8)*42,'a fall');heard('knock',p.x,p.y,v,I.WOOD);if(v>2)goLimp(p,p.vx,-.2);}p.vy=0;};
   if(ground&&p.vy>=0&&!wet){p.y=y;land(p.vy);}
   else{const v0=p.vy;let left=abs(p.vy),s=Math.sign(p.vy);p.vy=Math.min(5,p.vy);while(left>0){const d=Math.min(1,left);left-=d;const ny=p.y+d*s,Y=Math.round(ny);if(Y!==Math.round(p.y)&&(s>0?floorAt(x,Math.round(p.y))||!roomAt(x,Y)||rung(x,Math.round(p.y))&&!rung(x,Math.round(p.y)-1):!roomAt(x,Y))){p.y=Math.round(p.y);if(s>0)land(v0);else p.vy=0;break;}p.y=ny;}}}
 
-function people(){if(!folk.length)return;
-  for(const p of folk){if(p.hit)p.hit--;if(p.rag)tumble(p);else walkOn(p);if(p.gone)continue;
+function people(){if(rideId||shots.length||beams.length||foes.length||folk.some(p=>p.pw))heroes();if(!folk.length)return;
+  for(const p of folk){if(p.hit)p.hit--;if(p.rag)tumble(p);else{walkOn(p);if(p.pw&&has(p,'fast'))for(let q=0;q<2&&!p.rag&&!p.gone;q++)walkOn(p);}if(p.gone)continue;
     const g=p.rag,x=Math.round(p.x),y=Math.round(p.y),box=g?[Math.min(...g.map(q=>q[0]))|0,Math.min(...g.map(q=>q[1]))|0,Math.max(...g.map(q=>q[0]))|0,Math.max(...g.map(q=>q[1]))|0]:[x-1,y-PH8,x+1,y-1],cx=g?g[1][0]|0:x,cy=g?g[1][1]|0:y-5;
     if((tick+p.id&1)===0||p.burn)suffer(p,cx,cy,box);if(p.gone)continue;if(g)breathe(p,g[0][0]|0,g[0][1]|0);else breathe(p,x,y-7);
     if(!p.dead){if(p.hp<100&&!p.hit)p.hp=Math.min(100,p.hp+.012);if(p.dose>250){hurt(p,(p.dose-250)*.0006,'radiation');}}else p.dead++;}
   // rays that cross a body
-  if(parts.length&&tick%2===0){const hot=parts.filter(q=>q.k<5&&q.k!==3);if(hot.length)for(const p of folk){const x=p.x,y=p.y-4;for(const q of hot)if(abs(q.x-x)<2.5&&abs(q.y-y)<4.5)p.dose+=q.k===0?3:1.5;}}
+  if(parts.length&&tick%2===0){const hot=parts.filter(q=>q.k<5&&q.k!==3);if(hot.length)for(const p of folk){const x=p.x,y=p.y-4;for(const q of hot)if(abs(q.x-x)<2.5&&abs(q.y-y)<4.5){p.dose+=q.k===0?3:1.5;if(q.k===2&&p.pw&&p.pw.includes(WEAK))p.weak=360;}}}
   if(folk.some(p=>p.gone||p.dead>3600)){for(const p of folk){if(p.gone===1||p.gone===2)for(let q=0;q<(p.gone===1?7:12);q++){const a=Math.round(p.x+(R()-.5)*5),b=Math.round(p.y-1-R()*6),j=b*W+a;if(a>0&&b>0&&a<W&&b<Hh&&!T[j]){if(p.gone===1)put(j,R()<.5?I.ASH:6,600);else{put(j,SMOK,900);L[j]=200;}}}}
     folk=folk.filter(p=>!p.gone&&p.dead<=3600);if(gripped&&!folk.includes(gripped))gripped=null;}}
 function personAt(x,y,r=5){let b=null,m=r;for(const p of folk){const d=Math.max(0,Math.hypot((p.rag?p.rag[1][0]:p.x+.5)-x,((p.rag?p.rag[1][1]:p.y-4)-y)*.6)-1);if(d<m){m=d;b=p;}}return b;}
 const eraseFolk=(x,y)=>{if(folk.length)folk=folk.filter(p=>abs(p.x-x)>bw+1.5||abs((p.rag?p.rag[1][1]:p.y-4)-y)>bh+4);};
-const DOING={idle:'standing around',walk:'taking a walk',chat:'talking',flee:'running away',cower:'hiding',swim:'swimming'};
-const aboutFolk=p=>p.dead?`${p.n}, dead: ${p.why}`:`${p.n}, ${p.burn?'on fire':p.rag?'knocked over':p.climb?'climbing':p.air<450?'cannot breathe':DOING[p.st]}, health ${Math.ceil(p.hp)}%`;
+const DOING={idle:'standing around',walk:'taking a walk',fly:'flying',chat:'talking',flee:'running away',cower:'hiding',swim:'swimming'};
+const aboutFolk=p=>(p.sup?(p.sup===2?'Villain ':'Hero '):'')+(p.dead?`${p.n}, dead: ${p.why}`:`${p.n}, ${p.burn?'on fire':p.rag?'knocked over':p.climb?'climbing':p.air<450?'cannot breathe':DOING[p.st]}, health ${Math.ceil(p.hp)}%${p.weak>0?', weakened by kryptonite':''}`);
 
 /* ---- drawing ---- */
 function drawFolk(c,z){const l=tmOn&&tmNow.folk||folk;if(!l.length)return;const lit=env.sky&&!heatView?.45+.55*day:1,tone=(h,m=1)=>{const v=hex(h);return`rgb(${v.map(q=>Math.min(255,q*lit*m)|0)})`;};c.lineCap='round';c.lineJoin='round';
   for(const p of l){if(p.x<view.x-8||p.x>view.x+W/view.z+8||p.y<view.y-10||p.y>view.y+Hh/view.z+10)continue;const g=p.rag?p.rag:poseOf(p).map(([a,b])=>[p.x+.5+a,p.y+b]),m=p.hit&&!p.dead?1.35:p.char?Math.max(.15,1-p.char/60):1,al=p.dead>3300?(3600-p.dead)/300:1;c.globalAlpha=Math.max(0,al);
-    const line=(a,b,w,h)=>{c.strokeStyle=tone(h,m);c.lineWidth=Math.max(1,w*z);c.beginPath();c.moveTo(g[a][0]*z,g[a][1]*z);c.lineTo(g[b][0]*z,g[b][1]*z);c.stroke();},su=p.suit?'e8ecf0':0;
-    line(1,3,.8,su||p.skin);line(2,5,1,su||p.leg);line(2,6,1,su||p.leg);line(1,2,1.9,su||p.top);line(1,4,.8,su||p.skin);
+    if(p.pw&&p.pw.includes('fly'))drawCape(c,z,p,g,tone);const line=(a,b,w,h)=>{c.strokeStyle=tone(h,m);c.lineWidth=Math.max(1,w*z);c.beginPath();c.moveTo(g[a][0]*z,g[a][1]*z);c.lineTo(g[b][0]*z,g[b][1]*z);c.stroke();},su=p.suit?'e8ecf0':0;
+    line(1,3,.8,su||(p.pw?p.top:p.skin));line(2,5,1,su||p.leg);line(2,6,1,su||p.leg);line(1,2,1.9,su||p.top);line(1,4,.8,su||(p.pw?p.top:p.skin));
     const [hx,hy]=g[0];c.fillStyle=tone(p.skin,m);c.beginPath();c.arc(hx*z,hy*z,1.05*z,0,7);c.fill();const dx=hx-g[1][0],dy=hy-g[1][1],n=Math.hypot(dx,dy)||1;c.fillStyle=tone(p.hair,m);c.beginPath();c.arc((hx+dx/n*.25)*z,(hy+dy/n*.25)*z,1.05*z,Math.atan2(dy,dx)-1.45,Math.atan2(dy,dx)+1.45);c.fill();
     if(p.suit){c.strokeStyle=tone('d8eefc',1);c.lineWidth=Math.max(1,.35*z);c.beginPath();c.arc(hx*z,hy*z,1.45*z,0,7);c.stroke();}
+    if(p.pw)drawHero(c,z,p,g,tone);
     if(p.fear>0&&!p.rag&&z>3&&!p.dead){c.fillStyle='#ffd23c';c.fillRect((p.x+.1)*z,(p.y-12)*z,.8*z,1.7*z);c.fillRect((p.x+.1)*z,(p.y-9.8)*z,.8*z,.7*z);}}
-  c.globalAlpha=1;}
+  c.globalAlpha=1;drawPowers(c,z);}
 
 /* ---- the Life menu ---- */
-const LIFE={person:['Person','Click to put someone down. People wander, talk, climb ladders, swim, and run from fire, blasts and bad air. They can be hurt by anything that would hurt you.'],crowd:['Group of ten','Ten people around the place you click.'],grab:['Grab','Pick someone up with the mouse, carry them, throw them. Let go gently.']};
+const LIFE={person:['Person','Click to put someone down. People wander, talk, climb ladders, swim, and run from fire, blasts and bad air. They can be hurt by anything that would hurt you.'],crowd:['Group of ten','Ten people around the place you click.'],grab:['Grab','Pick someone up with the mouse, carry them, throw them. Let go gently.'],hero:['Hero or villain','Click to put down the character chosen below. Villains attack people and buildings, heroes go after villains and catch people who fall.'],ride:['Play as','Click on anyone to become them, hero, villain or ordinary person. Esc gives them back their own mind.']};
 function lifeClick(k){const x=Math.max(2,Math.min(W-3,mouse.x)),y=Math.max(4,Math.min(Hh-1,mouse.y));if(k==='grab'){gripped=personAt(mouse.wx+view.x,mouse.wy+view.y,7);if(gripped){goLimp(gripped);}else say('Click on a person to pick them up');return;}
+  if(k==='ride'){const p=personAt(mouse.wx+view.x,mouse.wy+view.y,7);if(p&&!p.dead)ride(p);else say(p?'They are dead':'Click on someone to play as them');return;}
   if(folk.length>=FOLKMAX){say(`${FOLKMAX} people is the most the game can handle`);return;}
   if(k==='crowd'){const n=folk.length;moveIn(10,x-34,y-16,x+34,y+10);if(folk.length===n)say('No room to stand here');return;}
-  for(let d=0;d<12;d++)for(const e of [0,2,-2]){if(roomAt(x+e,y+4-d)){addPerson(x+e,y+4-d);return;}}say('No room to stand here');}
+  for(let d=0;d<12;d++)for(const e of [0,2,-2]){if(roomAt(x+e,y+4-d)){if(k==='hero')addHero(design,x+e,y+4-d);else addPerson(x+e,y+4-d);return;}}say('No room to stand here');}
