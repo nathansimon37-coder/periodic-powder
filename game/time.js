@@ -17,7 +17,7 @@ function tmSwap(d){const live=tmFields(),u8=new Uint8Array(d.b),u16=new Uint16Ar
     const a=live[z],s=tmSh.f[z],o=TMB[z]===1?u8:TMB[z]===2?u16:f32;let p=d.r[q+2]/TMB[z];for(let y=y0;y<y1;y++)for(let i=y*W+x0,e=i+x1-x0;i<e;i++){const v=o[p];o[p++]=s[i];s[i]=v;a[i]=v;}}
   ripClear();const m=d.m;d.m=tmNow;tmNow=m;}
 const tmBack=()=>{const d=tmPast.pop();if(!d)return false;tmSwap(d);tmAhead.push(d);return true;},tmForth=()=>{const d=tmAhead.pop();if(!d)return false;tmSwap(d);tmPast.push(d);return true;};
-function tmBegin(){if(tmOn||mouse.down)return tmOn;if(!tmSh||!tmPast.length)return false;tmFull=true;tmTake();tmOn=true;bod.clear();return true;}
+function tmBegin(){if(goal)return false;if(tmOn||mouse.down)return tmOn;if(!tmSh||!tmPast.length)return false;tmFull=true;tmTake();tmOn=true;bod.clear();return true;}
 // time runs on from here: hand everything back to the physics
 function tmEnd(){if(!tmOn)return;tmOn=tmHold=false;const m=tmNow;[rodIn,scram]=m.rods;rxSet();coarse();runs=null;if(m.air){for(let c=0;c<AP.length;c++){AP[c]=m.air[0][c]/64;AU[c]=m.air[1][c]/512;AV[c]=m.air[2][c]/512;}}else{AP.fill(0);AU.fill(0);AV.fill(0);}
   parts=m.parts.map(p=>({...p}));rocks=m.rocks.map(p=>({...p}));quake=m.quake&&{...m.quake};chainB=m.chainB&&{...m.chainB};surge=m.surge;tick=m.tick;rings=[];lit.clear();over.clear();splashes=null;setting=[];bod.clear();

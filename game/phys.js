@@ -337,7 +337,7 @@ function stress(b,l,kick){
   // share the weight between the supports so that they balance it
   let mx=0;for(const p of sup)mx+=p.px-x0;mx/=sup.length;let sq=0;for(const p of sup)sq+=(p.px-x0-mx)**2;const off=tx/tot-mx;let sum=0;
   for(const p of sup){p.q=Math.max(0,1/sup.length+(sq>.5?off*(p.px-x0-mx)/sq:0));sum+=p.q;}
-  for(const p of sup){p.q*=tot/(sum||1);add2(Math.round(p.px),Math.round(p.py)*grav,-p.q);if(p.o){if(p.o.nextT!==tick&&p.o.nextT!==tick-1)p.o.next=[];p.o.nextT=tick;p.o.next.push([p.gx,p.gy,p.q/g]);}}
+  for(const p of sup){p.q*=tot/(sum||1);add2(Math.round(p.px),Math.round(p.py)*grav,-p.q);if(p.o){const c=p.o.car||(p.o.car=new Map());let e=c.get(b.id);if(!e||e.t!==tick)c.set(b.id,e={t:tick,l:[]});e.l.push([p.gx,p.gy,p.q/g]);}}
   // mixed pieces (bars in concrete): only what lies on the pulled side of a cut resists the pull, and the further from the middle, the more
   let mixed=false;{let t0=-1;for(let i=0;i<n;i++)if(b.on[i]){if(t0<0)t0=b.t[i];else if(b.t[i]!==t0){mixed=true;break;}}}
   if(mixed)for(const o of [r,q])o.e=[0,1,2,3].map(()=>new Float64Array(o.n.length));
@@ -453,7 +453,7 @@ function chunks(){tell();
     if(hurt){pull2(b);if(b.on.every(v=>!v)){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);}else{for(let q=0;q<b.draw.length;q++)if(!b.on[b.di[q]]&&F[b.draw[q]]===2&&B[b.draw[q]]===b.id){T[b.draw[q]]=0;F[b.draw[q]]=0;}separate(b);}}
   }
   for(const b of [...bod.values()]){
-    if(!bod.has(b.id))continue;b.age++;if(b.nap&&b.still>24)continue;b.load=b.nextT>=tick-1?b.next:[];b.next=[];if(b.cool)b.cool--;
+    if(!bod.has(b.id))continue;b.age++;if(b.nap&&b.still>24)continue;b.load=[];if(b.car)for(const [k,e] of b.car)if(tick-e.t>7||!bod.has(k))b.car.delete(k);else for(const q of e.l)b.load.push(q); /* pieces at rest are looked at every sixth step, each in its own turn */if(b.cool)b.cool--;
     // water holding it up, air pushing it, loose material piled on it
     const rows=new Map();let pu=0,pv=0,pt=0,mu=0,mv=0,mt=0,fuel=false,vib=-1,lo=W,hi=0;const heavy=(tick+b.id)%6===0,tops=heavy?[]:null;
     const core=rust&&b.draw.length<=MAP.maxc>>1;let got=null;if(core){DSK.draw.set(b.draw);RS.feel(b.draw.length,b.id,b.x,b.y,VIB,I.FUEL,MAGN,pressing?1:0,heavy?1:0);got=NUM.slice(64,78);[pu,pv,pt,mu,mv,mt,lo,hi,vib]=got;fuel=got[9]>0;if(heavy)for(let q=0;q<got[13];q++)tops.push([DTOP[q*3],DTOP[q*3+1],DTOP[q*3+2]]);}
@@ -475,7 +475,9 @@ function chunks(){tell();
     const sp=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad;
     // at rest only when the centre of mass sits over the supports; otherwise it is slowly starting to tip
     let s0=1e4,s1=-1e4;for(const p of l)if(p.ny*grav<-.35){if(p.px<s0)s0=p.px;if(p.px>s1)s1=p.px;}
-    const steady=(grav&&b.x>s0+.3&&b.x<s1-.3)||!grav||(l.length>0&&buoy>b.m*.9);
+    let lw=0,lx=0,li=0;for(const [x,,w] of b.load){const r=x-b.x;lw+=w;lx+=w*r;li+=w*r*r;}const cx=b.x+lx/(b.m+lw),own=b.x>s0+.3&&b.x<s1-.3;
+    if(own&&grav&&l.length&&(cx<s0||cx>s1))b.om+=grav*G*lx/(b.I+li); // the load on its free end tips it
+    const steady=(grav&&own&&cx>s0-.3&&cx<s1+.3)||!grav||(l.length>0&&buoy>b.m*.9);
     if(steady&&l.length&&sp<.2&&hitV<.3&&!wetN&&!quake&&abs(mu)<b.m*G*.3){b.vx*=.5;b.vy*=.5;b.om*=.4;}
     // a supported piece that has not got anywhere in 40 steps is at rest, however much its neighbours fidget
     if(!l.length||!steady||sp>.25||hitV>.6)b.quiet=false;if((tick+b.id)%40===0){const p=b.mark;b.quiet=!!p&&l.length>0&&steady&&!wetN&&abs(b.x-p[0])+abs(b.y-p[1])+abs(b.th-p[2])*b.rad<.6;b.mark=[b.x,b.y,b.th];}
