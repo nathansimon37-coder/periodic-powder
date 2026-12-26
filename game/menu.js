@@ -20,9 +20,33 @@ const plainF=s=>s.replace(/[₀-₉]/g,c=>c.charCodeAt(0)-8320).toLowerCase();
 function seek(q){const f=readFormula(query.trim()),nat=f&&known(fkey(f)),zs=f&&Object.keys(f),el=zs&&zs.length===1?+zs[0]:0;const l=[];for(const m of M){if(!listed(m)||m.id>=U0)continue;const n=m.name.toLowerCase(),s=(m.sym||'').toLowerCase();let v=n===q||s===q?0:nat&&nat.t===m.id||el===m.id||plainF(formulaOf(m.id))===q?1:n.startsWith(q)?2:n.split(/[\s-]/).some(w=>w.startsWith(q))?3:n.includes(q)?4:9;if(v<9)l.push([v,m]);}return l.sort((a,b)=>a[0]-b[0]||a[1].name.length-b[1].name.length).map(e=>e[1]);}
 // real compounds that are not in the game's own list but that Create knows
 function fromBook(q){lookup();const f=readFormula(query.trim()),k=f?fkey(f):'',l=[];if(q.length<2)return l;for(const r of BOOKN){const n=r.n.toLowerCase();if(!(r.f===k||n.includes(q)))continue;const nat=known(r.f);if(nat&&nat.t)continue;l.push([r.f===k||n===q?0:n.startsWith(q)?1:2,r]);}return l.sort((a,b)=>a[0]-b[0]||a[1].n.length-b[1].n.length).slice(0,18).map(e=>e[1]);}
+// sorting by a characteristic: the same figures the panel shows. Whatever has no such figure is left out and counted
+const big=v=>v>=1e9?`${+(v/1e9).toPrecision(2)} billion`:v>=1e6?`${+(v/1e6).toPrecision(2)} million`:(+(+v).toPrecision(3)).toLocaleString('en-US',{maximumSignificantDigits:3});
+const plain=m=>m.id!==FIRE&&!HARD[m.id]&&m.tab!=='sf',melts=m=>!PH[m.id]&&m.bl>m.ml&&m.ml>=2&&m.ml<8e9;
+const SORTS={'':['Usual order'],
+  den:['Density',m=>m.den>0&&m.den<100?m.den:null,v=>big(v)+' g/cm³'],
+  mj:['Energy per kilo',m=>MJ[m.id]?MJ[m.id][0]:null,(v,m)=>big(v)+' MJ/kg, '+{x:'exploding',b:'burning',f:'splitting',a:'with matter'}[MJ[m.id][1]]],
+  mv:['Energy per litre',m=>MJ[m.id]&&m.den>0&&m.den<100?MJ[m.id][0]*m.den:null,(v,m)=>big(v)+' MJ/L, '+{x:'exploding',b:'burning',f:'splitting',a:'with matter'}[MJ[m.id][1]]],
+  det:['Detonation speed',m=>{const s=SPEED[m.id],q=s&&s[0]==='Detonates at'&&/([\d,]+) metres/.exec(s[1]);return q?+q[1].replace(/,/g,''):null;},v=>v.toLocaleString('en-US')+' m/s'],
+  ig:['Catches fire or goes off at',m=>EX[m.id]?SEC[m.id]?null:EX[m.id][0]:IG[m.id]>0&&IG[m.id]<8000?IG[m.id]:null,v=>cel(v)],
+  ml:['Melting point',m=>melts(m)?m.ml:null,v=>cel(v)],
+  bl:['Boiling point',m=>PH[m.id]||m.breaks||m.bl>=8.9e9?null:Math.max(m.bl,m.ml),v=>cel(v)],
+  ecd:['Conducts electricity',m=>ECD[m.id]>=.01?ECD[m.id]:null,v=>big(v)+' MS/m'],
+  tc:['Conducts heat',m=>plain(m)?TC[m.id]:null,v=>big(v)+' W/m·K'],
+  cp:['Specific heat',m=>plain(m)?CP[m.id]:null,v=>big(v)+' J/g·K'],
+  vis:['Thickness as a liquid',m=>(!PH[m.id]&&m.ml<8e9&&m.bl>m.ml)||PH[m.id]===2?viscAt(m.id,Math.max(ML[m.id],ROOMT)):null,(v,m)=>big(v)+' mPa·s'+(ML[m.id]>ROOMT+5?' melted':'')]};
+let sortBy='',sortUp=false;
+function ranked(p,ms,own){const [,get,say]=SORTS[sortBy],l=[];let no=0;
+  for(const m of ms){const v=get(m);if(v===null||v===undefined||!isFinite(v))no++;else l.push([v,()=>listBtn(m),say(v,m),m.name]);}
+  for(const d of own){if(d.k==='mix'){no++;continue;}makeUp(PV,d);const m=M[PV],v=get(m);if(v===null||v===undefined||!isFinite(v))no++;else l.push([v,()=>mineBtn(d),say(v,m),d.n]);}
+  l.sort((a,b)=>(sortUp?a[0]-b[0]:b[0]-a[0])||a[3].localeCompare(b[3]));const d=document.createElement('div');d.className='list ranked';
+  for(const [,make,txt] of l){const b=make(),t=document.createElement('small');b.querySelector('small')?.remove();t.className='fig';t.textContent=txt;b.querySelector('span').append(t);d.append(b);}
+  if(l.length)p.append(d);if(no||!l.length){const e=document.createElement('p');e.textContent=l.length?`${no} more ${no===1?'has':'have'} no figure for this.`:'None of these has a figure for this.';p.append(e);}}
 function openMake(txt){openTray('make');if(txt){$('mkq').value=txt;$('mkq').oninput();}}
 function palette(){const p=$('pal'),q=query.trim().toLowerCase();p.replaceChildren();
   if(tray==='bu'){stampShelf(p);const d=document.createElement('div');d.className='list';for(const n in BUILDS){const b=document.createElement('button');b.dataset.b=n;peekOn(b,{build:n});b.onclick=()=>{buildSel=n;hover=null;queueMicrotask(()=>openTray(''));tool='build';info();marks();};const c=document.createElement('canvas'),t=template(n);c.width=t.w;c.height=t.h;c.className='pv';c.getContext('2d').drawImage(t.pv,0,0);b.append(c,n);d.append(b);}p.append(d);marks();return;}
+  $('sortup').hidden=!sortBy;$('sortup').textContent=sortUp?'Lowest first':'Highest first';
+  if(sortBy&&filter!=='pt'){$('eltab').hidden=$('ptbox').hidden=$('sets').hidden=$('setp').hidden=$('setl').hidden=true;const own=kind==='sf'||filter!=='all'&&filter!=='my'?[]:mine.filter(d=>!q||d.n.toLowerCase().includes(q));ranked(p,(q?seek(q):M.filter(m=>listed(m)&&m.id<U0)).filter(m=>inKind(m)&&(filter==='my'?false:inFilter(m))),own);marks();return;}
   const only=filter==='pt'||filter==='wi'||filter==='my';$('eltab').hidden=!!q||only||kind==='sf'||filter==='co';
   if(!$('eltab').hidden)for(const b of $('eltab').children)if(b.dataset.t)b.classList.toggle('dim',!inFilter(M[+b.dataset.t]));
   const sec=(name,ms,make=listBtn)=>{if(!ms.length)return 0;const h=document.createElement('h3'),d=document.createElement('div');h.textContent=name;d.className='list';d.append(...ms.map(make));p.append(h,d);return ms.length;};let n=0;
@@ -53,6 +77,7 @@ function openTray(k){const s=SAME[k];if(s){k=s[0];if(s[1]){filter=s[1];kind=s[2]
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray||tray==='make'&&b.dataset.k==='mat');$('brushb').setAttribute('aria-pressed',tray==='brush');info();}
 for(const [k,n] of [['mat','Particles'],['bu','Builds'],['life','Life'],['tools','Tools'],['world','World'],['look','View'],['goals','Challenges']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
 $('now').onclick=()=>openTray(tray?'':tool==='build'||tool==='stamp'||tool==='copy'||tool==='cut'?'bu':PTS[tool]?'pt':LIFE[tool]?'life':tool?'tools':'mat');$('brushb').onclick=()=>openTray(tray==='brush'?'':'brush');
+$('sortby').append(...Object.entries(SORTS).map(([k,v])=>new Option(v[0],k)));$('sortby').onchange=e=>{sortBy=e.target.value;palette();};$('sortup').onclick=()=>{sortUp=!sortUp;palette();};
 $('q').oninput=e=>{query=e.target.value;palette();};$('q').onkeydown=e=>{if(e.key==='Enter'){const b=$('pal').querySelector('.list button');if(b)b.click();}};
 
 /* ---------- brush settings ---------- */

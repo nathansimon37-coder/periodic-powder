@@ -70,6 +70,7 @@ input[type=range]{accent-color:var(--hot);width:110px;height:38px}
 .list button{height:42px;text-align:left;padding:0 8px;display:flex;align-items:center;gap:8px;background:#e9eefc;line-height:1.05;white-space:normal}
 .list button:hover{background:#fff}
 .pv{width:34px;height:34px;object-fit:contain;image-rendering:pixelated;background:#0b0e1a;border-radius:3px;flex:none}
+.ranked button{height:auto;min-height:46px;padding:5px 8px}.ranked .fig{display:block;white-space:normal;margin:2px 0 0;line-height:1.15}
 .list i{width:16px;height:22px;border-radius:3px;flex:none;border:1px solid #0004}
 #mkq,#mkn{background:#fff;color:#10131c;border:0;border-radius:6px;height:38px;padding:0 10px;font-size:16px;width:250px}#mkn{width:200px}#mkc{width:44px;height:38px;padding:2px;border:0;border-radius:6px;vertical-align:middle;margin-left:6px}
 .chip{display:inline-flex;align-items:center;gap:4px;border-radius:6px;color:#10131c;padding:0 2px;height:38px}.chip b{font:600 16px "Barlow Semi Condensed",sans-serif}.chip input{width:38px;height:28px;border:0;border-radius:4px;text-align:center;font-size:15px;background:#fff9;color:#10131c;-moz-appearance:textfield}.chip input::-webkit-inner-spin-button{display:none}#tray .chip button{background:none;color:#10131c;padding:0 9px;min-width:30px;font-size:19px}
@@ -90,7 +91,7 @@ input[type=range]{accent-color:var(--hot);width:110px;height:38px}
 <section id="tray" aria-label="Menu" hidden>
 <div id="info" aria-live="polite"><div id="sym"></div><div><b id="nm"></b> <span id="st"></span><p id="fx"></p><dl id="props"></dl><p id="meets"></p></div><div id="ibtn"><button id="moreb"></button><button id="starb"></button></div></div>
 <div class="panel" data-p="mat"><div id="matscroll"><div id="sttop" class="row" hidden><button id="stcopy">Copy part of the world</button><button id="stcut">Cut</button><button id="ststamp">Paste</button><button id="stopen">Open a stamp file</button><input id="stin" type="file" accept=".ppstamp,.json" hidden><span>Ctrl C, Ctrl X and Ctrl V do the same.</span></div><div id="quick" class="list" hidden></div><div id="eltab" class="table"></div>
-<div id="find"><div class="row"><input id="q" type="search" placeholder="Name or formula, like water or H2O" aria-label="Find a material"><div class="seg" id="kind" role="group" aria-label="Real or science fiction"></div><button id="makeb">Create a material</button></div><div id="cat" role="group" aria-label="Filter"></div></div>
+<div id="find"><div class="row"><input id="q" type="search" placeholder="Name or formula, like water or H2O" aria-label="Find a material"><div class="seg" id="kind" role="group" aria-label="Real or science fiction"></div><button id="makeb">Create a material</button></div><div id="cat" role="group" aria-label="Filter"></div><div class="row"><label>Sort by <select id="sortby"></select></label><button id="sortup" hidden></button></div></div>
 <div id="pal"></div><div id="ptbox"><h3>Particles</h3><div class="list" id="parts"></div><div class="row"><span>Fire them</span><div class="seg" id="aim" role="group" aria-label="Direction"></div><span>Magnets bend the charged ones. Quarks and gluons are missing because they never come out on their own.</span></div></div>
 <div id="setl" class="row" hidden><label>Laser color <select id="sLASC"></select></label><label>Strength <input id="sLASP" type="range" min="1" max="5" value="3"></label><span id="sLASN">cutter</span></div><div id="setp" class="row" hidden><label>Portal channel <input id="sPORT" type="number" min="1" max="99" value="1"></label><span>Portals on the same channel lead to each other and have the same color.</span></div><div id="sets" hidden><div class="row"><label>Delay <input id="sDELY" type="number" min="0.02" max="60" step="0.1"> s</label><label>Wi-Fi channel <input id="sWIFI" type="number" min="1" max="99"></label>
 <label>Heat <select id="wHSEN" aria-label="Heat above or below"><option>above</option><option>below</option></select><input id="sHSEN" type="number" min="-272" max="9000"> °C</label><label>Pressure <select id="wPSEN" aria-label="Pressure above or below"><option>above</option><option>below</option></select><input id="sPSEN" type="number" min="0" max="2000" step="0.1"> atm</label>
@@ -4514,16 +4515,35 @@ function touches(b){
     let m=Math.hypot(nx,ny);if(m<1||(nx*p.ox+ny*p.oy)/m>-.2){nx=-p.ox;ny=-p.oy;m=1;}p.nx=nx/m;p.ny=ny/m;p.deep=solidFor(Math.round(p.px),Math.round(p.py),b.id);
     const j=p.gx>=0&&p.gy>=0&&p.gx<W&&p.gy<Hh?p.gy*W+p.gx:-1;p.j=j;p.o=j>=0&&F[j]===2?bod.get(B[j]):null;p.jn=0;p.jt=0;}
   return l;}
+/* A blow on something that is held in place. The wall can only push back as hard as the strip around the place that was hit can bear before it shears off, all the way through.
+   When the blow is harder than that a plug comes out, and the piece goes on with what is left of its momentum. A soft slug cannot push harder than it takes to squash it (see p.top),
+   so lead goes through a window but flattens on steel. */
+function punch(b,l,share){let J=0,nx=0,ny=0;const hits=[];for(const p of l)if(p.j>=0&&p.jn>0&&F[p.j]===1&&!p.soft){J+=p.jn;nx+=p.nx*p.jn;ny+=p.ny*p.jn;hits.push(p);}
+  if(!J)return false;const m=Math.hypot(nx,ny);if(m>=J*.5&&plug(b,hits,nx/m,ny/m,m,m,share))return true;
+  // what only catches the rim of a hole breaks the rim off the way it is going
+  const v=Math.hypot(b.vx,b.vy);if(v<1)return false;const ux=-b.vx/v,uy=-b.vy/v;return plug(b,hits,ux,uy,J,Math.max(0,nx*ux+ny*uy),share);}
+// can a plug be driven out along -n? force: how hard the push is, m: what it took from the piece along n
+function plug(b,hits,nx,ny,force,m,share){let a=1e9,z=-1;const flat=abs(nx)>abs(ny),d=flat?(nx>0?-1:1):(ny>0?-1:1),step=flat?d:d*W,at=new Map();
+  for(const p of hits){const k=flat?p.gy:p.gx,g=flat?p.gx:p.gy;if(k<a)a=k;if(k>z)z=k;if(!at.has(k)||(g-at.get(k))*d<0)at.set(k,g);}
+  const out=[],top=flat?Hh:W,held=j=>j<0||j>=NC||F[j]===1,cross=flat?W:1;let first=0,last=0,near=at.get(a);a=Math.max(0,a-1);z=Math.min(top-1,z+1); /* the plug is a little wider than what drives it out */for(let k=a;k<=z;k++){if(at.has(k))near=at.get(k);let i=flat?k*W+near:near*W+k,n=0;while(n<60){const x=i%W;if(i<0||i>=NC||flat&&(x===0||x===W-1))return false; /* it goes on beyond the edge of the world */const t=T[i];if(F[i]!==1){if(n||F[i]||!T[i])break;}else{if(FIX[t]||t===VIB)return false;const w=strength(t,K[i],1)*(METALLIC[t]?.58:1);if(k===a&&held(i-cross))first+=w;if(k===z&&held(i+cross))last+=w;out.push(i);} /* an edge that is broken already holds nothing */i+=step;n++;}
+    if(n>=60)return false;}
+  // two things have to hold: the push is harder than the edge can bear, and there is enough energy in it to shear the plug out over the whole thickness of the wall
+  const can=(first+last)*G,vn=m/b.m-(b.vx*nx+b.vy*ny),work=can*out.length/(z-a+1);if(!out.length||force<=can*share||vn<=0||.5*b.m*vn*vn<=work)return false;
+  let pm=0;for(const i of out)pm+=Math.min(25,DN[T[i]]);const v1=Math.sqrt(vn*vn-2*work/b.m)*b.m/(b.m+pm),back=v1+b.vx*nx+b.vy*ny;b.vx-=nx*back;b.vy-=ny*back;
+  for(const i of out){F[i]=0;VX[i]=b.vx*(1+.4*R())+(R()-.5)*.8;VY[i]=b.vy*(1+.4*R())+(R()-.5)*.8;wake(i);}
+  const c=out[out.length>>1];heard(T[c]===I.GLASS?'shatter':'snap',c%W,c/W|0,Math.sqrt(out.length),T[c]===I.GLASS?0:T[c]);return true;}
 const asleep=b=>b.nap&&b.still>24&&!b.sim;
 function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts apart and apply friction
   let hitV=0;for(const p of l){p.rx=p.px-b.x;p.ry=p.py-b.y;let o=p.o;p.hard=o&&(b.vx-b.om*p.ry-o.vx+o.om*(p.py-o.y))*p.nx+(b.vy+b.om*p.rx-o.vy-o.om*(p.px-o.x))*p.ny<-.35;p.w=o=o&&o.still>8&&!p.hard?null:o; /* a piece at rest carries what lies on it like the ground does; only a real blow wakes it */p.sx=o?p.px-o.x:0;p.sy=o?p.py-o.y:0;
     const rn=p.rx*p.ny-p.ry*p.nx,rt=p.rx*p.nx+p.ry*p.ny;let a=1/b.m+rn*rn/b.I,t=1/b.m+rt*rt/b.I;if(o){const q=p.sx*p.ny-p.sy*p.nx,w=p.sx*p.nx+p.sy*p.ny;a+=1/o.m+q*q/o.I;t+=1/o.m+w*w/o.I;}p.kn=1/a;p.kt=1/t;
-    const vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0),vn=vx*p.nx+vy*p.ny;p.bias=vn<-.9?-vn*(p.j>=0&&T[p.j]===VIB?0:T[p.j]===I.FLUB||b.t[0]===I.FLUB?1:BNC[b.t[0]]*.7):0;if(p.soft){p.bias=0;p.top=p.max*share;b.dug=Math.max(b.dug,-vn);}else{p.top=1e9;const j=p.j,y=Math.min(yieldOf(b.t[p.i],b.k[p.i]),p.o?yieldOf(T[j],K[j]):1e9);p.gave=false;if(y<1e9){p.top=y*G*Math.max(1,b.near/l.length)*share*(vn>-.25?1.6:1);p.y=y;}
+    const vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0),away=p.soft?Math.min(0,VX[p.j]*p.nx+VY[p.j]*p.ny):0,vn=Math.min(0,vx*p.nx+vy*p.ny-away);p.away=away; /* a grain that flies ahead only holds back what catches up with it */p.bias=vn<-.9?-vn*(p.j>=0&&T[p.j]===VIB?0:T[p.j]===I.FLUB||b.t[0]===I.FLUB?1:BNC[b.t[0]]*.7):0;if(p.soft){p.bias=0;p.top=p.max*share;b.dug=Math.max(b.dug,-vn);}else{p.top=1e9;const j=p.j,y=Math.min(yieldOf(b.t[p.i],b.k[p.i]),p.o?yieldOf(T[j],K[j]):1e9);p.gave=false;if(y<1e9){p.top=y*G*Math.max(1,b.near/l.length)*share*(vn>-.25?1.6:1);p.y=y;}
       if(y<SOFTY){p.bias=0;b.thud=Math.max(b.thud||0,-vn);}else hitV=Math.max(hitV,-vn);}}
   const push=(p,x,y)=>{b.vx+=x/b.m;b.vy+=y/b.m;b.om+=(p.rx*y-p.ry*x)/b.I;const o=p.w;if(o){o.vx-=x/o.m;o.vy-=y/o.m;o.om-=(p.sx*y-p.sy*x)/o.I;if(p.hard&&Math.hypot(x,y)/o.m>.15)o.still=0;}};
   for(let it=0;it<8;it++)for(const p of l){const o=p.w,vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0);
-    let j=(p.bias-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.min(p.top,Math.max(0,was+j));j=p.jn-was;push(p,p.nx*j,p.ny*j);
+    let j=(p.bias+p.away-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.min(p.top,Math.max(0,was+j));j=p.jn-was;push(p,p.nx*j,p.ny*j);
     const tx=-p.ny,ty=p.nx,vt=(b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0))*tx+(b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0))*ty,cap=.55*p.jn,w=p.jt;p.jt=Math.max(-cap,Math.min(cap,w-vt*p.kt));push(p,tx*(p.jt-w),ty*(p.jt-w));}
+  // what a loose grain takes from the piece it gets itself: it is knocked ahead, and holds nothing back any more unless something behind it stops it
+  for(const p of l)if(p.soft&&p.jn>0){const v=(b.vx-b.om*p.ry)*p.nx+(b.vy+b.om*p.rx)*p.ny;if(v>-1)continue;const d=v-(VX[p.j]*p.nx+VY[p.j]*p.ny),t=Math.max(d,-p.jn/Math.min(25,DN[T[p.j]]));if(t<0){VX[p.j]+=p.nx*t;VY[p.j]+=p.ny*t;wake(p.j);}}
   // a piece whose net is alive feels each push where it lands, not as a whole
   for(const p of l){const o=p.w;if(!o||!o.sim||!(p.jn||p.jt))continue;const x=p.nx*p.jn-p.ny*p.jt,y=p.ny*p.jn+p.nx*p.jt;o.vx+=x/o.m;o.vy+=y/o.m;o.om+=(p.sx*y-p.sy*x)/o.I;o.sim.hits.push(p.j,-x,-y);}
   for(const p of l)if(p.y&&p.jn>p.top*.97){p.gave=true;b.gives=1;}
@@ -4699,7 +4719,7 @@ function chunks(){tell();
     else{const n=Math.min(12,Math.ceil(sp/.8)||1);
       for(let z=0;z<n;z++){b.x+=b.vx/n;b.y+=b.vy/n;b.th+=b.om/n;const c=touches(b);if(!c.length)continue;l=c;
         const deep=c.filter(p=>p.deep&&(!p.y||p.y>=SOFTY||b.stuck));if(deep.length){let nx=0,ny=0;for(const p of deep){nx+=p.nx;ny+=p.ny;}const m=Math.hypot(nx,ny);if(m>.1){b.x+=nx/m*.3;b.y+=ny/m*.3;}}
-        hitV=Math.max(hitV,solve(b,c,parts2));dug=Math.max(dug,b.dug);}
+        hitV=Math.max(hitV,solve(b,c,parts2));if(hitV>.9||b.thud>.9)punch(b,c,parts2);dug=Math.max(dug,b.dug);}
       {const over=b.hid>2+b.live*.002&&!b.gives&&yieldOf(b.t[b.di[0]],b.k[b.di[0]])<SOFTY;if(b.bent&&b.lost>4+b.live*.01&&yieldOf(b.t[b.di[0]],b.k[b.di[0]])<SOFTY){pull2(b);bake(b);b.draw=b.draw.filter((g,q)=>b.on[b.di[q]]);b.di=b.di.filter(i=>b.on[i]);}if(b.gives||over){pull2(b);mould(b,l);if(b.gives)b.still=0;}}redraw(b);if(!bod.has(b.id))continue;
       if(b.gives){const p=l.find(p=>p.gave&&p.o&&bod.get(p.o.id)===p.o&&p.j>=0&&T[p.j]===b.t[p.i]&&COLDW.has(T[p.j]));if(p){coldWeld(b,p.o);continue;}}}
     {const v=Math.max(hitV,dug*.8,b.thud*.7);b.hush=(b.hush||0)*.97;if(v>.35+b.hush&&b.live>5&&l.length){b.hush=v;const p=l.find(p=>!!p.soft===(dug*.8>hitV))||l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});}
@@ -6998,9 +7018,33 @@ const plainF=s=>s.replace(/[₀-₉]/g,c=>c.charCodeAt(0)-8320).toLowerCase();
 function seek(q){const f=readFormula(query.trim()),nat=f&&known(fkey(f)),zs=f&&Object.keys(f),el=zs&&zs.length===1?+zs[0]:0;const l=[];for(const m of M){if(!listed(m)||m.id>=U0)continue;const n=m.name.toLowerCase(),s=(m.sym||'').toLowerCase();let v=n===q||s===q?0:nat&&nat.t===m.id||el===m.id||plainF(formulaOf(m.id))===q?1:n.startsWith(q)?2:n.split(/[\s-]/).some(w=>w.startsWith(q))?3:n.includes(q)?4:9;if(v<9)l.push([v,m]);}return l.sort((a,b)=>a[0]-b[0]||a[1].name.length-b[1].name.length).map(e=>e[1]);}
 // real compounds that are not in the game's own list but that Create knows
 function fromBook(q){lookup();const f=readFormula(query.trim()),k=f?fkey(f):'',l=[];if(q.length<2)return l;for(const r of BOOKN){const n=r.n.toLowerCase();if(!(r.f===k||n.includes(q)))continue;const nat=known(r.f);if(nat&&nat.t)continue;l.push([r.f===k||n===q?0:n.startsWith(q)?1:2,r]);}return l.sort((a,b)=>a[0]-b[0]||a[1].n.length-b[1].n.length).slice(0,18).map(e=>e[1]);}
+// sorting by a characteristic: the same figures the panel shows. Whatever has no such figure is left out and counted
+const big=v=>v>=1e9?`${+(v/1e9).toPrecision(2)} billion`:v>=1e6?`${+(v/1e6).toPrecision(2)} million`:(+(+v).toPrecision(3)).toLocaleString('en-US',{maximumSignificantDigits:3});
+const plain=m=>m.id!==FIRE&&!HARD[m.id]&&m.tab!=='sf',melts=m=>!PH[m.id]&&m.bl>m.ml&&m.ml>=2&&m.ml<8e9;
+const SORTS={'':['Usual order'],
+  den:['Density',m=>m.den>0&&m.den<100?m.den:null,v=>big(v)+' g/cm³'],
+  mj:['Energy per kilo',m=>MJ[m.id]?MJ[m.id][0]:null,(v,m)=>big(v)+' MJ/kg, '+{x:'exploding',b:'burning',f:'splitting',a:'with matter'}[MJ[m.id][1]]],
+  mv:['Energy per litre',m=>MJ[m.id]&&m.den>0&&m.den<100?MJ[m.id][0]*m.den:null,(v,m)=>big(v)+' MJ/L, '+{x:'exploding',b:'burning',f:'splitting',a:'with matter'}[MJ[m.id][1]]],
+  det:['Detonation speed',m=>{const s=SPEED[m.id],q=s&&s[0]==='Detonates at'&&/([\d,]+) metres/.exec(s[1]);return q?+q[1].replace(/,/g,''):null;},v=>v.toLocaleString('en-US')+' m/s'],
+  ig:['Catches fire or goes off at',m=>EX[m.id]?SEC[m.id]?null:EX[m.id][0]:IG[m.id]>0&&IG[m.id]<8000?IG[m.id]:null,v=>cel(v)],
+  ml:['Melting point',m=>melts(m)?m.ml:null,v=>cel(v)],
+  bl:['Boiling point',m=>PH[m.id]||m.breaks||m.bl>=8.9e9?null:Math.max(m.bl,m.ml),v=>cel(v)],
+  ecd:['Conducts electricity',m=>ECD[m.id]>=.01?ECD[m.id]:null,v=>big(v)+' MS/m'],
+  tc:['Conducts heat',m=>plain(m)?TC[m.id]:null,v=>big(v)+' W/m·K'],
+  cp:['Specific heat',m=>plain(m)?CP[m.id]:null,v=>big(v)+' J/g·K'],
+  vis:['Thickness as a liquid',m=>(!PH[m.id]&&m.ml<8e9&&m.bl>m.ml)||PH[m.id]===2?viscAt(m.id,Math.max(ML[m.id],ROOMT)):null,(v,m)=>big(v)+' mPa·s'+(ML[m.id]>ROOMT+5?' melted':'')]};
+let sortBy='',sortUp=false;
+function ranked(p,ms,own){const [,get,say]=SORTS[sortBy],l=[];let no=0;
+  for(const m of ms){const v=get(m);if(v===null||v===undefined||!isFinite(v))no++;else l.push([v,()=>listBtn(m),say(v,m),m.name]);}
+  for(const d of own){if(d.k==='mix'){no++;continue;}makeUp(PV,d);const m=M[PV],v=get(m);if(v===null||v===undefined||!isFinite(v))no++;else l.push([v,()=>mineBtn(d),say(v,m),d.n]);}
+  l.sort((a,b)=>(sortUp?a[0]-b[0]:b[0]-a[0])||a[3].localeCompare(b[3]));const d=document.createElement('div');d.className='list ranked';
+  for(const [,make,txt] of l){const b=make(),t=document.createElement('small');b.querySelector('small')?.remove();t.className='fig';t.textContent=txt;b.querySelector('span').append(t);d.append(b);}
+  if(l.length)p.append(d);if(no||!l.length){const e=document.createElement('p');e.textContent=l.length?`${no} more ${no===1?'has':'have'} no figure for this.`:'None of these has a figure for this.';p.append(e);}}
 function openMake(txt){openTray('make');if(txt){$('mkq').value=txt;$('mkq').oninput();}}
 function palette(){const p=$('pal'),q=query.trim().toLowerCase();p.replaceChildren();
   if(tray==='bu'){stampShelf(p);const d=document.createElement('div');d.className='list';for(const n in BUILDS){const b=document.createElement('button');b.dataset.b=n;peekOn(b,{build:n});b.onclick=()=>{buildSel=n;hover=null;queueMicrotask(()=>openTray(''));tool='build';info();marks();};const c=document.createElement('canvas'),t=template(n);c.width=t.w;c.height=t.h;c.className='pv';c.getContext('2d').drawImage(t.pv,0,0);b.append(c,n);d.append(b);}p.append(d);marks();return;}
+  $('sortup').hidden=!sortBy;$('sortup').textContent=sortUp?'Lowest first':'Highest first';
+  if(sortBy&&filter!=='pt'){$('eltab').hidden=$('ptbox').hidden=$('sets').hidden=$('setp').hidden=$('setl').hidden=true;const own=kind==='sf'||filter!=='all'&&filter!=='my'?[]:mine.filter(d=>!q||d.n.toLowerCase().includes(q));ranked(p,(q?seek(q):M.filter(m=>listed(m)&&m.id<U0)).filter(m=>inKind(m)&&(filter==='my'?false:inFilter(m))),own);marks();return;}
   const only=filter==='pt'||filter==='wi'||filter==='my';$('eltab').hidden=!!q||only||kind==='sf'||filter==='co';
   if(!$('eltab').hidden)for(const b of $('eltab').children)if(b.dataset.t)b.classList.toggle('dim',!inFilter(M[+b.dataset.t]));
   const sec=(name,ms,make=listBtn)=>{if(!ms.length)return 0;const h=document.createElement('h3'),d=document.createElement('div');h.textContent=name;d.className='list';d.append(...ms.map(make));p.append(h,d);return ms.length;};let n=0;
@@ -7031,6 +7075,7 @@ function openTray(k){const s=SAME[k];if(s){k=s[0];if(s[1]){filter=s[1];kind=s[2]
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray||tray==='make'&&b.dataset.k==='mat');$('brushb').setAttribute('aria-pressed',tray==='brush');info();}
 for(const [k,n] of [['mat','Particles'],['bu','Builds'],['life','Life'],['tools','Tools'],['world','World'],['look','View'],['goals','Challenges']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
 $('now').onclick=()=>openTray(tray?'':tool==='build'||tool==='stamp'||tool==='copy'||tool==='cut'?'bu':PTS[tool]?'pt':LIFE[tool]?'life':tool?'tools':'mat');$('brushb').onclick=()=>openTray(tray==='brush'?'':'brush');
+$('sortby').append(...Object.entries(SORTS).map(([k,v])=>new Option(v[0],k)));$('sortby').onchange=e=>{sortBy=e.target.value;palette();};$('sortup').onclick=()=>{sortUp=!sortUp;palette();};
 $('q').oninput=e=>{query=e.target.value;palette();};$('q').onkeydown=e=>{if(e.key==='Enter'){const b=$('pal').querySelector('.list button');if(b)b.click();}};
 
 /* ---------- brush settings ---------- */
