@@ -5,7 +5,7 @@ const tmFields=()=>[T,C,F,A,MELT,B,K,L],TMB=[1,1,1,1,1,2,4,4,2]; // bytes per gr
 const tmReset=()=>{tmPast=[];tmAhead=[];tmSize=0;tmSh=null;tmFull=true;};
 // what is not a grain: air pressure and wind, flying particles, meteors, quakes, how fast each solid piece moves
 function tmMisc(){let live=0;for(let c=0;c<AP.length&&!live;c++)if(abs(AP[c])>.05||abs(AU[c])>.05||abs(AV[c])>.05)live=1;const q=(a,m)=>{const o=new Int16Array(a.length);for(let c=0;c<o.length;c++)o[c]=Math.max(-32000,Math.min(32000,a[c]*m));return o;};
-  return{tick,air:live?[q(AP,64),q(AU,512),q(AV,512)]:null,parts:parts.slice(-2500).map(p=>({...p})),rocks:rocks.map(m=>({...m})),quake:quake&&{...quake},chainB:chainB&&{...chainB},surge,vel:[...bod.values()].map(b=>[b.id,b.vx,b.vy,b.om])};}
+  return{tick,rods:[rodIn,scram],air:live?[q(AP,64),q(AU,512),q(AV,512)]:null,parts:parts.slice(-2500).map(p=>({...p})),rocks:rocks.map(m=>({...m})),quake:quake&&{...quake},chainB:chainB&&{...chainB},surge,vel:[...bod.values()].map(b=>[b.id,b.vx,b.vy,b.om])};}
 const tmView=()=>{const u=(k,c)=>new c(MEMO.buffer,MAP.at[k],NC);return{w:W,h:Hh,f:[u('TMT',Uint8Array),u('TMC',Uint8Array),u('TMF',Uint8Array),u('TMA',Uint8Array),u('TMM',Uint8Array),u('TMB',Uint16Array),u('TMK',Float32Array),u('TML',Float32Array)],v:new Int8Array(MEMO.buffer,MAP.at.TMV,NC*2)};};
 function tmTake(){tell();if(tmSh&&(tmSh.w!==W||tmSh.h!==Hh))tmReset();if(!tmSh){tmSh=tmView();RS.tmcopy();tmNow=tmMisc();tmFull=false;return;}
   if(tmAhead.length){for(const d of tmAhead)tmSize-=d.b.byteLength;tmAhead=[];}
@@ -19,7 +19,7 @@ function tmSwap(d){const live=tmFields(),u8=new Uint8Array(d.b),u16=new Uint16Ar
 const tmBack=()=>{const d=tmPast.pop();if(!d)return false;tmSwap(d);tmAhead.push(d);return true;},tmForth=()=>{const d=tmAhead.pop();if(!d)return false;tmSwap(d);tmPast.push(d);return true;};
 function tmBegin(){if(tmOn||mouse.down)return tmOn;if(!tmSh||!tmPast.length)return false;tmFull=true;tmTake();tmOn=true;bod.clear();return true;}
 // time runs on from here: hand everything back to the physics
-function tmEnd(){if(!tmOn)return;tmOn=tmHold=false;const m=tmNow;coarse();runs=null;if(m.air){for(let c=0;c<AP.length;c++){AP[c]=m.air[0][c]/64;AU[c]=m.air[1][c]/512;AV[c]=m.air[2][c]/512;}}else{AP.fill(0);AU.fill(0);AV.fill(0);}
+function tmEnd(){if(!tmOn)return;tmOn=tmHold=false;const m=tmNow;[rodIn,scram]=m.rods;rxSet();coarse();runs=null;if(m.air){for(let c=0;c<AP.length;c++){AP[c]=m.air[0][c]/64;AU[c]=m.air[1][c]/512;AV[c]=m.air[2][c]/512;}}else{AP.fill(0);AU.fill(0);AV.fill(0);}
   parts=m.parts.map(p=>({...p}));rocks=m.rocks.map(p=>({...p}));quake=m.quake&&{...m.quake};chainB=m.chainB&&{...m.chainB};surge=m.surge;tick=m.tick;rings=[];lit.clear();over.clear();splashes=null;setting=[];bod.clear();
   const vel=new Map(m.vel.map(v=>[v[0],v])),used=new Set(),seen=new Uint8Array(NC);for(let i=0;i<NC;i++)if(F[i]===2)used.add(B[i]);
   for(let i=0;i<NC;i++){if(F[i]!==2||seen[i])continue;const old=B[i],st=[i],out=[];seen[i]=1;while(st.length){const c=st.pop();out.push(c);const x=c%W;for(const j of [x?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<NC&&!seen[j]&&F[j]===2&&B[j]===old&&T[j]){seen[j]=1;st.push(j);}}

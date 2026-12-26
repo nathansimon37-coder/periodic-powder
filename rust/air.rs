@@ -13,9 +13,10 @@ unsafe fn vessels(n: i32) { let (w, h, pw) = (W(), H(), PW()); let (at, ek) = (a
     SUM[l as usize] = sm; VOL[l as usize] = vl; SIZE[l as usize] = sz; }
   SIZE[1] = if l > 0 { SIZE[1] } else { 0 }; let mut main = 1; for q in 2..=l { if !led && SIZE[q as usize] > SIZE[main as usize] { main = q; } } setv(18, (l - 1) as f64);
   for c in 0..n { let q = LAB.g(c); SHUT.s(c, (q != 0 && q != main) as i32); }
-  if vpumped() != 0.0 { for q in 0..=l { EXV.s(q, 0.0); } for c in 0..n { if PMP.g(c) != 0.0 { if SHUT.g(c) != 0 { EXV.add(LAB.g(c), PMP.g(c)); } else { PMP.s(c, 0.0); } } } let mut on = false;
+  for c in 0..n { if BLK.g(c) != 0 { let a = c % pw; let mut q = 2; for (ok, d) in [(a > 0, c - 1), (a < pw - 1, c + 1), (c >= pw, c - pw), (c < n - pw, c + pw)] { if !ok { continue; } if SHUT.g(d) == 1 { q = 2; break; } if LAB.g(d) == main { q = 0; } } SHUT.s(c, q); } }
+  if vpumped() != 0.0 { for q in 0..=l { EXV.s(q, 0.0); } for c in 0..n { if PMP.g(c) != 0.0 { if SHUT.g(c) == 1 { EXV.add(LAB.g(c), PMP.g(c)); } else { PMP.s(c, 0.0); } } } let mut on = false;
     for q in 1..=l { if EXV.g(q) != 0.0 { let u = q as usize; EXV.s(q, EXV.g(q).max(-SUM[u] * 0.995)); SUM[u] += EXV.g(q); if EXV.g(q).abs() > 0.01 { on = true; } } } setv(17, on as i32 as f64);
-    for c in 0..n { if SHUT.g(c) != 0 { let q = LAB.g(c); PMP.s(c, EXV.g(q) / SIZE[q as usize] as f64); } } }
+    for c in 0..n { if SHUT.g(c) == 1 { let q = LAB.g(c); PMP.s(c, EXV.g(q) / SIZE[q as usize] as f64); } } }
   for c in 0..n { let q = LAB.g(c); let old = RP0.g(c); if BLK.g(c) != 0 { RP.s(c, 0.0); continue; } if q == 0 || q == main { if old > 0.5 || old < -0.3 { AP.add(c, old.min(60.0)); } RP.s(c, 0.0); } else { let u = q as usize;
       let want = if VOL[u] != 0.0 { (-at * if PMP.g(c) < 0.0 { 0.995 } else { 0.9 }).max((SUM[u] / VOL[u] - at).min(2000.0)) } else { 0.0 }; RP.s(c, old + (want - old) * 0.25); if RP.g(c) > 12.0 || RP.g(c) < -12.0 || PMP.g(c) != 0.0 && (want - old).abs() > 0.02 { AW.s(CT.g(c), 30); } } }
   if l - 1 != 0 { for c in 0..n { if BLK.g(c) != 0 { let a = c % pw; let mut m = 0.0f64; for (ok, d) in [(a > 0, c - 1), (a < pw - 1, c + 1), (c >= pw, c - pw), (c < n - pw, c + pw)] { if ok && BLK.g(d) == 0 { let v = RP.g(d); if v.abs() > m.abs() { m = v; } } } RP.s(c, m); } } } }

@@ -44,6 +44,7 @@ pub const SEED: usize = VARS + 2048;
 #[inline(always)] pub fn meltAt(t: i32, p: f64) -> f64 { ML.g(t) + (if t == vWATER() as i32 { -0.0074 } else { ML.g(t) * 2e-6 }) * (p - 1.0) }
 #[inline(always)] pub fn stateOf(t: i32, k: f64, j: i32) -> i32 { let p = PH.g(t); if p != 0 { return p; } let c = CI.g(j); if k >= boilAt(t, LP.g(c)) { return 3; }
   let m = if PT.g(c) > 3.0 { meltAt(t, PT.g(c)) } else { ML.g(t) }; if k < m { 1 } else { 2 } }
+#[inline(always)] pub fn coAt(t: i32, k: f64, c: i32, air: f64) -> f64 { if t != 0 { if t == vWATER() as i32 && k > 374.0 && k > boilAt(t, LP.g(c)) + WB.g(t) { 0.015 } else { CO.g(t) } } else if SHUT.g(c) != 0 { air * 0.02 } else { air } }
 #[inline(always)] pub fn capAt(t: i32, k: f64, c: i32) -> f64 { let mut q = HCV.g(t); if PH.g(t) != 0 { return q; } let a = k - ML.g(t); let w = WM.g(t); if a > -w && a < w { q += LF.g(t); }
   let e = k - boilAt(t, LP.g(c)); let z = WB.g(t); if e > -z && e < z { q += LV.g(t); } q }
 #[inline(always)] pub fn wake(i: i32) { let t = CT.g(CI.g(i)); AW.s(t, 30); if WETT.g(T.g(i)) != 0 { LQ.s(t, 1); } }
@@ -58,13 +59,15 @@ pub fn put(i: i32, t: i32, k: f64) { if WETT.g(t) != 0 { LQ.s(CT.g(CI.g(i)), 1);
     run.s(t, if v { 1 } else if (k + t * 5) % 8 == 0 { 2 } else { 0 }); t += 1; } }
   for t in 0..tw * th { if on.g(t) != 0 { on.s(t, on.g(t) - 1); } } }
 
-#[no_mangle] pub extern "C" fn heat() { let airC = if AIRM() != 0.0 { 0.045 } else { 0.0 }; let AQ = 0.25; let (w, h, tw) = (W(), H(), TW()); let flowing = vflowing() != 0.0; let FIRE = vFIRE() as i32;
+#[no_mangle] pub extern "C" fn heat() { let airC = if AIRM() != 0.0 { 0.045 } else { 0.0 }; let AQ = 0.25; let (w, h, tw) = (W(), H(), TW()); let flowing = vflowing() != 0.0; let FIRE = vFIRE() as i32; let (gr, tk) = (grav(), tick() as i32);
   for y in 0..h { let row = (y >> 4) * tw; let up = y > 15 && (y & 15) == 0; for a in 0..tw { let t0 = row + a; if !(HRUN.g(t0) != 0 || a > 0 && HRUN.g(t0 - 1) != 0 || up && HRUN.g(t0 - tw) != 0) { continue; }
     let e = w.min((a << 4) + 16) + y * w; for i in y * w + (a << 4)..e { let t = T.g(i); QH.s(i, if t != 0 { capAt(t, K.g(i), CI.g(i)) } else { AQ }); } } }
   for y in 0..h { let row = (y >> 4) * tw; let amb = AMB.g(y); let last = y == h - 1; for a in 0..tw { let tl = row + a; if HRUN.g(tl) == 0 { continue; } let mut m = 0.0f64; let x1 = w.min((a << 4) + 16);
-    for x in a << 4..x1 { let i = y * w + x; let t = T.g(i); let c = if t != 0 { CO.g(t) } else { airC }; let mut k = K.g(i); let k0 = k; let qa = QH.g(i);
-      if c != 0.0 { for (ok, j) in [(x < w - 1, i + 1), (!last, i + w)] { if ok { let d = k - K.g(j); if d != 0.0 { let u = T.g(j); let e = if u != 0 { CO.g(u) } else { airC }; if e != 0.0 { let qb = QH.g(j); let lim = 0.35 * if qa < qb { qa } else { qb };
-        let mut f = (if c < e { c } else { e }) * 0.9; if f > lim { f = lim; } f *= d; k -= f / qa; K.add(j, f / qb); } } } } }
-      if t == 0 { k += (amb + (if flowing { TF.g(CI.g(i)) } else { 0.0 }) - k) * 0.06; } else if flowing && PH.g(t) == 3 && t != FIRE { let h = TF.g(CI.g(i)); if h > 2.0 || h < -2.0 { k += (amb + h - k) * 0.05; } }
+    for x in a << 4..x1 { let i = y * w + x; let t = T.g(i); let c = coAt(t, K.g(i), CI.g(i), airC); let mut k = K.g(i); let k0 = k; let qa = QH.g(i);
+      if c != 0.0 { for (ok, j) in [(x < w - 1, i + 1), (!last, i + w)] { if ok { let d = k - K.g(j); if d != 0.0 { let u = T.g(j); let e = coAt(u, K.g(j), CI.g(j), airC); if e != 0.0 { let qb = QH.g(j); let lim = 0.35 * if qa < qb { qa } else { qb };
+        let mut f = (if c < e { c } else { e }) * 0.9; if c == 0.015 && e > c || e == 0.015 && c > e { let kj = K.g(j); if (if k < kj { k } else { kj }) < boilAt(vWATER() as i32, LP.g(CI.g(i))) - WB.g(vWATER() as i32) { let o = if c > e { c } else { e }; f = (if o < 0.3 { o } else { 0.3 }) * 0.9; } } if f > lim { f = lim; } f *= d; k -= f / qa; K.add(j, f / qb); } } } } }
+      if t != 0 && !last && gr != 0.0 && (x + y + tk) & 1 != 0 && T.g(i + w) == t { let j = i + w; let d = (K.g(j) as f64 - k) * gr; if d > 0.5 && stateOf(t, k, i) == 2 && stateOf(t, K.g(j), j) == 2 && runny(t, k) > 0.5 { let v = K.g(j); K.s(j, k); k = v; } }
+      if t == 0 && !last && gr != 0.0 && (x + y + tk) & 1 != 0 && T.g(i + w) == 0 && SHUT.g(CI.g(i)) != 0 { let j = i + w; if (K.g(j) as f64 - k) * gr > 1.0 { let v = K.g(j); K.s(j, k); k = v; } }
+      if t == 0 { if SHUT.g(CI.g(i)) == 0 { k += (amb + (if flowing { TF.g(CI.g(i)) } else { 0.0 }) - k) * 0.06; } } else if flowing && PH.g(t) == 3 && t != FIRE { let h = TF.g(CI.g(i)); if h > 2.0 || h < -2.0 { k += (amb + h - k) * 0.05; } }
       let g = k - k0; if g > m { m = g; } else if -g > m { m = -g; } K.s(i, if k > 15000.0 { 15000.0 } else if k < 1.0 { 1.0 } else { k }); }
     if m > 0.04 { HA.s(tl, 10); } } } }

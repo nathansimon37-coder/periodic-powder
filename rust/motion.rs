@@ -57,7 +57,7 @@ fn drift(i: i32, x: i32, y: i32, u: f64, w: f64) -> bool { let dx = (u + R()).fl
     let mut g = 0; if gr != 0 && R() < 0.55 { let d = density(t, k, 3); let a = if AIRM() != 0.0 { density(0, AMB.g(y), 3) } else { 0.0 }; g = if d < a * 0.93 { -gr } else if d > a * 1.07 { gr } else { 0 }; }
     let (mut nx, mut ny) = (x, y); if g != 0 { ny += g; nx += drop3(); } else { nx += drop3(); ny += drop3(); }
     if ny < 0 && ajar(1) { T.s(i, 0); K.s(i, envK()); return; } if nx < 0 || ny < 0 || nx >= w || ny >= h { return; } let j = ny * w + nx; let o = T.g(j);
-    if o == 0 { swap(i, j); } else if o != t && F.g(j) == 0 && FIX.g(o) == 0 { let us = st(j); if if us == 3 { R() < 0.5 } else { us == 2 && g == -gr && R() < 0.7 } { swap(i, j); } } return; }
+    if o == 0 { swap(i, j); } else if F.g(j) == 0 && FIX.g(o) == 0 { let us = st(j); if if us == 3 { o != t && R() < 0.5 } else { us == 2 && g == -gr && R() < 0.7 } { swap(i, j); } } return; }
   let den = DN.g(t); let light = is(t, vUNOB()); let push = 0.5f64.min(0.09 / (0.15 + den)); let mut vx = VX.g(i) + AU.g(pc) * push; let mut vy = VY.g(i) + AV.g(pc) * push + if light { -gf * G * 0.15 } else { gf * G };
   if flowing && (FXN.g(pc) != 0.0 || FYN.g(pc) != 0.0) { let c = 0.3 / (1.0 + den); let (u, v) = (FXN.g(pc), FYN.g(pc)); if u.abs() + v.abs() > 0.4 { vx += (u - vx) * c; vy += (v - vy) * c; } }
   if magnetic && FERROT.g(t) != 0.0 && k < CURIET.g(t) { vx += GXM.g(pc) * FERROT.g(t); vy += GYM.g(pc) * FERROT.g(t); }
@@ -115,7 +115,7 @@ fn slam(x: i32, y: i32, t: i32) -> f64 { let hold = holdOf(t); let mut worst = 0
   if L.g(i) > 0.0 && NOBLE.g(t) != 0 { L.s(i, L.g(i) - 1.0); }
   if water { let a = atm(); let airy = a > 0.05 && a < 20.0; let w = W(); let holds = |k: f64| 2.2 * exp((k - 293.0) / 14.4); let va = vVAPR() as i32;
     if s == 3 { if RP.g(CI.g(i)) < 0.5 && airy && R() < 0.12 && emptyNb(x, y) >= 0 { T.s(i, va); L.s(i, 0.0); return; } }
-    else if s == 2 && y > 0 && T.g(i - w) == 0 && R() < 0.0035 * lz && airy { let hu = HU.g(CI.g(i - w)) as f64; let h = holds(K.g(i)); if hu < h && R() < (1.0 - hu / h) * 4f64.min(0.35 * exp((K.g(i) - 293.0) / 22.0)) { put(i, va, K.g(i)); swap(i, i - w); return; } } }
+    else if s == 2 && y > 0 && T.g(i - w) == 0 && R() < 0.0035 * lz && airy && (RP.g(CI.g(i - w)) < 1.0 || K.g(i) < 330.0) { let hu = HU.g(CI.g(i - w)) as f64; let h = holds(K.g(i)); if hu < h && R() < (1.0 - hu / h) * 4f64.min(0.35 * exp((K.g(i) - 293.0) / 22.0)) { put(i, va, K.g(i)); swap(i, i - w); return; } } }
   else if spec(i, x, y, t, s, lz) || T.g(i) != t { return; }
   let n = nb(x, y); if n >= 0 { let u = T.g(n); if u != 0 { let p = RXP.g(t << 8 | u); if p >= 0.0 && !(R() > p * lz) && react(i, n, lz) != 0 { return; } } } mv(i, x, y, t, K.g(i), s); } }
 #[no_mangle] pub extern "C" fn sweep() { let (w, h, tw) = (W(), H(), TW()); let up = grav() >= 0.0; let right = dir() > 0.0; let sm = stamp() as i32;

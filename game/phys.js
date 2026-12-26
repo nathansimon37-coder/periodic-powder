@@ -60,7 +60,7 @@ function move(i,x,y,t,k,s){
     if(ny<0&&edges&1){T[i]=0;K[i]=env.K;return;}
     if(nx<0||ny<0||nx>=W||ny>=Hh)return;const j=ny*W+nx,o=T[j];
     if(!o)swap(i,j);
-    else if(o!==t&&!F[j]&&!FIX[o]){const us=stateOf(o,K[j],j);if(us===3?R()<.5:us===2&&g===-grav&&R()<.7)swap(i,j);}
+    else if(!F[j]&&!FIX[o]){const us=stateOf(o,K[j],j);if(us===3?o!==t&&R()<.5:us===2&&g===-grav&&R()<.7)swap(i,j);} // steam bubbles up through its own water as well
     return;
   }
   const den=DN[t],light=t===I.UNOB,push=Math.min(.5,.09/(.15+den));
@@ -167,7 +167,7 @@ function waves(){if(rust){tell();NUM[43]=runs?1:0;RS.waves();runs=NUM[43]?true:n
 const airAt=i=>env.ox&&(!pumped||RP[CI[i]]>-.75*atm); // enough air here to burn?
 function pump(i,way){const c=CI[i];if(!AIRM||BLK[c])return;wake(i);
   if(way<0&&T[i]&&!F[i]&&T[i]!==FIRE&&T[i]!==PLAS&&stateOf(T[i],K[i],i)===3&&R()<.12)put(i,0,K[i]); // gas goes up the pipe as well
-  if(SHUT[c]){const p=Math.max(0,atm+RP[c]);if(way>0){if(p<atm+400)PMP[c]+=.9*Math.max(1,p*.05);}else PMP[c]-=.9*p;pumped=true;}
+  if(SHUT[c]===1){const p=Math.max(0,atm+RP[c]);if(way>0){if(p<atm+400)PMP[c]+=.9*Math.max(1,p*.05);}else PMP[c]-=.9*p;pumped=true;}
 }
 // in the open the air just streams away from the nozzle, or towards it: the drag moves light things more than heavy ones, and walls are in the way
 function gust(x,y,size,way){if(!AIRM||x<0||y<0||x>=W||y>=Hh||SHUT[CI[y*W+x]])return;const far=size*5+24,rays=Math.min(140,24+size*5),off=R()*6.283;
@@ -194,8 +194,9 @@ function vessels(){
     sum[l]=sm;vol[l]=vl;size[l]=sz;}
   let main=1;if(!led)for(let q=2;q<=l;q++)if(size[q]>size[main])main=q;regions=l-1;
   for(let c=0;c<n;c++)SHUT[c]=lab[c]&&lab[c]!==main?1:0;
-  if(pumped){const ex=new Float32Array(l+1);for(let c=0;c<n;c++)if(PMP[c]){if(SHUT[c])ex[lab[c]]+=PMP[c];else PMP[c]=0;}pumped=false;
-    for(let q=1;q<=l;q++)if(ex[q]){ex[q]=Math.max(ex[q],-sum[q]*.995);sum[q]+=ex[q];if(Math.abs(ex[q])>.01)pumped=true;}for(let c=0;c<n;c++)if(SHUT[c])PMP[c]=ex[lab[c]]/size[lab[c]];}
+  for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let q=2;for(let e=0;e<4;e++){if(e===0?!a:e===1?a===PW-1:e===2?c<PW:c>=n-PW)continue;const d=e===0?c-1:e===1?c+1:e===2?c-PW:c+PW;if(SHUT[d]===1){q=2;break;}if(lab[d]===main)q=0;}SHUT[c]=q;} // the air right against the inside of a wall, or in a gap within one, is indoors too
+  if(pumped){const ex=new Float32Array(l+1);for(let c=0;c<n;c++)if(PMP[c]){if(SHUT[c]===1)ex[lab[c]]+=PMP[c];else PMP[c]=0;}pumped=false;
+    for(let q=1;q<=l;q++)if(ex[q]){ex[q]=Math.max(ex[q],-sum[q]*.995);sum[q]+=ex[q];if(Math.abs(ex[q])>.01)pumped=true;}for(let c=0;c<n;c++)if(SHUT[c]===1)PMP[c]=ex[lab[c]]/size[lab[c]];}
   for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5||old[c]<-.3)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*(PMP[c]<0?.995:.9),Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;if(RP[c]>12||RP[c]<-12||PMP[c]&&abs(want-old[c])>.02)AW[CT[c]]=30;/* the walls feel it even where nothing moves */}}
   if(regions)for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let m=0;const far=v=>{if(abs(v)>abs(m))m=v;};if(a&&!BLK[c-1])far(RP[c-1]);if(a<PW-1&&!BLK[c+1])far(RP[c+1]);if(c>=PW&&!BLK[c-PW])far(RP[c-PW]);if(c<n-PW&&!BLK[c+PW])far(RP[c+PW]);RP[c]=m;}
 }

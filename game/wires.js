@@ -2,24 +2,25 @@
    Current is made of pulses: a grain that carries one passes it to its neighbours and then rests for three ticks, so a pulse only runs forward.
    Insulated wire passes pulses to other parts only. Anything bare (metal, water, gas, a fuse) needs a contact at the end of the wire. */
 const {WIRE,TERM,SWCH,DELY,WIFI,HSEN,PSEN,MSEN,EMAG,LAMP}=I,PART=new Uint8Array(256),WP=new Uint8Array(256);
-for(let t=WIRE;t<=LAMP;t++)PART[t]=WP[t]=1;WP[MAGN]=1;const FED=PART.slice();FED[MAGN]=1;for(const t of [WIRE,TERM,SWCH,DELY,WIFI,EMAG,LAMP])CD[t]=1;
+for(let t=WIRE;t<=LAMP;t++)PART[t]=WP[t]=1;WP[MAGN]=1;const FED=PART.slice();FED[MAGN]=FED[I.PUMP]=FED[I.RODD]=1;CD[I.PUMP]=CD[I.RODD]=PART[I.PUMP]=WP[I.PUMP]=WP[I.RODD]=WP[I.TURB]=1;for(const t of [WIRE,TERM,SWCH,DELY,WIFI,EMAG,LAMP])CD[t]=1;
 FERRO[EMAG]=.9;CURIE[EMAG]=1040;
 // what a freshly placed part is set to. Sensors: above when positive, below when negative
 const SET={[DELY]:30,[WIFI]:1,[HSEN]:373,[PSEN]:200,[MSEN]:WATER};
 const setPart=i=>{const t=T[i];if(t===WIFI)A[i]=SET[t];else if(SET[t]!==undefined)L[i]=SET[t];};
-const partText=(t,l,a)=>t===SWCH?(l>0?'on':'off'):t===DELY?`${((l||30)/60).toFixed(2).replace(/0$/,'')} s`:t===WIFI?`channel ${a||1}`:t===HSEN?`${l<0?'below':'above'} ${cel(abs(l||373))}`:t===PSEN?`${l<0?'below':'above'} ${abs(l||200)/100} atm`:t===MSEN?`${l<0?'no ':''}${(M[abs(l)]||M[WATER]).name.toLowerCase()}`:t===LAMP||t===EMAG?(a?'on':'off'):'';
+const partText=(t,l,a)=>t===SWCH?(l>0?'on':'off'):t===DELY?`${((l||30)/60).toFixed(2).replace(/0$/,'')} s`:t===WIFI?`channel ${a||1}`:t===HSEN?`${l<0?'below':'above'} ${cel(abs(l||373))}`:t===PSEN?`${l<0?'below':'above'} ${abs(l||200)/100} atm`:t===MSEN?`${l<0?'no ':''}${(M[abs(l)]||M[WATER]).name.toLowerCase()}`:t===I.PUMP?`${a?'running':'no current'}, pumps ${PNAME[l&3]}`:t===LAMP||t===EMAG?(a?'on':'off'):'';
 const joined=(s,cap=20000)=>{const t=T[s],l=[s],seen=new Set(l);for(let q=0;q<l.length&&q<cap;q++){const x=l[q]%W,y=l[q]/W|0;for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d],j=b*W+a;if(a<0||b<0||a>=W||b>=Hh||T[j]!==t||seen.has(j))continue;seen.add(j);l.push(j);}}return l;};
-function flip(i){if(i<0||i>=NC||T[i]!==SWCH)return false;const on=L[i]>0?0:1;for(const j of joined(i)){L[j]=on;wake(j);}return true;}
+function flip(i){if(i>=0&&i<NC&&T[i]===I.PUMP)return turnPump(i);if(i<0||i>=NC||T[i]!==SWCH)return false;const on=L[i]>0?0:1;for(const j of joined(i)){L[j]=on;wake(j);}return true;}
 /* A delay, switch, lamp or electromagnet works as one piece: it takes a pulse in on one side and hands it out, at once or later, to everything else that touches it.
    Passing it on grain by grain would let a pulse chase its own tail round a big piece for ever. */
 let waits=new Map();
 function enter(j,i){const t=T[j],l=joined(j);let key=j;for(const c of l)if(c<key)key=c;let w=waits.get(key);if(!w||w.t!==t)waits.set(key,w={t,q:[],out:null,when:-99});if(w.out&&tick-w.when<7&&w.out.has(i))return;if(tick-w.took<7)return;w.took=tick;
-  const rim=new Set();for(const c of l){const x=c%W,y=c/W|0;for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d],k=b*W+a;if(a>=0&&b>=0&&a<W&&b<Hh&&T[k]!==t&&CD[T[k]])rim.add(k);}}
+  const rim=new Set();for(const c of l){const x=c%W,y=c/W|0;for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d],k=b*W+a;if(a>=0&&b>=0&&a<W&&b<Hh&&T[k]!==t&&CD[T[k]]&&(t!==I.PUMP||WP[T[k]]))rim.add(k);}}
   const src=[i];rim.delete(i);for(let q=0;q<src.length;q++){const x=src[q]%W,y=src[q]/W|0;for(let d=0;d<8;d++){const a=x+DX[d],k=(y+DY[d])*W+a;if(a>=0&&a<W&&rim.delete(k))src.push(k);}} // the wire it came from gets nothing back
-  w.q.push({from:tick,at:t===DELY?tick+Math.max(1,abs(L[j])||30):tick,out:rim});if(t===LAMP||t===EMAG||t===MAGN)for(const c of l){A[c]=14;wake(c);}}
+  w.q.push({from:tick,at:t===DELY?tick+Math.max(1,abs(L[j])||30):tick,out:rim});if(t===LAMP||t===EMAG||t===MAGN||t===I.PUMP)for(const c of l){A[c]=t===I.PUMP?40:14;wake(c);}}
 function release(next){for(const [key,w] of waits){while(w.q.length&&w.q[0].at<=tick){const o=w.q.shift();if(T[key]!==w.t)continue;w.out=o.out;w.when=tick;for(const k of o.out)if(!C[k]&&CD[T[k]]&&(!FED[T[k]]||feed(key,k)))next.push(k);}if(!w.q.length&&(T[key]!==w.t||tick-w.when>60))waits.delete(key);}}
 // may the pulse at i go into the part at j?
-function feed(i,j){const u=T[j];if(u===WIRE)return!!(WP[T[i]]||T[i]===I.BATT);if(u===SWCH&&!(L[j]>0))return false;if(u===DELY||u===SWCH||u===LAMP||u===EMAG||u===MAGN){enter(j,i);return false;}return u!==HSEN&&u!==PSEN&&u!==MSEN;}
+function feed(i,j){const u=T[j];if(u===WIRE)return!!(WP[T[i]]||T[i]===I.BATT);if(u===SWCH&&!(L[j]>0))return false;if(u===I.RODD){if(FED[T[i]])scram=true;return false;} // a pulse into a rod drive is an emergency stop
+  if(u===DELY||u===SWCH||u===LAMP||u===EMAG||u===MAGN||u===I.PUMP){enter(j,i);return false;}return u!==HSEN&&u!==PSEN&&u!==MSEN;}
 let calls=new Set();
 function called(next){if(!calls.size)return;for(let i=0;i<NC;i++)if(T[i]===WIFI&&!C[i]&&calls.has(A[i]||1))next.push(i);calls.clear();}
 const heatOut=i=>{if(K[i]>1360){put(i,29,K[i]);return true;}return false;}; // the plastic is long gone, the copper melts

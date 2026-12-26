@@ -9,13 +9,15 @@ const holds=k=>2.2*Math.exp((k-293)/14.4);
 const airy=()=>atm>.05&&atm<20;
 spec('H2O',(i,x,y,s)=>{
   if(s===3){const c=CI[i];if(RP[c]<.5&&airy()&&R()<.12&&emptyNb(x,y)>=0){T[i]=VAPR;L[i]=0;return true;}return;}
-  if(s===2&&y&&!T[i-W]&&R()<.0035*LZ&&airy()){const c=CI[i-W],h=holds(K[i]);if(HU[c]<h&&R()<(1-HU[c]/h)*Math.min(4,.35*Math.exp((K[i]-293)/22))){const k=K[i];put(i,VAPR,k);swap(i,i-W);return true;}}});
+  if(s===2&&y&&!T[i-W]&&R()<.0035*LZ&&airy()&&(RP[CI[i-W]]<1||K[i]<330)){const c=CI[i-W],h=holds(K[i]);if(HU[c]<h&&R()<(1-HU[c]/h)*Math.min(4,.35*Math.exp((K[i]-293)/22))){const k=K[i];put(i,VAPR,k);swap(i,i-W);return true;}}});
 // outdoors, moisture mixes through the lower and middle air rather than shooting straight to the top
 const mix=(i,x,y)=>{if(!env.sky||blowy(CI[i])||K[i]>AMB[y]+15)return false;if(R()<.5)return true;const h=y/Hh-.3-.09*Math.sin(x*.043+tick*.0005)-.06*Math.sin(x*.097-tick*.0003),up=Math.max(-.45,Math.min(.45,h*2)),r=R();let a=x,b=y;if(r<.5)a+=R()<.5?-1:1;else b+=R()<.5+up?-1:1;if(a<0)a=W-1;else if(a>=W)a=0;const j=b*W+a;if(b>=0&&b<Hh&&!T[j])swap(i,j);return true;};
-spec('VAPR',(i,x,y)=>{if(R()>.3)return mix(i,x,y);const h=HU[CI[i]]||1,n=holds(K[i]);
+// in a hot vessel under pressure there is no weather: damp in a boiler is either steam or water
+const pressed=i=>{if(RP[CI[i]]<1||K[i]<330)return false;T[i]=WATER;L[i]=0;wake(i);return true;};
+spec('VAPR',(i,x,y)=>{if(pressed(i))return true;if(R()>.3)return mix(i,x,y);const h=HU[CI[i]]||1,n=holds(K[i]);
   const j=nb(x,y);if(j>=0&&T[j]&&T[j]!==VAPR&&T[j]!==CLOUD&&T[j]!==FIRE&&T[j]!==SMOK&&h>holds(K[j])*1.3&&K[j]<350&&R()<.2){put(i,WATER,Math.min(K[i],K[j]+6));return true;}
   if(h>n&&R()<.5*(1-n/h)){put(i,CLOUD,K[i]);return true;}});
-spec('CLOUD',(i,x,y)=>{const c=CI[i];if(R()<.06){const n=holds(K[i]);if(HU[c]<n*.6&&CU[c]<n*4){T[i]=VAPR;return true;}}
+spec('CLOUD',(i,x,y)=>{if(pressed(i))return true;const c=CI[i];if(R()<.06){const n=holds(K[i]);if(HU[c]<n*.6&&CU[c]<n*4){T[i]=VAPR;return true;}}
   if(CU[c]>10&&R()<.00028*(CU[c]-10)*(c>=PW&&CU[c-PW]>6?1.6:.6)){const k=K[i];put(i,WATER,k<267?Math.min(k,262):Math.max(k,275));return true;}
   if(blowy(c)||K[i]>AMB[y]+12)return; // hot cloud rises like any gas, cool cloud just floats
   if(wind&&R()<Math.abs(wind)*(1.5-y/Hh)){let a=x+Math.sign(wind);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]||T[j]===VAPR)swap(i,j);return true;}

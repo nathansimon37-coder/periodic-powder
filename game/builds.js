@@ -24,14 +24,22 @@ BUILDS['Beam mould']=[90,24,'Timber mould with two rebars on spacers. Pour wet c
 BUILDS['Magnet crane']=[44,40,'A fixed magnet over a pile of iron filings.',(r)=>{r(6,0,38,8,'MAGN',{f:1});r(2,24,42,40,'Fe');}];
 BUILDS['Tesla tower']=[30,70,'A tall copper mast. Lightning prefers it to anything nearby.',(r)=>{for(let y=0;y<60;y++){const w=1+y*.05;r(15-w,y,15+w,y+1,'Cu',{f:1});}r(4,60,26,70,'STONE',{f:1});r(12,60,18,64,'Cu',{f:1});}];
 BUILDS['Plasma globe']=[44,44,'Krypton in glass, heated until it glows on its own.',(r,o)=>{o(22,22,22,22,'GLASS',{f:1});o(22,22,19,19,'Kr');o(22,22,8,8,'PLAS',{K:14000});}];
+BUILDS['Power plant']=[150,112,'A boiling-water reactor. Raise the rods in the Reactor panel: the core boils water, the steam drives the turbine, the radiators turn it back to water and the pump returns it. The switch cuts the pump.',(r)=>{
+  r(68,4,146,76,'STEEL',{f:1});r(76,8,142,72,0);r(0,4,72,112,'STEEL',{f:1,K:366});r(4,8,68,108,0,{K:400});for(let q=0;q<80;q++)r(5+q*13%62,9+q*7%36,6+q*13%62,10+q*7%36,'H2O',{K:410});
+  for(let q=0;q<5;q++){const x=7+q*13;r(x,62,x+6,100,'Zr',{f:1,K:366});r(x+1,62,x+5,100,'UOX',{f:1,K:366});r(x+2,100,x+3,108,'STAIN',{f:1});if(q<4){r(x+9,103,x+11,110,'RODD');r(x+9,62,x+11,103,'CROD',{f:1,K:366});}}
+  for(let y=42;y<108;y++)for(let x=4;x<68;x++)r(x,y,x+1,y+1,'KEEP',{K:366});
+  r(68,10,76,60,'TURB');r(68,64,76,70,'PUMP',{L:0});for(let q=0;q<6;q++)r(84+q*10,8,87+q*10,56,'RADI');r(76,68,142,72,'H2O');
+  r(71,0,73,10,'WIRE');r(73,0,96,2,'WIRE');for(let q=0;q<4;q++)r(96+q*10,0,104+q*10,3,'LAMP');for(let q=0;q<3;q++)r(104+q*10,0,106+q*10,2,'WIRE');
+  r(71,70,73,82,'WIRE');r(73,80,84,82,'WIRE');r(84,78,92,84,'SWCH',{L:1});r(92,80,100,82,'WIRE');r(100,78,108,84,'BATT');}];
 let buildSel='';const buildCache={};
 function template(n){if(buildCache[n])return buildCache[n];const [w,h,,f]=BUILDS[n],c=new Array(w*h);
-  const set=(x,y,k,o={})=>{if(x>=0&&y>=0&&x<w&&y<h)c[y*w+x]=k?{t:I[k],f:o.c?2:o.f||M[I[k]].fix?1:0,K:o.K,L:o.L}:null;};
+  const set=(x,y,k,o={})=>{if(k==='KEEP'){if(c[y*w+x]&&c[y*w+x].t)return;k='H2O';}if(x>=0&&y>=0&&x<w&&y<h)c[y*w+x]=!k&&o.K?{t:0,f:0,K:o.K}:k?{t:I[k],f:o.c?2:o.f||M[I[k]].fix?1:0,K:o.K,L:o.L}:null;};
   f((x0,y0,x1,y1,k,o)=>{for(let y=Math.round(y0);y<Math.round(y1);y++)for(let x=Math.round(x0);x<Math.round(x1);x++)set(x,y,k,o);},
     (cx,cy,rx,ry,k,o)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2<=1)set(x,y,k,o);});
-  const pv=document.createElement('canvas');pv.width=w;pv.height=h;const g=pv.getContext('2d');for(let i=0;i<w*h;i++)if(c[i]){g.fillStyle=`rgb(${M[c[i].t].col})`;g.fillRect(i%w,i/w|0,1,1);}
+  const pv=document.createElement('canvas');pv.width=w;pv.height=h;const g=pv.getContext('2d');for(let i=0;i<w*h;i++)if(c[i]&&c[i].t){g.fillStyle=`rgb(${M[c[i].t].col})`;g.fillRect(i%w,i/w|0,1,1);}
   return buildCache[n]={w,h,c,pv};}
 // the brush size also sets the size of a build
-function buildBox(){const b=template(buildSel),s=Math.min(Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
+function buildBox(){const b=template(buildSel),s=Math.min(buildSel==='Power plant'?1:Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
   return {b,s,w,h,x:Math.max(0,Math.min(W-w,mouse.x-(w>>1))),y:Math.max(0,Math.min(Hh-h,mouse.y-(h>>1)))};}
-function placeBuild(){const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,env.K);if(!c)continue;put(i,c.t,c.K||env.K);F[i]=c.f;if(c.L)L[i]=c.L;if(c.f===2)B[i]=id;}}
+function placeBuild(){if(buildSel==='Power plant'&&!T.includes(RODD)){rodIn=1;scram=false;rxSet();} // it is delivered shut down
+  const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,env.K);if(!c)continue;if(!c.t){K[i]=c.K;continue;}put(i,c.t,c.K||env.K);F[i]=c.f;if(c.L)L[i]=c.L;if(c.f===2)B[i]=id;}}
