@@ -46,4 +46,4 @@ function template(n){if(buildCache[n])return buildCache[n];const [w,h,,f]=BUILDS
 function buildBox(){const b=template(buildSel),s=Math.min(buildSel==='Power plant'||buildSel==='Door'||buildSel==='Ladder'?1:Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
   return {b,s,w,h,x:Math.max(0,Math.min(W-w,mouse.x-(w>>1))),y:Math.max(0,Math.min(Hh-h,mouse.y-(h>>1)))};}
 function placeBuild(){if(buildSel==='Power plant'&&!T.includes(RODD)){rodIn=1;scram=false;rxSet();} // it is delivered shut down
-  const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,env.K);if(!c)continue;if(!c.t){K[i]=c.K;continue;}put(i,c.t,c.K||env.K);F[i]=c.f;if(c.L)L[i]=c.L;if(c.f===2)B[i]=id;}}
+  const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,airK());if(!c)continue;if(!c.t){K[i]=c.K;continue;}put(i,c.t,c.K||airK());F[i]=c.f;if(c.L)L[i]=c.L;if(c.f===2)B[i]=id;}}

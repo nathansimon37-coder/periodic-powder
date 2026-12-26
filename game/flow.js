@@ -12,11 +12,11 @@ function flow(){
       for(let y=b*4;y<b*4+4&&y<Hh;y++)for(let x=a*4,i=y*W+x;x<a*4+4&&x<W;x++,i++){const q=T[i];if(!q||PH[q]===3){e+=Math.min(9000,K[i])-amb;n++;}}
       if(!n)continue;e/=n;const d=e-TF[c];if(d>20+abs(TF[c])*.15||d<-20-abs(TF[c])*.15&&e<0){TF[c]+=d*.4;grow(a,b);}}}
   if(fbox){const [a0,b0,a1,b1]=fbox;for(let b=b0;b<b1;b++)for(let a=a0,c=b*P+a0;a<a1;a++,c++)if(TF[c]>2||TF[c]<-2||abs(FU[c])+abs(FV[c])>.09)grow(a,b);else if(a===a0||a===a1-1||b===b0||b===b1-1)FU[c]=FV[c]=TF[c]=FP[c]=0;}
-  if(x1<0){still();return;}
+  if(stormy){grow(0,0);grow(P-1,Q-1);}if(x1<0){still();return;}
   const old=fbox;x0=Math.max(0,x0-7);y0=Math.max(0,y0-7);x1=Math.min(P,x1+8);y1=Math.min(Q,y1+8);
   if(old)for(let b=old[1];b<old[3];b++)for(let a=old[0],c=b*P+a;a<old[2];a++,c++)if(a<x0||a>=x1||b<y0||b>=y1)FU[c]=FV[c]=TF[c]=FP[c]=FXN[c]=FYN[c]=0;
   fbox=[x0,y0,x1,y1];flowing=true;
-  const sky=env.sky,sT=!sky&&!(edges&1),sR=!sky&&!(edges&2),sB=!(edges&4),sL=!sky&&!(edges&8); // a closed chamber has walls all round, the open air does not
+  const sky=env.sky||stormy,sT=!sky&&!(edges&1),sR=!sky&&!(edges&2),sB=!(edges&4),sL=!sky&&!(edges&8); // a closed chamber has walls all round, the open air does not
   for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++)SOL[c]=BLK[c]||VV[c]<5?1:0;
   const at4=(A2,x,y)=>{x=x<x0?x0:x>x1-1?x1-1:x;y=y<y0?y0:y>y1-1?y1-1:y;let a=x|0,b=y|0;if(a>P-2)a=P-2;if(b>Q-2)b=Q-2;const f=x-a,g=y-b,c=b*P+a;return (A2[c]*(1-f)+A2[c+1]*f)*(1-g)+(A2[c+P]*(1-f)+A2[c+P+1]*f)*g;};
   if(SOOT){let left=0;const cc=F1;for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){let v=SOL[c]?0:at4(SOOT,a-((FU[c]+(a?FU[c-1]:0))*.5+(env.sky?wind*(1.4-b/Q):0))*s,b-(FV[c]+(b?FV[c-P]:0))*.5*s);
@@ -32,6 +32,7 @@ function flow(){
   for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){TF[c]=F3[c];const dr=(abs(F3[c])<40?.982:.996)/(1+.007*Math.sqrt(F1[c]*F1[c]+F2[c]*F2[c])*dt);FU[c]=F1[c]*dr;FV[c]=F2[c]*dr;} // eddies too small to see eat up speed
   // weight: a parcel of air at temperature T among air at Ta is pushed by g (T - Ta) / (T + Ta)
   for(let b=y0;b<y1-1;b++){const am=AMB[Math.min(Hh-1,b*4+4)];for(let a=x0,c=b*P+x0;a<x1;a++,c++){const h=(TF[c]+TF[c+P])*.5;if(h>1||h<-1)FV[c]-=grav*G*dt*h/(2*am+h);}}
+  if(stormy)blowAir(P,Q);
   // small eddies would be lost on a grid this coarse; this gives back a little of their spin
   for(let b=y0+1;b<y1-1;b++)for(let a=x0+1,c=b*P+x0+1;a<x1-1;a++,c++)F1[c]=(FV[c+1]-FV[c-1]-FU[c+P]+FU[c-P])*.5;
   for(let b=y0+2;b<y1-2;b++)for(let a=x0+2,c=b*P+x0+2;a<x1-2;a++,c++){const gx=abs(F1[c+1])-abs(F1[c-1]),gy=abs(F1[c+P])-abs(F1[c-P]),m=Math.sqrt(gx*gx+gy*gy);if(m<.004)continue;const v=abs(F1[c])-.15;if(v<=0)continue;const w=(F1[c]>0?v:-v)*.14*dt/m;FU[c]+=gy*w;FV[c]-=gx*w;}
@@ -51,7 +52,7 @@ function flow(){
 }
 const blowy=c=>flowing&&abs(FXN[c])+abs(FYN[c])>.22;
 // a cloud of gas moves with the air around it, slipping between other gas on the way
-function drift(i,x,y,u,w){const dx=Math.floor(u+R()),dy=Math.floor(w+R()),n=Math.max(abs(dx),abs(dy));if(!n)return false;let to=-1;for(let q=1;q<=n;q++){const p=x+Math.round(dx*q/n),r=y+Math.round(dy*q/n);if(p<0||r<0||p>=W||r>=Hh){if(env.sky||edges&&beyond(p,r)){T[i]=0;K[i]=AMB[y];return true;}break;}const j=r*W+p,t=T[j];if(!t)to=j;else if(F[j]||PH[t]!==3&&stateOf(t,K[j],j)!==3)break;}if(to>=0)swap(i,to);return true;}
+function drift(i,x,y,u,w){const dx=Math.floor(u+R()),dy=Math.floor(w+R()),n=Math.max(abs(dx),abs(dy));if(!n)return false;let to=-1;for(let q=1;q<=n;q++){const p=x+Math.round(dx*q/n),r=y+Math.round(dy*q/n);if(p<0||r<0||p>=W||r>=Hh){if(stormy&&env.sky&&(T[i]===CLOUD||T[i]===VAPR)&&r>=0&&r<Hh){const j=r*W+(p<0?W-1:0);if(!T[j])swap(i,j);return true;} /* the weather goes round the world */if(env.sky||edges&&beyond(p,r)){T[i]=0;K[i]=AMB[y];return true;}break;}const j=r*W+p,t=T[j];if(!t)to=j;else if(F[j]||PH[t]!==3&&stateOf(t,K[j],j)!==3)break;}if(to>=0)swap(i,to);return true;}
 // big blasts are remembered for a while, for the rumble and for lightning in the ash; the marker just floats along with the air
 function blastMark(x,y,r){if(plumes.length>3)plumes.shift();plumes.push({x,y,r,age:0,life:320+r*4});}
 function plume(){flow();for(const p of plumes){p.age++;if(flowing){const c=Math.max(0,Math.min(PH2-1,p.y>>2))*PW+Math.max(0,Math.min(PW-1,p.x>>2));p.x+=FXN[c];p.y+=FYN[c];}}plumes=plumes.filter(p=>p.age<p.life&&p.y>0);}

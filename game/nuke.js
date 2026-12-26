@@ -24,7 +24,7 @@ function dig(x,y,r){const n=Math.ceil(r*14),out=[],gone=[];for(let q=0;q<n;q++){
   const R1=r*1.7,X0=Math.max(0,x-R1|0),X1=Math.min(W,x+R1),pick=[];for(let b=Math.max(0,y-R1|0);b<Math.min(Hh,y+R1);b++)for(let a=X0;a<X1;a++){const j=b*W+a,t=T[j];if(t&&!F[j]&&t!==FIRE&&!HARD[t]&&PH[t]!==3&&BL[t]>1000&&!IG[t]&&(b<1||!T[j-W]||!F[j-W])&&Math.hypot(a-x,b-y)<R1&&stateOf(t,K[j],j)!==3)pick.push(j);}
   const p=Math.min(.35,max/Math.max(1,pick.length));for(const j of pick)if(R()<p){const a=j%W,b=j/W|0,u=a-x,w=b-y,d=Math.hypot(u,w)||1,h=1-d/R1,v=(1.2+R()*3+h*4)*Math.min(1.3,.5+r/160),t=T[j];embers.push({x:a+.5,y:b+.5,vx:u/d*v,vy:-abs(w/d*v*.7)-R()*v*.6,t,k:Math.max(K[j],Math.min(BL[t]*.97,900+h*ML[t]*1.6*(.6+R()*.8))),l:900});put(j,0,K[j]);}}
 // they fall, lose speed and heat to the air on the way, and where they land they are ordinary grains again that heat, melt or light what they touch
-function flyEmbers(){for(const e of embers){if(--e.l<0){e.off=1;continue;}e.vy+=G*grav*.8;if(AIRM){e.vx*=.992;e.vy*=.992;e.k+=(env.K-e.k)*.0022;}const n=Math.ceil(Math.max(abs(e.vx),abs(e.vy),1));let last=-1;
+function flyEmbers(){for(const e of embers){if(--e.l<0){e.off=1;continue;}e.vy+=G*grav*.8;if(AIRM){e.vx*=.992;e.vy*=.992;e.k+=(airK()-e.k)*.0022;}const n=Math.ceil(Math.max(abs(e.vx),abs(e.vy),1));let last=-1;
     for(let q=0;q<n;q++){e.x+=e.vx/n;e.y+=e.vy/n;const X=e.x|0,Y=e.y|0;if(X<0||X>=W||Y>=Hh||Y<-400){e.off=1;break;}if(Y<0)continue;const j=Y*W+X,t=T[j];if(!t||PH[t]===3){if(!t)last=j;continue;}
       if(HARD[t]){if(t===VIB)L[j]=Math.min(3000,L[j]+4);}else{K[j]+=(e.k-K[j])*.35;warm(j);wake(j);if(F[j]===2){const b=bod.get(B[j]);if(b){b.vx+=e.vx*DN[e.t]*.5/b.m;b.vy+=e.vy*DN[e.t]*.5/b.m;b.still=0;}}}
       if(last<0||T[last])last=emptyNb(X,Y);if(last>=0){put(last,e.t,e.k);F[last]=0;VX[last]=clampV(e.vx*-.15);VY[last]=clampV(e.vy*-.1);warm(last);wake(last);}e.off=1;break;}
@@ -37,7 +37,7 @@ function shockOn(){for(const w of fronts){const d0=w.d,d1=w.d+11;w.d=d1;for(let 
       for(let d=d0;d<d1&&e>.03;d++){const X=w.x+u*d|0,Y=w.y+v*d|0;if(X<0||X>=W||Y>=Hh){e=0;w.gone[q]=1;break;}if(Y<0)continue;const j=Y*W+X,t=T[j],p=waveAt(w.r,d)*e;if((X&3)===1&&(Y&3)===1&&(!t||PH[t]===3)){const c=CI[j];if(!BLK[c])AP[c]=Math.max(AP[c],Math.min(16,p*2.4));}
         if(!t)continue;if(t===VIB){L[j]=Math.min(3000,L[j]+p*40);e=0;break;}wake(j);
         if(PH[t]===3||stateOf(t,K[j],j)===3){VX[j]=clampV(VX[j]+u*p*.3);VY[j]=clampV(VY[j]+v*p*.3);continue;}
-        if(!F[j]){const f=p*2.2/(1+Math.min(12,DN[t]));VX[j]=clampV(VX[j]+u*f);VY[j]=clampV(VY[j]+v*f-R()*f*.6);e*=stateOf(t,K[j],j)===2?.8:.95;continue;}
+        if(!F[j]){const f=p*2.2/(1+Math.min(12,DN[t]));if(WET[j]&&R()>.12){lakePush(X,Y,u*f);e*=.8;continue;} /* a grain in a lake cannot fly off by itself: its share of the push goes into the flow of the whole lake */VX[j]=clampV(VX[j]+u*f);VY[j]=clampV(VY[j]+v*f-R()*f*.6);e*=stateOf(t,K[j],j)===2?.8:.95;continue;}
         const ov=p/holdsTo(t,K[j]);
         if(F[j]===2){const b=bod.get(B[j]);if(b){const f=p*1.5,rx=X-b.x,ry=Y-b.y;b.vx+=Math.max(-.12,Math.min(.12,u*f/b.m));b.vy+=Math.max(-.12,Math.min(.12,v*f*.5/b.m));b.om+=(rx*v*.5-ry*u)*f/b.I;b.still=0;}}
         if(ov>1&&R()<Math.min(.85,(ov-1)*.45+.06)){F[j]=0;const f=Math.min(4,p*.55);VX[j]=clampV(u*f*(.6+R()*.8));VY[j]=clampV(v*f-R()*f*.5);}

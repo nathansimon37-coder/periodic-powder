@@ -5,6 +5,8 @@
 let qX=new Int32Array(4096),q0=new Int32Array(4096),q1=new Int32Array(4096),qF=new Uint8Array(4096),qS=new Uint8Array(4096),qB=new Int32Array(4096),qP=new Int32Array(4096);
 const growRuns=()=>{const g=a=>{const b=new a.constructor(a.length*2);b.set(a);return b;};qX=g(qX);q0=g(q0);q1=g(q1);qF=g(qF);qS=g(qS);qB=g(qB);qP=g(qP);};
 const root=(U,a)=>{while(U[a]!==a){U[a]=U[U[a]];a=U[a];}return a;},join=(U,a,b)=>{a=root(U,a);b=root(U,b);if(a!==b)U[a>b?a:b]=a>b?b:a;};
+// does the water of this column flow on into the next one as part of one pool? Then the waves move it
+const ranInto=(x,d,y0,y1)=>{if(runs)for(let q=x*LM;q<x*LM+LM;q++)if(runs.top[q]>=0&&runs.top[q]<=y1&&runs.bot[q]>=y0&&(d>0?runs.to:runs.from)[q]>=0)return true;return false;};
 // a hollow with water, not walls, on both sides is filled by the waves and by what falls in
 const banked=(i,d)=>{const x=i%W;for(let k=0;k<W;k++){const p=x+d*k;if(p<0||p>=W)return false;const j=i+d*k,t=T[j];if(t&&(F[j]||PH[t]!==3))return liquid(j);}return false;};
 // a bubble with water over it holds the water off with its own pressure: it rises or is closed by the waves, it is not an empty pipe to be filled
@@ -32,7 +34,7 @@ function press(){if(rust){tell();RS.press();return;}
     if(best<0||y>=below-1)return -1;const i=id(best);if(F[i]||!T[i]||stateOf(T[i],K[i],i)!==2)return -1;q0[best]++;return i;};
   const send=(i,j,vx,vy)=>{swap(i,j);WET[i]=WET[j]=0;VX[j]=vx;VY[j]=vy;S[j]=stamp;};
   for(let a=0;a<n;a++){const q=B2.get(root(qB,a));if(!q.awake)continue;const x=qX[a],y0=q0[a],y1=q1[a],vis=runny(T[id(a)],K[id(a)]),bare=qF[a]===1;if(y1-y0<2&&bare&&qS[a])continue;const firm=q.rest>q.n*.5;
-    if(qS[a])for(const d of dir>0?[1,-1]:[-1,1]){const e=x+d;if(e<0||e>=W)continue;
+    if(qS[a])for(const d of dir>0?[1,-1]:[-1,1]){const e=x+d;if(e<0||e>=W||bare&&ranInto(x,d,y0,y1))continue;
       for(let y=y1;y>=y0+(bare?2:0);y--){const j=Y(y)*W+e;if(!open(j))continue;const h=bare?y-y0:y-q.top;if(h<2||!bare&&!firm||pocket(j))continue;
         const v=Math.min(6,Math.sqrt(2*G*h))*vis;let c=(bare?.33:.62)*v+R()|0;if(!c)continue;
         for(let k=0;k<c;k++){const p=e+d*k,z=Y(y)*W+p;if(p<0||p>=W||!open(z))break;const s=bare?near(a,d,y):take(q,y);if(s<0)break;send(s,z,d*v*(.75+R()*.3),grav*R()*.3);}}}

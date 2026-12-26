@@ -73,7 +73,7 @@ function carryOut(i,n,outs,k){
     if(gas(o))for(let b=y-1;b>=0;b--){const j=b*W+x;if(!T[j])return j;if(F[j]||stateOf(T[j],K[j],j)===1)break;}return -1;}; // bubbles come up through the liquid above
   let z=0;for(const o of line){const s=e.out[o],from=z<room.length,j=from?room[z++]:spare(o);if(j<0){e.do[o]++;const c=CI[i];AP[c]=Math.min(200,AP[c]+3);continue;} // no room: the pressure rises until there is
     if(!from)F[j]=0;put(j,s[0],k);if(s[1])A[j]=s[1];if(s[2])L[j]=s[2];}
-  for(;z<room.length;z++){const j=room[z];put(j,0,env.K);F[j]=0;}
+  for(;z<room.length;z++){const j=room[z];put(j,0,airK());F[j]=0;}
   return true;}
 
 // what comes out, written with the cell values the rules look at

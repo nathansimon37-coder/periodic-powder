@@ -92,7 +92,7 @@ function sound(on=true){ // once per frame
     if(ears%4===0){const s=7;scanAt=(scanAt+3)%s;const add=(q,i,v)=>{q.n+=v;q.ax+=(i%W)*v;q.ay+=(i/W|0)*v;};for(const k of ['fire','steam','rumble']){const q=tl[k];q.n=q.ax=q.ay=0;}
       for(let i=scanAt;i<NC;i+=s){const t=T[i];if(!t)continue;if(t===FIRE)add(tl.fire,i,s);else if((t===I.WOOD||t===I.PLANT)&&K[i]>560)add(tl.fire,i,s*.6);else if(t===WATER){if(!F[i]&&K[i]>boilAt(WATER,LP[CI[i]])-4&&stateOf(t,K[i],i)===2)add(tl.steam,i,s);}else if(t===PLAS)add(tl.rumble,i,s*.2);else if(t===I.STONE&&!F[i]&&K[i]>1500)add(tl.rumble,i,s*.25);}
       if(plumes.length)for(const p of plumes)add(tl.rumble,(Math.max(0,Math.min(Hh-1,p.y|0)))*W+Math.max(0,Math.min(W-1,p.x|0)),p.r*22*Math.max(0,1-p.age/p.life));for(const h of holeList)add(tl.rumble,h.y*W+h.x,h.h*40);}
-    let blow=abs(wind)*2.2,bx=view.x+W/view.z/2,by=view.y+Hh/view.z/3;{let m=0,c=0;for(let q=ears%5;q<AU.length;q+=5){const v=abs(AU[q])+abs(AV[q])+(flowing?(abs(FXN[q])+abs(FYN[q]))*.1:0);if(v>m){m=v;c=q;}}if(m>.12&&m*.12>blow){blow=Math.min(1,m*.12);bx=c%PW*4;by=(c/PW|0)*4;}}
+    let blow=abs(wind)*2.2,bx=view.x+W/view.z/2,by=view.y+Hh/view.z/3;{let m=0,c=0;for(let q=ears%5;q<AU.length;q+=5){const v=abs(AU[q])+abs(AV[q])+(flowing?(abs(FXN[q])+abs(FYN[q]))*(stormy?1:.1):0);if(v>m){m=v;c=q;}}if(m>.12&&m*.12>blow){blow=Math.min(1,m*.12);bx=c%PW*4;by=(c/PW|0)*4;}}
     let mix=0;const set=(k,lv)=>{const q=tl[k];if(q.v>0){const r=q.v;q.gx=q.x/r;q.gy=q.y/r;}q.g+=(lv-q.g)*(lv>q.g?.45:.12);if(q.g<.002)q.g=0;mix+=q.g;A.setLoop(k,q.g*A.duck,q.gx??W/2,q.gy??Hh/2);};
     for(const k of ['fire','steam','rumble']){const q=tl[k];if(q.n){q.gx=q.ax/q.n;q.gy=q.ay/q.n;}}
     const c=(v,k,m)=>Math.min(m,Math.sqrt(v)*k);

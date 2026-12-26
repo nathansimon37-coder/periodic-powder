@@ -94,4 +94,5 @@ function douse(wet,cx,cy,r){const cols=new Map();for(const j of wet){const x=j%W
   // a wave carries its water along in proportion to its height, so the ring sets off outward instead of just sinking
   const push=(p,v)=>{if(p<0||p>=W)return;for(let z=p*LM;z<p*LM+LM;z++)if(rust){RVv()[z]+=v;}else if(runs)runs.v[z]+=v;};
   for(const [p,y] of added)push(p,(p<cx?-1:1)*Math.min(.5,1.25*y/26));}
-let rvV=null,splashes=null;const RVv=()=>rvV&&rvV.length===W*LM?rvV:rvV=new Float32Array(MEMO.buffer,MAP.at.RV,W*LM);
+let rvV=null,splashes=null;let rtV=null,rbV=null;const RTv=()=>rtV&&rtV.length===W*LM?rtV:rtV=new Int32Array(MEMO.buffer,MAP.at.RT,W*LM),RBv=()=>rbV&&rbV.length===W*LM?rbV:rbV=new Int32Array(MEMO.buffer,MAP.at.RB,W*LM);
+const RVv=()=>rvV&&rvV.length===W*LM?rvV:rvV=new Float32Array(MEMO.buffer,MAP.at.RV,W*LM);

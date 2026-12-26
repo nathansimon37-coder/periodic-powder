@@ -23,6 +23,7 @@ vars!(vW 0, vH 1, tick 2, grav 3, vedges 4, vsky 5, vox 6, envK 7, atm 8, LPA 9,
 // open sides of the world: 1 top, 2 right, 4 bottom, 8 left
 #[inline(always)] pub fn ajar(m: i32) -> bool { vedges() as i32 & m != 0 }
 #[inline(always)] pub fn beyond(x: i32, y: i32) -> bool { vedges() != 0.0 && !(y < 0 && !ajar(1) || x >= W() && !ajar(2) || y >= H() && !ajar(4) || x < 0 && !ajar(8)) }
+#[inline(always)] pub fn NUMV(i: usize) -> f64 { unsafe { *((VARS + i * 8) as *const f64) } }
 #[inline(always)] pub fn setv(i: usize, v: f64) { unsafe { *((VARS + i * 8) as *mut f64) = v } }
 #[inline(always)] pub fn W() -> i32 { vW() as i32 }
 #[inline(always)] pub fn H() -> i32 { vH() as i32 }

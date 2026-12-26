@@ -8,7 +8,7 @@ function stampPic(s){const c=document.createElement('canvas');c.width=s.w;c.heig
 function stampTake(x0,y0,x1,y1,cut){if(x0>x1)[x0,x1]=[x1,x0];if(y0>y1)[y0,y1]=[y1,y0];x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(W-1,x1);y1=Math.min(Hh-1,y1);const w=x1-x0+1,h=y1-y0+1;if(w<2&&h<2)return null;const n=w*h,s={w,h,T:new Uint8Array(n),K:new Float32Array(n),L:new Float32Array(n),C:new Uint8Array(n),F:new Uint8Array(n),A:new Uint8Array(n),B:new Uint16Array(n),folk:[]};let any=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y0+y)*W+x0+x,j=y*w+x;s.K[j]=K[i];if(!T[i])continue;any++;s.T[j]=T[i];s.L[j]=L[i];s.C[j]=C[i];s.F[j]=F[i];s.A[j]=A[i];if(F[i]===2)s.B[j]=B[i];}
   s.folk=folkCopy(folk.filter(p=>p.x>=x0&&p.x<=x1&&p.y-8>=y0-2&&p.y<=y1+1)).map(p=>{p.x-=x0;p.y-=y0;if(p.rag)for(const q of p.rag){q[0]-=x0;q[1]-=y0;}return p;});if(!any&&!s.folk.length)return null;
-  if(cut){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x;if(T[i])put(i,0,env.K);F[i]=0;}const gone=new Set(s.folk.map(p=>p.id));folk=folk.filter(p=>!gone.has(p.id));}
+  if(cut){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x;if(T[i])put(i,0,airK());F[i]=0;}const gone=new Set(s.folk.map(p=>p.id));folk=folk.filter(p=>!gone.has(p.id));}
   return stampPic(s);}
 // turned a quarter to the right, or mirrored left to right
 function stampTurn(s,mirror){const {w,h}=s,W2=mirror?w:h,H2=mirror?h:w,o={...s,w:W2,h:H2,folk:folkCopy(s.folk)},to=(x,y)=>mirror?y*w+w-1-x:x*h+h-1-y;for(const k of 'TKLCFAB'){const a=s[k],b=o[k]=new a.constructor(a.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++)b[to(x,y)]=a[y*w+x];}

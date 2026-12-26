@@ -3,7 +3,7 @@ const VAPR=I.VAPR,CLOUD=I.CLOUD,SMOK=I.SMOK,PLAS=I.PLAS,MAGN=I.MAGN,SOIL=I.SOIL,
 let HU,CU,QC,FXN,FYN,flowing=false,GXM,GYM,HXM,HYM,magnetic=false,magCells=0,magSeen=0,bolts=[],plumes=[],flash=0,day=1,wind=0;
 function coarse(){const n=PW*PH2;HU=spot('HU',Uint8Array,n);CU=spot('CU',Uint8Array,n);QC=spot('QCM',Float32Array,PW);FXN=spot('FXN',Float32Array,n);FYN=spot('FYN',Float32Array,n);flowReset(n);GXM=spot('GXM',Float32Array,n);GYM=spot('GYM',Float32Array,n);HXM=spot('HXM',Float32Array,n);HYM=spot('HYM',Float32Array,n);magnetic=flowing=false;bolts=[];plumes=[];flash=0;ambient();}
 // air temperature by height: outdoors it gets colder as you go up, and follows the sun
-function ambient(){day=env.sky?.5+.5*Math.sin(tick/1500+.9):1;if(!AMB||AMB.length!==Hh)AMB=spot('AMB',Float32Array,Hh);for(let y=0;y<Hh;y++)AMB[y]=env.K+(env.sky?4*(day-.5)-env.lapse*(1-y/Hh):0);}
+function ambient(){day=env.sky?Math.max(0,Math.min(1,.5+.5*Math.sin(tick/1500+.9)+sunShift())):1;const warm=airK();if(!AMB||AMB.length!==Hh)AMB=spot('AMB',Float32Array,Hh);for(let y=0;y<Hh;y++)AMB[y]=warm+(env.sky?4*(day-.5)-env.lapse*(1-y/Hh):0);}
 // how many cells in 16 can be water vapour before the air is full: doubles about every 10 degrees, like the real curve
 const holds=k=>2.2*Math.exp((k-293)/14.4);
 const airy=()=>atm>.05&&atm<20;
@@ -90,6 +90,8 @@ function weather(){
   if(tick%4===2){for(let c=0;c<HU.length;c++)if(RUN[CT[c]])HU[c]=CU[c]=0;for(let t0=0;t0<NT;t0++){if(!RUN[t0])continue;const x0=(t0%TW)<<4,y0=(t0/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++){const t=T[i];if(t===VAPR)HU[CI[i]]++;else if(t===CLOUD)CU[CI[i]]++;}}
     for(let a=0;a<PW;a++){let s=0,low=-1;for(let b=0;b<PH2;b++)if(CU[b*PW+a]>4){s+=CU[b*PW+a];low=b;}QC[a]=Math.max(0,QC[a]+(s>30?Math.min(160,s-30)*.00017:-.006));if(QC[a]>1&&R()<.05){for(let z=Math.max(0,a-9);z<Math.min(PW,a+10);z++)QC[z]*=.15;zap(a*4+(R()*4|0),Math.min(Hh-2,low*4+3));}}
     if(plumes.length&&R()<.012){const p=plumes[0];if(p.r>40&&p.age>40&&p.age<p.life*.3)zap(Math.max(0,Math.min(W-1,p.x+(R()-.5)*p.r|0)),Math.max(1,p.y|0),p.r|0);}}
-  wind=env.sky?.13*Math.sin(tick/1100)+.05*Math.sin(tick/310):0;
-  if(env.sky&&tick%2===0&&day>.35)for(let q=0;q<W/4;q++){const x=R()*W|0;for(let y=0;y<Hh;y++){const i=y*W+x,t=T[i];if(!t||t===VAPR)continue;if(t===CLOUD||t===SMOK){if(R()<.12)break;continue;}if(PH[t]===3)continue;if(K[i]<env.K+16*day)K[i]+=.9*HS[t];break;}}
+  wind=env.sky?.13*Math.sin(tick/1100)+.05*Math.sin(tick/310):0;storm();
+  const warmTo=airK()+16*day;if(env.sky&&tick%2===0&&day>.35)for(let q=0;q<W/4;q++){const x=R()*W|0;for(let y=0;y<Hh;y++){const i=y*W+x,t=T[i];if(!t||t===VAPR)continue;if(t===CLOUD||t===SMOK){if(R()<.12)break;continue;}if(PH[t]===3)continue;if(K[i]<warmTo)K[i]+=.9*HS[t];break;}}
+  // what is warmer than a cold sky gives its heat away to it, which is how ponds freeze over
+  if(env.sky&&AIRM&&tick%2===0&&(wx.season>=0||wx.heat<0))for(let q=0;q<W/3;q++){const x=R()*W|0;for(let y=0;y<Hh;y++){const i=y*W+x,t=T[i];if(!t||PH[t]===3||stateOf(t,K[i],i)===3)continue;const d=K[i]-AMB[y];if(d>1&&d<60)K[i]-=Math.min(d*.5,2.4*HS[t]);break;}}
   plume();magSeen=magCells;magCells=0;magnets();}

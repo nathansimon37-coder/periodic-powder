@@ -1,5 +1,5 @@
 /* ---------- maps: whole places that fill the world. Everything is built from ordinary grains, so it burns, bends, floods and falls like anything else ---------- */
-const mason=(x0,y0,x1,y1,k,f=0,o={})=>{const t=k?I[k]:0;x0=Math.max(0,Math.round(x0));y0=Math.max(0,Math.round(y0));x1=Math.min(W,Math.round(x1));y1=Math.min(Hh,Math.round(y1));for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x;put(i,t,o.K||env.K);if(!t)continue;F[i]=M[t].fix?1:f;if(o.L)L[i]=o.L;}};
+const mason=(x0,y0,x1,y1,k,f=0,o={})=>{const t=k?I[k]:0;x0=Math.max(0,Math.round(x0));y0=Math.max(0,Math.round(y0));x1=Math.min(W,Math.round(x1));y1=Math.min(Hh,Math.round(y1));for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x;put(i,t,o.K||airK());if(!t)continue;F[i]=M[t].fix?1:f;if(o.L)L[i]=o.L;}};
 const stretch=(x0,y0,x1,y1,wide,k,f)=>{const n=Math.max(abs(x1-x0),abs(y1-y0))*2|0;for(let q=0;q<=n;q++){const x=x0+(x1-x0)*q/n,y=y0+(y1-y0)*q/n;mason(x,y,x+wide,y+wide,k,f);}};
 // one building: steel columns, reinforced floors, glass outside. The base stands on the ground, nothing is nailed down
 function tower2(x,g,w,floors,o={}){const h=o.h||12,top=g-floors*h;for(let q=0;q<floors;q++){const y=g-(q+1)*h;mason(x+1,y,x+w-1,y+2,'CONC',2);mason(x+2,y+1,x+w-2,y+2,'STEEL',2);
