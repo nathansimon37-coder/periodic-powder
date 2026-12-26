@@ -9,8 +9,8 @@ pub const DX: [i32; 8] = [1, -1, 0, 0, 1, 1, -1, -1]; pub const DY: [i32; 8] = [
 #[inline(always)] fn thick() -> f64 { let a = atm(); if a > 50.0 { 50.0 } else if a < 0.05 { 0.05 } else { a } }
 #[inline(always)] fn density(t: i32, k: f64, s: i32) -> f64 { if t == 0 { AIRM() * 0.0122 / k * thick() } else if s == 3 { MS.g(t) * 0.0122 / k * thick() } else { DN.g(t) } }
 #[inline(always)] fn is(t: i32, v: f64) -> bool { t as f64 == v }
-fn flo(v: f64) -> f64 { unsafe { 0.07f64.max(1f64.min(1.0 - 0.3 * log10(v / 3.0))) } }
-pub fn runny(t: i32, k: f64) -> f64 { let rock = is(t, vSTONE()) || is(t, vGLASS()) || is(t, vSAND()); if t == 16 { return flo(if k > 432.0 { 50000.0 * unsafe { exp(-(k - 432.0) / 90.0) } } else { 11.0 }); } if rock { return flo(VSC.g(t) * unsafe { exp(12000.0 * (1.0 / k.max(900.0) - 1.0 / ML.g(t))) }); } FLO.g(t) }
+fn flo(v: f64) -> f64 { unsafe { (if v > 60000.0 { 0.015f64 } else { 0.07 }).max(1f64.min(1.0 - 0.3 * log10(v / 3.0))) } }
+pub fn runny(t: i32, k: f64) -> f64 { if VTH.g(t) > 0.0 { return flo(VSC.g(t) * unsafe { exp(-(k - 293.0) / VTH.g(t)) }); } let rock = is(t, vSTONE()) || is(t, vGLASS()) || is(t, vSAND()); if t == 16 { return flo(if k > 432.0 { 50000.0 * unsafe { exp(-(k - 432.0) / 90.0) } } else { 11.0 }); } if rock { return flo(VSC.g(t) * unsafe { exp(12000.0 * (1.0 / k.max(900.0) - 1.0 / ML.g(t))) }); } FLO.g(t) }
 #[inline(always)] pub fn swap(i: i32, j: i32) { let (ti, tj) = (CT.g(CI.g(i)), CT.g(CI.g(j))); AW.s(ti, 30); AW.s(tj, 30); let (a, b) = (T.g(i), T.g(j)); if WETT.g(a) != 0 || WETT.g(b) != 0 { LQ.s(ti, 1); LQ.s(tj, 1); }
   let (ka, kb) = (K.g(i), K.g(j)); let v = ka - kb; if v > 4.0 || v < -4.0 { HA.s(ti, 12); HA.s(tj, 12); } T.s(i, b); T.s(j, a); K.s(i, kb); K.s(j, ka);
   for z in [L, VX, VY] { let v = z.g(i); z.s(i, z.g(j)); z.s(j, v); } for z in [C, F, A, MELT] { let v = z.g(i); z.s(i, z.g(j)); z.s(j, v); } S.s(j, stamp() as i32); }
@@ -26,6 +26,11 @@ fn clings(i: i32, x: i32, yy: i32, t: i32, gr: i32) -> bool { if !earth(t) { ret
   if R() < 0.12 { let y = yy - gr; let up = y - gr; if up >= 0 && up < h && T.g(up * w + x) != 0 { let e = if R() < 0.5 { 1 } else { -1 }; for d in [e, -e] { let a = x + d; if a >= 0 && a < w && T.g(y * w + a) == 0 { swap(i, y * w + a); return true; } } } } false }
 fn hangs(x: i32, y: i32, t: i32, gr: i32) -> bool { let (w, h) = (W(), H()); let yy = y + gr; if yy < 0 || yy >= h || T.g(yy * w + x) != 0 { return false; }
   for e in [-1, 1] { for n in 1..6 { let a = x + e * n; if a < 0 || a >= w { break; } let j = y * w + a; if !damp(j, t) && F.g(j) == 0 { break; } let z = yy * w + a; let u = T.g(z); if F.g(j) != 0 || u != 0 && F.g(z) != 0 { return true; } if u != 0 && st(z) == 1 { let mut q = z; let mut n = 0; loop { q += w * gr; if q < 0 || q >= w * h { return true; } let v = T.g(q); if v == 0 { break; } n += 1; if F.g(q) != 0 || n > 7 { return true; } } } } } false }
+fn sticks(i: i32, x: i32, y: i32, t: i32, k: f64, gr: i32, vx: f64, vy: f64) -> bool { let (w, h) = (W(), H()); let ru = runny(t, k); let thick = ru < 0.65; if vx.abs() > 1.5 || vy.abs() > if ru < 0.3 { 4.5 } else if thick { 2.5 } else { 1.0 } { return false; }
+  let yy = y + gr; let up = y - gr; if !thick && (up >= 0 && up < h && T.g(up * w + x) == t || yy >= 0 && yy < h && T.g(yy * w + x) == t) { return false; }
+  let reach = if !thick { 1 } else if ru < 0.3 { 4 } else { 2 }; let mut best = 99; for (dx, dy) in [(-1, 0), (1, 0), (0, -gr)] { for q in 1..=reach { let (a, b) = (x + dx * q, y + dy * q); if a < 0 || b < 0 || a >= w || b >= h { break; } let j = b * w + a; let u = T.g(j); if u == 0 { break; } if F.g(j) != 0 || st(j) == 1 { if q < best { best = q; } break; } if u != t { break; } } }
+  if best == 99 { return false; } VX.s(i, 0.0); VY.s(i, 0.0); let open = yy >= 0 && yy < h && T.g(yy * w + x) == 0;
+  if R() < 1.0 - (1.0 - STK.g(t)) * (best * best) as f64 { if thick && open && STK.g(t) < 0.99 { wake(i); } return true; } if open { swap(i, yy * w + x); return true; } thick && yy >= 0 && yy < h && F.g(yy * w + x) == 0 && T.g(yy * w + x) == t }
 fn impact(x: i32, y: i32, v: f64, den: f64, gr: i32) { let (w, h) = (W(), H()); IMP.add(x, v * den.min(14.0) * 0.03); if v.abs() < 1.4 { return; } unsafe { tally(0, x as f64, y as f64, v.abs() * 2f64.min(0.3 + den * 0.2)); }
   for _ in 0..2 { let d = (if R() < 0.5 { -1 } else { 1 }) * (1 + (R() * 4.0) as i32); let a = x + d; if a < 0 || a >= w { continue; }
     for q in -3..4 { let b = y + q * gr; let j = b * w + a; if b < 1 || b >= h - 1 { continue; } if liquid(j) { if T.g(j - w * gr) == 0 && R() < 0.9f64.min(den * 0.12) { VY.s(j, -v * (0.12 + R() * 0.35)); VX.s(j, sgn(d as f64) * (0.2 + R() * 0.5) * v.abs()); } break; } } } }
@@ -58,16 +63,18 @@ fn drift(i: i32, x: i32, y: i32, u: f64, w: f64) -> bool { let dx = (u + R()).fl
   if magnetic && FERROT.g(t) != 0.0 && k < CURIET.g(t) { vx += GXM.g(pc) * FERROT.g(t); vy += GYM.g(pc) * FERROT.g(t); }
   let thin = if AIRM() != 0.0 { if den < 0.4 { 0.06 } else { 0.004 } } else { 0.0 }; vx = clampV(vx * (1.0 - thin)); vy = clampV(vy * (1.0 - thin));
   if gr != 0 && L.g(i) >= 1.0 && L.g(i) < 2.5 && earth(t) && vx.abs() < 0.3 && VY.g(i).abs() < 0.1 && hangs(x, y, t, gr) { VX.s(i, 0.0); VY.s(i, 0.0); return; }
+  if gr != 0 && s == 2 && STK.g(t) > 0.0 && WET.g(i) == 0 && sticks(i, x, y, t, k, gr, vx, vy) { return; }
   if gr != 0 && !light && vx.abs() < 0.6 && vy * gf < 1.0 && vy * gf >= 0.0 { let yy = y + gr; let floor = yy < 0 || yy >= h; let j = yy * w + x;
     if floor || T.g(j) != 0 && !canEnter(j, den, s) {
       if is(t, vFLUB()) && VY.g(i) * gf > 0.5 { VY.s(i, -VY.g(i)); return; } VX.s(i, vx * if s == 2 { 0.9 } else { 0.4 }); VY.s(i, 0.0);
       if s == 2 && !floor && F.g(j) == 0 && WET.g(j) == 0 && (VY.g(j) * gf > 0.12 || y + 2 * gr >= 0 && y + 2 * gr < h && T.g(j + w * gr) == 0) && st(j) == 2 { VY.s(i, VY.g(j)); VX.s(i, vx); return; }
       if L.g(i) >= 1.0 && clings(i, x, yy, t, gr) { return; }
+      if s == 2 && VTH.g(t) > 0.0 && WET.g(i) == 0 && R() > runny(t, k) { return; }
       if !floor { let u = T.g(j); if F.g(j) == 0 && st(j) == 2 && s == 2 && u != t && DN.g(u) < den { return; }
         let d = if R() < 0.5 { 1 } else { -1 }; for e in [d, -d] { let a = x + e; if a >= 0 && a < w && canEnter(yy * w + a, den, s) && (F.g(y * w + a) == 0 || F.g(j) == 0) { VX.s(i, e as f64 * 0.3); VY.s(i, gf * 0.5); swap(i, yy * w + a); return; } } }
       if s == 2 { let lj = if x > 0 { j - 1 } else { j }; let rj = if x < w - 1 { j + 1 } else { j };
         if !floor && WET.g(i) != 0 && WET.g(j) != 0 && (WET.g(lj) != 0 || F.g(lj) != 0) && (WET.g(rj) != 0 || F.g(rj) != 0) { return; }
-        let ru = runny(t, k); let d = if R() < 0.5 { 1 } else { -1 }; let mut c = i; let n = if ru > 0.7 { 4 } else { 1 }; if ru <= 0.7 && R() > 0.2 + ru * 0.35 { return; }
+        let ru = runny(t, k); let d = if R() < 0.5 { 1 } else { -1 }; let mut c = i; let n = if ru > 0.7 { 4 } else { 1 }; if ru <= 0.7 && R() > if VTH.g(t) > 0.0 { ru * 0.8 } else { 0.2 + ru * 0.35 } { return; }
         for q in 1..=n { let a = x + d * q; if a < 0 || a >= w { break; } let m = y * w + a; if T.g(m) != 0 && (T.g(m) == t || !canEnter(m, den, s)) { break; } swap(c, m); c = m; } } return; } }
   let ji = jit(); let ix = (vx + sgn(vx) * ji) as i32; let iy = (vy + sgn(vy) * ji) as i32; let n = ix.abs().max(iy.abs()); VX.s(i, vx); VY.s(i, vy); if n == 0 { return; } let (mut c, mut a, mut b) = (i, x, y); let nf = n as f64;
   for q in 1..=n { let p = x + round((ix * q) as f64 / nf); let r = y + round((iy * q) as f64 / nf); if r < 0 && ajar(1) { T.s(c, 0); K.s(c, envK()); return; }

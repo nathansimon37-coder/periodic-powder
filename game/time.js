@@ -15,7 +15,7 @@ function tmSwap(d){const live=tmFields(),u8=new Uint8Array(d.b),u16=new Uint16Ar
   for(let q=0;q<d.r.length;q+=3){const t=d.r[q],z=d.r[q+1],x0=(t%TW)<<4,y0=(t/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);AW[t]=Math.max(AW[t],3);HA[t]=Math.max(HA[t],3);
     if(z===8){const s=tmSh.v;let p=d.r[q+2];for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++){const a=i8[p],b=i8[p+1];i8[p++]=s[i*2];i8[p++]=s[i*2+1];s[i*2]=a;s[i*2+1]=b;VX[i]=a/14;VY[i]=b/14;}continue;}
     const a=live[z],s=tmSh.f[z],o=TMB[z]===1?u8:TMB[z]===2?u16:f32;let p=d.r[q+2]/TMB[z];for(let y=y0;y<y1;y++)for(let i=y*W+x0,e=i+x1-x0;i<e;i++){const v=o[p];o[p++]=s[i];s[i]=v;a[i]=v;}}
-  const m=d.m;d.m=tmNow;tmNow=m;}
+  ripClear();const m=d.m;d.m=tmNow;tmNow=m;}
 const tmBack=()=>{const d=tmPast.pop();if(!d)return false;tmSwap(d);tmAhead.push(d);return true;},tmForth=()=>{const d=tmAhead.pop();if(!d)return false;tmSwap(d);tmPast.push(d);return true;};
 function tmBegin(){if(tmOn||mouse.down)return tmOn;if(!tmSh||!tmPast.length)return false;tmFull=true;tmTake();tmOn=true;bod.clear();return true;}
 // time runs on from here: hand everything back to the physics

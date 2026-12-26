@@ -5,7 +5,7 @@ const LM: i32 = 4;
   for a in 0..n { OT.s(a, RT.g(a)); OB.s(a, RB.g(a)); OV.s(a, RV.g(a)); OA.s(a, RA.g(a)); RT.s(a, -1); RB.s(a, 0); RTO.s(a, -1); RFR.s(a, -1); RDP.s(a, 0.0); RV.s(a, 0.0); RA.s(a, 0.0); RDM.s(a, 0.0); }
   let Y = |y: i32| if up { y } else { h - 1 - y }; let solid = |j: i32| T.g(j) > 0 && (F.g(j) > 0 || st(j) == 1);
   for x in 0..w { let (mut l, mut top, mut dep, mut gap, mut last, mut prev) = (0, -1, 0, 0, 0, false);
-    macro_rules! close { () => { if top >= 0 && dep >= 2 { let q = x * LM + l; RT.s(q, top); RB.s(q, last); RDP.s(q, dep as f64); let i0 = Y(top) * w + x; let t = T.g(i0); let ru = runny(t, K.g(i0)); RDM.s(q, if ru < 0.3 { 0.85 } else if ru < 0.75 { 0.985 } else if METAL.g(t) != 0 { 0.993 } else { 0.9985 });
+    macro_rules! close { () => { if top >= 0 && dep >= 2 && !(VTH.g(T.g(Y(top) * w + x)) > 0.0 && runny(T.g(Y(top) * w + x), K.g(Y(top) * w + x)) < 0.3) { let q = x * LM + l; RT.s(q, top); RB.s(q, last); RDP.s(q, dep as f64); let i0 = Y(top) * w + x; let t = T.g(i0); let ru = runny(t, K.g(i0)); RDM.s(q, if ru < 0.3 { 0.85 } else if ru < 0.75 { 0.985 } else if METAL.g(t) != 0 { 0.993 } else { 0.9985 });
         for y in top..=last { let i = Y(y) * w + x; if liquid(i) { WET.s(i, 1); } } if had { for z in x * LM..x * LM + LM { if OT.g(z) >= 0 && OT.g(z) - 6 <= last && OB.g(z) >= top - 6 { RV.s(q, OV.g(z)); RA.s(q, OA.g(z)); break; } } } l += 1; } top = -1; dep = 0; gap = 0; } }
     let mut y = 0; while y < h && l < LM { let i = Y(y) * w + x; let t = T.g(i);
       if LQ.g((Y(y) >> 4) * tw + (x >> 4)) == 0 { close!(); let g = Y(y); y += if up { 15 - (g & 15) } else { g & 15 }; if y >= h - 1 { break; } prev = solid(Y(y) * w + x); y += 1; continue; }

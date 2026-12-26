@@ -4,7 +4,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 f = lambda s, t: [(k, t) for k in s.split()]
 MAXC = 1250000; MAXQ = 100000; MAXT = 1 << 14; MAXL = 1 << 14
 GROUPS = [ # (names and types, entries each)
-    (f('ML BL DN MS SB HCV LF LV WM WB BNC FLO VSC CO IG', 'F32') + f('PH FIX WETT METAL HARD NOBLE BUSY OWN', 'U8') + f('STR1 FERROT CURIET', 'F64'), 256),
+    (f('ML BL DN MS SB HCV LF LV WM WB BNC FLO VSC CO IG STK VTH', 'F32') + f('PH FIX WETT METAL HARD NOBLE BUSY OWN', 'U8') + f('STR1 FERROT CURIET', 'F64'), 256),
     (f('RXP', 'F64') + f('COLF BODF', 'U8'), 65536), (f('COLT', 'F64'), 65536 * 3), (f('BODT', 'F64'), 65536 * 6), (f('TXF HXF', 'F32'), 256 * 4096), (f('HASHT', 'F32'), 4096),
     (f('THINT', 'F64') + f('TXOK', 'U8'), 256), (f('TINT', 'F64'), 4 * 256 * 3), (f('TINF', 'U8'), 4 * 256), (f('HOTCT', 'F64'), 128 * 3), (f('ACC', 'F32'), MAXQ * 3), (f('GLOWI', 'U8'), MAXQ * 4), (f('IMG', 'U8'), MAXC * 4), (f('GA GB', 'F32') + f('GASI', 'U8'), MAXC + 32768), (f('MASK', 'U8'), MAXC),
     (f('AW RUN HA HRUN LQ HOTT SEEN', 'U8'), MAXT),

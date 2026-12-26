@@ -15,7 +15,7 @@ const T0SOFT=[];for(const k of ['SAND','SOIL','ASH','PLANT','SALT','GOO','RUST']
 // what happened since the last frame
 const ev=[],tl={};for(const k of ['sand','tink','water','rain','fire','steam','wind','hum','rumble'])tl[k]={v:0,x:0,y:0,n:0,g:0,ax:0,ay:0};
 const heard=(k,x,y,e,o)=>{if(!au||mute&&!au.off)return;const q=ev.find(q=>q.k===k&&q.o===o);if(q&&k!=='knock'){q.n++;q.e2+=e;if(e>q.e){q.e=e;q.x=x;q.y=y;}return;}if(ev.length<40)ev.push({k,x,y,e,e2:e,n:1,o,under:k==='boom'?drowned(x,y):undefined});};
-const tally=(k,x,y,v)=>{const q=tl[k];q.v+=v;q.x+=x*v;q.y+=y*v;};
+const tally=(k,x,y,v)=>{if(v>LANDS&&k!=='hum'&&k!=='wind'&&k!=='fire'){const i=(y|0)*W+(x|0);if(i>=0&&i<NC)ripHit(x|0,y|0,v,k==='water'||k==='rain'?.001:Math.min(.05,DN[T[i]]*.004));}const q=tl[k];q.v+=v;q.x+=x*v;q.y+=y*v;};
 
 /* the shape of the place: rays from the source find the walls, their distance and what they are made of */
 const drowned=(x,y)=>{x|=0;y|=0;let wet=0,n=0;for(let b=-2;b<3;b++)for(let a=-2;a<3;a++){const p=x+a,q=y+b;if(p<0||q<0||p>=W||q>=Hh)continue;const j=q*W+p;if(F[j])continue;n++;if(liquid(j))wet++;}return n>4&&wet/n>.6;};
