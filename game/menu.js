@@ -27,6 +27,7 @@ const plain=m=>m.id!==FIRE&&!HARD[m.id]&&m.tab!=='sf',melts=m=>!PH[m.id]&&m.bl>m
 const firm=m=>STR[m.id]&&m.phase!==3&&m.phase!==2&&!FIX[m.id]&&!(m.ml<ROOMT)?STR[m.id][0]:null,firmText=(v,m)=>v>1e8?'unbreakable':`${v===2600||v===1200||m.made?'about ':''}${+(v/STR[I.STEEL][0]*100).toPrecision(2)}% of steel`;
 const SORTS={'':['Usual order'],
   str:['Strength, soft to hard',firm,firmText,1],
+  slip:['Grip, slippery to grippy',m=>firm(m)!==null?slickOf(m.id,ROOMT):m.id===WATER?slickOf(WATER,268):null,(v,m)=>(+v.toPrecision(2))+(m.id===WATER?' as ice':'')+' on steel',1],
   duc:['Stretch before it breaks',m=>firm(m)!==null&&firm(m)<1e8?DUC[m.id]:null,v=>v?+(+v).toPrecision(2)+'%':'none, it snaps'],
   den:['Density',m=>m.den>0&&m.den<100?m.den:null,v=>big(v)+' g/cm³'],
   mj:['Energy per kilo',m=>MJ[m.id]?MJ[m.id][0]:null,(v,m)=>big(v)+' MJ/kg, '+{x:'exploding',b:'burning',f:'splitting',a:'with matter'}[MJ[m.id][1]]],

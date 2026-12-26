@@ -257,8 +257,8 @@ function touches(b){
   let l=out;if(out.length>30){l=[];const st=out.length/28;let a=out[0],z=out[0],t=out[0],w=out[0];for(const p of out){if(p.px<a.px)a=p;if(p.px>z.px)z=p;if(p.py<t.py)t=p;if(p.py>w.py)w=p;}for(let q=0;q<28;q++)l.push(out[q*st|0]);l.push(a,z,t,w);l=[...new Set(l)];}
   for(const p of l){let nx=0,ny=0;for(let dy=-2;dy<3;dy++)for(let dx=-2;dx<3;dx++)if(solidFor(p.gx+dx,p.gy+dy,b.id)){nx-=dx;ny-=dy;}
     let m=Math.hypot(nx,ny);if(m<1||(nx*p.ox+ny*p.oy)/m>-.2){nx=-p.ox;ny=-p.oy;m=1;}p.nx=nx/m;p.ny=ny/m;p.deep=solidFor(Math.round(p.px),Math.round(p.py),b.id);
-    const j=p.gx>=0&&p.gy>=0&&p.gx<W&&p.gy<Hh?p.gy*W+p.gx:-1;p.j=j;p.o=j>=0&&F[j]===2?bod.get(B[j]):null;p.jn=0;p.jt=0;}
-  return l;}
+    const j=p.gx>=0&&p.gy>=0&&p.gx<W&&p.gy<Hh?p.gy*W+p.gx:-1;p.j=j;p.o=j>=0&&F[j]===2?bod.get(B[j]):null;p.jn=0;p.jt=0;p.mu=j>=0&&!F[j]?.55:rubOf(b.t[p.i],b.k[p.i],j);}
+  greased(b,l);return l;}
 /* A blow on something that is held in place. The wall can only push back as hard as the strip around the place that was hit can bear before it shears off, all the way through.
    When the blow is harder than that a plug comes out, and the piece goes on with what is left of its momentum. A soft slug cannot push harder than it takes to squash it (see p.top),
    so lead goes through a window but flattens on steel. */
@@ -277,6 +277,14 @@ function plug(b,hits,nx,ny,force,m,share){let a=1e9,z=-1;const flat=abs(nx)>abs(
   for(const i of out){F[i]=0;VX[i]=b.vx*(1+.4*R())+(R()-.5)*.8;VY[i]=b.vy*(1+.4*R())+(R()-.5)*.8;wake(i);}
   const c=out[out.length>>1];heard(T[c]===I.GLASS?'shatter':'snap',c%W,c/W|0,Math.sqrt(out.length),T[c]===I.GLASS?0:T[c]);return true;}
 const asleep=b=>b.nap&&b.still>24&&!b.sim;
+// how well a clean, dry face of it holds on to steel (coefficient of friction). Two other faces: the product of both, measured against steel on steel
+const SLICK=new Float32Array(N).fill(.55);for(const q of 'C:.12 DIAM:.1 GLASS:.6 STONE:.55 CONC:.6 CSTN:.55 MAGN:.45 WCON:.6 WOOD:.42 PLANT:.4 BONE:.3 GEL:.8 FLUB:1.1 SALT:.4 SAND:.6 SOIL:.6 S:.45 Pb:.75 In:.8 Sn:.5 Cu:.5 BRONZE:.3 BRASS:.42 Ag:.6 Au:.65 Al:.6 Ti:.5 W:.4 Mo:.35 Cr:.4 Mg:.5 Zn:.6 Ni:.6 STAIN:.55 UNOB:.02 MITH:.2 ICE9:.1 CARB:.3 KRYP:.4 DILI:.3 TIB:.6'.split(' ')){const [k,v]=q.split(':');SLICK[I[k]]=+v;}
+const slickOf=(t,k)=>t===WATER?Math.max(.035,Math.min(.4,.035+(271-k)*.004)):SLICK[t]; // ice is slick just below freezing and grips once it is really cold
+// a film of liquid between the two keeps them apart: oil far more than water
+function filmAt(j){let f=1;const x=j%W;for(const n of [j-W,j+W,x?j-1:-1,x<W-1?j+1:-1]){if(n<0||n>=NC||F[n])continue;const t=T[n];if(t&&PH[t]!==3&&stateOf(t,K[n],n)===2)f=Math.min(f,t===WATER||t===I.BRINE?.7:viscAt(t,K[n])>15?.2:.5);}return f;}
+const rubOf=(t,k,j)=>{const u=j<0?.55:slickOf(T[j],K[j]);return Math.max(.02,Math.min(1.2,slickOf(t,k)*u/.55));};
+// the film is thinner than a grain and stays under the piece for some seconds after it has been through a puddle
+function greased(b,l){let f=1;for(const p of l)if(p.j>=0&&F[p.j])f=Math.min(f,filmAt(p.j));if(b.ft!==tick){b.film=Math.min(1,(b.film||1)+.004*(b.ft===undefined?1:Math.min(250,tick-b.ft)));b.ft=tick;}b.film=Math.min(b.film,f);if(b.film<1)for(const p of l)if(p.j<0||F[p.j])p.mu=Math.max(.02,p.mu*b.film);}
 function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts apart and apply friction
   let hitV=0;for(const p of l){p.rx=p.px-b.x;p.ry=p.py-b.y;let o=p.o;p.hard=o&&(b.vx-b.om*p.ry-o.vx+o.om*(p.py-o.y))*p.nx+(b.vy+b.om*p.rx-o.vy-o.om*(p.px-o.x))*p.ny<-.35;p.w=o=o&&o.still>8&&!p.hard?null:o; /* a piece at rest carries what lies on it like the ground does; only a real blow wakes it */p.sx=o?p.px-o.x:0;p.sy=o?p.py-o.y:0;
     const rn=p.rx*p.ny-p.ry*p.nx,rt=p.rx*p.nx+p.ry*p.ny;let a=1/b.m+rn*rn/b.I,t=1/b.m+rt*rt/b.I;if(o){const q=p.sx*p.ny-p.sy*p.nx,w=p.sx*p.nx+p.sy*p.ny;a+=1/o.m+q*q/o.I;t+=1/o.m+w*w/o.I;}p.kn=1/a;p.kt=1/t;
@@ -285,7 +293,7 @@ function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts ap
   const push=(p,x,y)=>{b.vx+=x/b.m;b.vy+=y/b.m;b.om+=(p.rx*y-p.ry*x)/b.I;const o=p.w;if(o){o.vx-=x/o.m;o.vy-=y/o.m;o.om-=(p.sx*y-p.sy*x)/o.I;if(p.hard&&Math.hypot(x,y)/o.m>.15)o.still=0;}};
   for(let it=0;it<8;it++)for(const p of l){const o=p.w,vx=b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0),vy=b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0);
     let j=(p.bias+p.away-(vx*p.nx+vy*p.ny))*p.kn;const was=p.jn;p.jn=Math.min(p.top,Math.max(0,was+j));j=p.jn-was;push(p,p.nx*j,p.ny*j);
-    const tx=-p.ny,ty=p.nx,vt=(b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0))*tx+(b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0))*ty,cap=.55*p.jn,w=p.jt;p.jt=Math.max(-cap,Math.min(cap,w-vt*p.kt));push(p,tx*(p.jt-w),ty*(p.jt-w));}
+    const tx=-p.ny,ty=p.nx,vt=(b.vx-b.om*p.ry-(o?o.vx-o.om*p.sy:0))*tx+(b.vy+b.om*p.rx-(o?o.vy+o.om*p.sx:0))*ty,cap=p.mu*p.jn,w=p.jt;p.jt=Math.max(-cap,Math.min(cap,w-vt*p.kt));push(p,tx*(p.jt-w),ty*(p.jt-w));}
   // what a loose grain takes from the piece it gets itself: it is knocked ahead, and holds nothing back any more unless something behind it stops it
   for(const p of l)if(p.soft&&p.jn>0){const v=(b.vx-b.om*p.ry)*p.nx+(b.vy+b.om*p.rx)*p.ny;if(v>-1)continue;const d=v-(VX[p.j]*p.nx+VY[p.j]*p.ny),t=Math.max(d,-p.jn/Math.min(25,DN[T[p.j]]));if(t<0){VX[p.j]+=p.nx*t;VY[p.j]+=p.ny*t;wake(p.j);}}
   // a piece whose net is alive feels each push where it lands, not as a whole
