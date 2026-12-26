@@ -129,6 +129,10 @@ sci('MIRR','Mirror','c4dcf0',6,1300,3000,{phase:1,block:1,sym:'╱'},'Throws lig
 sci('PRSM','Prism glass','b8e8f0',3.6,1500,3200,{phase:1,block:1,sym:'△'},'Heavy clear glass that bends every color by its own amount: white light goes in and a rainbow comes out. The triangle brush makes a good one. It spreads the colors wider than the best real glass, or you would hardly see it at this size.');
 mat('GEL','Ballistics gel','e6b46a',1.03,308,373,{sym:'Gel'},'Gelatin and water, made to behave like flesh when something is shot into it. It stretches out of the way, springs back, and tears where it was stretched too far. It is always one soft piece, and it melts a little above room temperature.');
 mat('BONE','Bone','eee6cf',1.9,9e9,9e9,{phase:1,sym:'Bn'},'Hard outside, a little springy inside. It takes a heavy load, then cracks and splinters.');
+sci('THUMP','Thumpite','c89a5a',2.2,9e9,9e9,{phase:1,ex:[600,11],sym:'Tp*'},'Made up. A blast that is all push and no fire: it throws things without burning them. Good behind a slug.');
+sci('RIME','Rimeburst','bfe6f2',1.4,9e9,9e9,{phase:1,ex:[500,11],sym:'Ri*'},'Made up. Goes off cold: it takes the heat out of everything it reaches. Water freezes and fires go out.');
+sci('VOIDT','Voidite','4a2f6e',4,9e9,9e9,{phase:1,ex:[700,13],sym:'Vd*'},'Made up. Leaves a hole in the air. Loose things are dragged in, then the air slams back.');
+sci('STORM','Stormite','e8dc50',2.6,9e9,9e9,{phase:1,ex:[450,9],sym:'St*'},'Made up. Bursts into lightning in every direction. The bolts lean toward metal and put a current through it.');
 const ML=f32(),BL=f32(),DN=f32(),MS=f32(),PH=u8(),CO=f32(),CD=f32(),RD=f32(),IG=f32(),HT=f32(),BR=f32(),PR=u8(),FIX=u8(),HARD=u8(),SOFT=u8(),FIS=f32(),ABS=f32(),SUPER=u8(),METAL=u8(),NOBLE=u8(),SELF=u8();
 const EX=[],GLOW=[],FC=[],SP=[];
 const I = ID;
@@ -389,7 +393,7 @@ function launchShots(){
 const RUNS=[];RUNS[I.TNT]=60;RUNS[I.NITRO]=66;RUNS[I.DCORD]=54;RUNS[I.GUN]=5;
 function detonate(i,t){const v=RUNS[t]||40,x=i%W,y=i/W|0,run=[i],seen=new Set(run);S[i]=stamp;K[i]=EX[t][0]+1;
   for(let n=0;n<run.length&&n<20000;n++){const c=run[n],a=c%W,b=c/W|0;for(let d=0;d<49;d++){const p=a+d%7-3,q=b+(d/7|0)-3;/* it leaps small gaps, as splashes and loose grains leave some */if(p<0||q<0||p>=W||q>=Hh)continue;const j=q*W+p;if(T[j]!==t||seen.has(j))continue;seen.add(j);L[j]=SEC[t]?100:0;K[j]=Math.max(K[j],EX[t][0]+200);S[j]=stamp;wake(j);if((p-x)**2+(q-y)**2<=v*v)run.push(j);}}
-  for(const c of run)if(T[c]===t)blow(c,t);}
+  if(WILD[t]){wild(run,t);return;}for(const c of run)if(T[c]===t)blow(c,t);}
 function blow(i,t){const r=EX[t][1];if(MJ[t]){const e=MJ[t][0]*DN[t],x=i%W,y=i/W|0,q=(y>>5)*4096+(x>>5),o=lit.get(q);if(o){o[0]+=e;o[1]+=e*x;o[2]+=e*y;}else lit.set(q,[e,e*x,e*y]);} if(t===id('RED')){put(i,HOLE,3);L[i]=500;rings.push({x:i%W,y:i/W|0,r:16,l:1,cold:1});return;}
   put(i,FIRE,2600); boom(i,r,t===id('NAQ')?6000:3000);}
 function react(i,n,r,due){
@@ -468,6 +472,7 @@ function canEnter(j,den,s){ // may something of this density sink into cell j?
 //MOVE
 //SOFT
 //GEL
+//WILD
 //WEATHER
 //WIRES
 //REACTOR
@@ -644,7 +649,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HOTC=[];for(let q=0;q<128;q++){const k=q*60,c=v=>Math.max(0,Math.min(1,v));HOTC.push([c((k-700)/700)*255,c((k-1100)/2200)*225,c((k-2100)/3600)*240]);}
 const heatRamp=k=>{const v=Math.log10(Math.max(1,k)),s=[[0,[20,10,60]],[1.9,[50,60,200]],[2.45,[60,170,190]],[2.7,[250,220,90]],[3.2,[240,80,40]],[3.8,[255,240,235]]];for(let q=1;q<s.length;q++)if(v<=s[q][0]){const f=(v-s[q-1][0])/(s[q][0]-s[q-1][0]);return s[q][1].map((c,z)=>s[q-1][1][z]+(c-s[q-1][1][z])*f);}return s[5][1];};
 const GASC={I:hex('8a3fd0'),F:hex('e6e69a'),Cl:hex('b8d038'),Br:hex('b0401c'),Hg:hex('9aa4b8'),H2O:hex('c4d6ee')};
-const EMIT={ANTI:hex('ff60d8'),HOLE:hex('a050ff'),KRYP:hex('30ff60'),TIB:hex('40e020'),EEZO:hex('2070ff'),ENER:hex('ff3088'),PROTO:hex('20b0ff'),DILI:hex('a04070'),RED:hex('c01010'),STRA:hex('80ff20'),WHITE:hex('ffffff'),PLAS:hex('a060ff'),PHLO:hex('a04010'),PHIL:hex('801020'),Ra:hex('207850'),Ac:hex('2050a0'),Cm:hex('7030a0'),Po:hex('4060a0'),BATT:hex('604808')};
+const EMIT={ANTI:hex('ff60d8'),HOLE:hex('a050ff'),KRYP:hex('30ff60'),TIB:hex('40e020'),EEZO:hex('2070ff'),ENER:hex('ff3088'),PROTO:hex('20b0ff'),DILI:hex('a04070'),RED:hex('c01010'),STRA:hex('80ff20'),WHITE:hex('ffffff'),PLAS:hex('a060ff'),PHLO:hex('a04010'),PHIL:hex('801020'),STORM:hex('605010'),VOIDT:hex('281040'),Ra:hex('207850'),Ac:hex('2050a0'),Cm:hex('7030a0'),Po:hex('4060a0'),BATT:hex('604808')};
 const EM=[],GC=[];for(const k in EMIT)EM[I[k]]=EMIT[k];for(const k in GASC)GC[I[k]]=GASC[k];
 const ION={Cu:'2e94c8',Fe:'b8862e',Co:'b03a78',Ni:'4fae6a',Cr:'3f8f5a',Mn:'d89aa8',V:'6c5cc0',U:'c4cc30',Au:'e0a428',Pt:'c87a30',Pr:'a8c860',Nd:'b890d0',Ti:'d8d0e0',Mo:'5a6a9a',W:'c8c060',Er:'e0a0b0',Pd:'8a4a30',Rh:'b04050',Ru:'5a3a40',Ir:'3a4038',S:'e0d060',P:'e8e8c8',Pu:'c08a50',Np:'70a878'};
 const OXC={Cu:'2c2826',Cr:'3c8a4c',Co:'34406a',Mn:'3a3230',Ni:'5a8a5c',Pb:'e08a34',U:'4c4a30',V:'c88a28',Cd:'9a5a30',Hg:'c84020',Ag:'3a3634',Bi:'e4d880',W:'e0d44c',Pd:'3a2c28',Ce:'ece4b8',Mo:'c8ccb8'},SUC={Cd:'f0c820',Hg:'c42a22',Zn:'e8e8da',As:'e89a28',Sb:'c8602c',Mn:'d8a890',Ca:'e4e0d4',Na:'e0d8b0',Al:'d0d0c8',Mg:'dcd8cc',Sn:'8a7040'};

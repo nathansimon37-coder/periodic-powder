@@ -54,3 +54,9 @@ function buildBox(){const b=template(buildSel),s=Math.min(buildSel==='Power plan
   return {b,s,w,h,x:Math.max(0,Math.min(W-w,mouse.x-(w>>1))),y:Math.max(0,Math.min(Hh-h,mouse.y-(h>>1)))};}
 function placeBuild(){if(buildSel==='Power plant'&&!T.includes(RODD)){rodIn=1;scram=false;rxSet();} // it is delivered shut down
   const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,airK());if(!c)continue;if(!c.t){K[i]=c.K;continue;}put(i,c.t,c.K||airK());F[i]=c.f;if(c.L)L[i]=c.L;if(c.f===2)B[i]=id;}}
+BUILDS['Odd charges']=[132,40,'Four made-up explosives, each in its own stone bay with something to try it on. Spark them one at a time: Thumpite under a steel block, Rimeburst in water, Voidite among sand and Stormite between copper posts.',(r)=>{
+  r(0,37,132,40,'STONE',{f:1});for(const x of [0,32,65,98,129])r(x,8,x+3,37,'STONE',{f:1});
+  r(14,31,21,37,'THUMP',{f:1});r(11,24,24,31,'STEEL',{c:1});
+  r(35,26,65,37,'H2O');r(46,29,53,35,'RIME',{f:1});
+  r(68,31,98,37,'SAND');r(80,24,86,30,'VOIDT',{f:1});r(82,30,84,37,'STONE',{f:1});
+  r(112,31,118,37,'STORM',{f:1});r(103,17,106,37,'Cu',{f:1});r(124,17,127,37,'Cu',{f:1});}];
