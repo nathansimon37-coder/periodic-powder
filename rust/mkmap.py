@@ -2,7 +2,7 @@
 import os
 D = os.path.dirname(os.path.abspath(__file__))
 f = lambda s, t: [(k, t) for k in s.split()]
-MAXC = 1250000; MAXQ = 100000; MAXT = 1 << 14; MAXL = 1 << 14
+MAXC = 1250000; MAXQ = 100000; MAXT = 1 << 14; MAXL = 1 << 14; MAXP = 4096
 GROUPS = [ # (names and types, entries each)
     (f('ML BL DN MS SB HCV LF LV WM WB BNC FLO VSC CO IG STK VTH', 'F32') + f('PH FIX WETT METAL HARD NOBLE BUSY OWN', 'U8') + f('STR1 FERROT CURIET', 'F64'), 256),
     (f('RXP', 'F64') + f('COLF BODF', 'U8'), 65536), (f('COLT', 'F64'), 65536 * 3), (f('BODT', 'F64'), 65536 * 6), (f('TXF HXF', 'F32'), 256 * 4096), (f('HASHT', 'F32'), 4096),
@@ -14,6 +14,8 @@ GROUPS = [ # (names and types, entries each)
     (f('T F A S C WET MELT', 'U8') + f('K L VX VY QH', 'F32') + f('B', 'U16') + f('CI', 'I32'), MAXC),
     (f('QX Q0 Q1 QB QP BTOP BREST BN BAT BLV BLEFT BFREE BFOFF PLST PLOFF PLID PLSUM PLNX PLB PLMO BYH BYT BYL', 'I32') + f('QF QS BAW', 'U8'), MAXC // 2),
     (f('LINKS', 'I32'), MAXC * 3), (f('DT DA DC DON', 'U8') + f('DK DL DLX DLY', 'F32') + f('DTX DTY DDRAW DDI DNEW DNI DCOV DVAC DLIST MK', 'I32'), MAXC), (f('DG', 'I32'), MAXC * 2), (f('DOX DOY RWD', 'F32') + f('RWN DROW', 'I32') + f('RWX', 'F64'), MAXL * 2), (f('DTOP', 'F64'), MAXC // 2),
+    (f('ZPX ZPY ZVX ZVY ZIM ZGX ZGY ZLA', 'F64') + f('ZM', 'F32') + f('ZQN', 'U16') + f('ZSQ', 'I32'), MAXP), (f('ZAG', 'F64'), MAXP * 6),
+    (f('ZLAM', 'F64') + f('ZRE ZPL ZCT ZCC ZDU', 'F32') + f('ZDE', 'U8') + f('ZLK', 'I32'), MAXP * 4), (f('ZWK', 'F64'), MAXP * 4 * 8), (f('ZWI', 'I32'), MAXP * 4 * 3), (f('KNOWN', 'U8'), 65536), (f('ZCO', 'F64'), 2048 * 24), (f('ZBO', 'F64'), 2048 * 8),
     (f('TMT TMC TMF TMA TMM', 'U8') + f('TMB', 'U16') + f('TMK TML', 'F32') + f('TMV', 'U16'), MAXC), (f('TMD', 'U8'), MAXT), (f('TMREC', 'I32'), MAXT * 27), (f('TMBUF', 'U8'), (MAXC + 65536) * 20)]
 SIZE = {'U8': 1, 'U16': 2, 'F32': 4, 'I32': 4, 'F64': 8}
 at = 4 << 20; rs = []; js = []

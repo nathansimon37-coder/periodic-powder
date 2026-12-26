@@ -334,10 +334,10 @@ function stress(b,l,kick){
   const c=Math.cos(b.th),s=Math.sin(b.th),n=b.n,X=new Int16Array(n),Y=new Int16Array(n);let x0=1e4,x1=-1e4,y0=1e4,y1=-1e4;
   for(let i=0;i<n;i++)if(b.on[i]){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,x=X[i]=Math.round(b.x+c*u-s*v),y=Y[i]=Math.round(b.y+s*u+c*v)*grav;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
   const nr=y1-y0+1,nc=x1-x0+1,mk=q=>({n:new Float32Array(q),s:new Float64Array(q),ss:new Float64Array(q),lo:new Float32Array(q).fill(1e4),hi:new Float32Array(q).fill(-1e4),sc:new Float64Array(q),st:new Float64Array(q),w:new Float64Array(q),wx:new Float64Array(q),p:new Float64Array(q),u:new Float32Array(q),m:new Float32Array(q),mn:new Float32Array(q).fill(1e9)}),r=mk(nr),q=mk(nc),g=1+kick;
-  const tally=(o,k,p,t,kk,hd)=>{o.n[k]++;o.s[k]+=p;o.ss[k]+=p*p;if(p<o.lo[k])o.lo[k]=p;if(p>o.hi[k])o.hi[k]=p;{const z=strength(t,kk,0)*hd;o.sc[k]+=z;if(z<o.mn[k])o.mn[k]=z;}o.st[k]+=strength(t,kk,1)*hd;};
+  let mt=-1,mk2=-1,s0=0,s1=0;const tally=(o,k,p,z,y)=>{o.n[k]++;o.s[k]+=p;o.ss[k]+=p*p;if(p<o.lo[k])o.lo[k]=p;if(p>o.hi[k])o.hi[k]=p;o.sc[k]+=z;if(z<o.mn[k])o.mn[k]=z;o.st[k]+=y;};
   let tot=0,tx=0;const add2=(x,y,w)=>{const a=Math.max(0,Math.min(nr-1,y-y0)),d=Math.max(0,Math.min(nc-1,x-x0));r.w[a]+=w;r.wx[a]+=w*(x-x0);q.w[d]+=w;};
   const lift=1-Math.min(.95,b.buoy/b.m),shaken=ripOn&&b.wave>0;
-  for(let i=0;i<n;i++)if(b.on[i]){const x=X[i],y=Y[i],t=b.t[i],w=Math.min(25,DN[t])*g*lift;const hd=b.net?1+.9*hardOf(b,i):1;tally(r,y-y0,x-x0,t,b.k[i],hd);tally(q,x-x0,y-y0,t,b.k[i],hd);add2(x,y,w);if(shaken){const yy=y*grav;if(x>=0&&x<W&&yy>=0&&yy<Hh){const e=SHM[CI[yy*W+x]]*SHOCK;r.p[y-y0]+=e;q.p[x-x0]+=e;}}tot+=w;tx+=w*(x-x0);}
+  for(let i=0;i<n;i++)if(b.on[i]){const x=X[i],y=Y[i],t=b.t[i],w=Math.min(25,DN[t])*g*lift;const hd=b.net?1+.9*hardOf(b,i):1;if(t!==mt||b.k[i]!==mk2){mt=t;mk2=b.k[i];s0=strength(t,mk2,0);s1=strength(t,mk2,1);} /* neighbours are mostly alike */tally(r,y-y0,x-x0,s0*hd,s1*hd);tally(q,x-x0,y-y0,s0*hd,s1*hd);add2(x,y,w);if(shaken){const yy=y*grav;if(x>=0&&x<W&&yy>=0&&yy<Hh){const e=SHM[CI[yy*W+x]]*SHOCK;r.p[y-y0]+=e;q.p[x-x0]+=e;}}tot+=w;tx+=w*(x-x0);}
   for(const [x,y,w] of b.load){add2(x,y*grav,w*g);tot+=w*g;tx+=w*g*(Math.max(x0,Math.min(x1,x))-x0);}
   // share the weight between the supports so that they balance it
   let mx=0;for(const p of sup)mx+=p.px-x0;mx/=sup.length;let sq=0;for(const p of sup)sq+=(p.px-x0-mx)**2;const off=tx/tot-mx;let sum=0;
@@ -443,10 +443,12 @@ function weld(id){ // a new stroke that touches an older chunk becomes part of i
 // gauge pressure (atm) of the air just outside one face of a chunk cell
 function faceP(x,y,d,id){for(let q=1;q<6;q++){const a=x+DX[d]*q,b=y+DY[d]*q;if(a<0||b<0||a>=W||b>=Hh)return 0;const j=b*W+a;if(F[j]===2&&B[j]===id)return 0;const c=CI[j];if(!BLK[c]){const v=AP[c]+RP[c];return v>.05||v<-.05?v:0;}if(F[j])return 0;}return 0;}
 let pressing=false;
+const KNOWN=spot('KNOWN',Uint8Array,65536);
 function chunks(){tell();
   pressing=!!AIRM&&(regions>0||AP.some(v=>v>.05||v<-.05));
   if(MK.length!==NC){MK=spot('MK',Int32Array,NC);SV=new Float32Array(NC);mkN=0;}
-  let seen=0;for(let t=0;t<NT;t++){if(!RUN[t])continue;const x0=(t%TW)<<4,y0=(t/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&(id===seen||id===held))continue;if(id&&bod.has(id)){seen=id;continue;}const n=freshB();build(flood(i,id,n),n);}}
+  if(rust){KNOWN.fill(0);for(const id of bod.keys())KNOWN[id]=1;KNOWN[held]=held?1:0;for(let c=0;;c=NUM[64]){const i=RS.stray(c);if(i<0)break;c=NUM[64];const id=B[i],n=freshB();build(flood(i,id,n),n);KNOWN[n]=1;if(F[i]===2&&T[i]&&!KNOWN[B[i]]){KNOWN[B[i]]=1;}}}
+  else{let seen=0;for(let t=0;t<NT;t++){if(!RUN[t])continue;const x0=(t%TW)<<4,y0=(t/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&(id===seen||id===held))continue;if(id&&bod.has(id)){seen=id;continue;}const n=freshB();build(flood(i,id,n),n);}}}
   const all=[...bod.values()];for(const b of all){b.nap=b.still>24&&(tick+b.id)%6!==0&&!pressing&&!quake&&!(ripOn&&b.wave*SHOCK>600);}
   for(const b of all){ if(b.nap)continue; // damage: melted, burnt or blasted cells leave the piece
     let hurt=false;for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(T[g]&&F[g]===2&&B[g]===b.id){if(b.t[b.di[q]]!==T[g])b.t[b.di[q]]=T[g];}else if(b.on[b.di[q]]){b.on[b.di[q]]=0;hurt=true;}}

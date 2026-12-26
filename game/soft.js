@@ -15,8 +15,8 @@ function net(b){const thick=6*b.live/(b.edge.length||1),s0=Math.max(2,Math.min(6
 // ends of spring l: 0 across, 1 down, 2 and 3 the diagonals of the square below and right of point l>>2
 const endA=(o,l)=>(l&3)===3?(l>>2)+1:l>>2,endB=(o,l)=>{const n=l>>2,k=l&3;return k===0?n+1:k===1?n+o.nw:k===2?n+o.nw+1:n+o.nw;};
 // what each spring can carry follows from the cells around it, and so from their temperature
-function netFit(b){const o=b.net,{s,nw,n}=o,st=new Float32Array(n),sc=new Float32Array(n),sd=new Float32Array(n);o.m.fill(0);o.qn.fill(0);
-  for(let i=0;i<b.n;i++)if(b.on[i]){const q=(b.ty[i]/s|0)*nw+(b.tx[i]/s|0),u=(b.tx[i]+.5)/s%1,v=(b.ty[i]+.5)/s%1,t=b.t[i],k=b.k[i],w=Math.min(25,DN[t]),a=strength(t,k,1);o.qn[q]++;st[q]+=a;sc[q]+=strength(t,k,0);sd[q]+=a*stretchOf(t,k);o.m[q]+=w*(1-u)*(1-v);o.m[q+1]+=w*u*(1-v);o.m[q+nw]+=w*(1-u)*v;o.m[q+nw+1]+=w*u*v;}
+function netFit(b){const o=b.net,{s,nw,n}=o,st=new Float32Array(n),sc=new Float32Array(n),sd=new Float32Array(n);o.m.fill(0);o.qn.fill(0);let mt=-1,mk2=-1,s0=0,s1=0,s2=0;
+  for(let i=0;i<b.n;i++)if(b.on[i]){const q=(b.ty[i]/s|0)*nw+(b.tx[i]/s|0),u=(b.tx[i]+.5)/s%1,v=(b.ty[i]+.5)/s%1,t=b.t[i],k=b.k[i],w=Math.min(25,DN[t]);if(t!==mt||k!==mk2){mt=t;mk2=k;s0=strength(t,k,0);s1=strength(t,k,1);s2=stretchOf(t,k);}const a=s1;o.qn[q]++;st[q]+=a;sc[q]+=s0;sd[q]+=a*s2;o.m[q]+=w*(1-u)*(1-v);o.m[q+1]+=w*u*(1-v);o.m[q+nw]+=w*(1-u)*v;o.m[q+nw+1]+=w*u*v;}
   o.ct.fill(0);o.cc.fill(0);o.du.fill(0);const add=(l,q,f)=>{const z=f*(.35+.65*o.qn[q]/(s*s))/s;o.ct[l]+=st[q]*z;o.cc[l]+=sc[q]*z;o.du[l]+=sd[q]*z;};
   for(let q=0;q<n;q++)if(o.qn[q]){add(q*4,q,.35);add((q+nw)*4,q,.35);add(q*4+1,q,.35);add(q*4+5,q,.35);add(q*4+2,q,.21);add(q*4+3,q,.21);}
   // a point that no cell sits next to is only a corner of the squares beside it: it follows the piece, whatever happens
@@ -33,7 +33,7 @@ function hardOf(b,i){const o=b.net,q=((b.ty[i]/o.s|0)*o.nw+(b.tx[i]/o.s|0))*4;re
 
 // a lattice of struts one or two cells thick is too fine for a net: it stays stiff and snaps where it is loaded most, unless heat softens it
 const lattice=b=>{if(b.net||b.live<=60||6*b.live/(b.edge.length||1)>=3.2)return false;for(let i=0;i<b.n;i+=3)if(b.on[i]&&b.k[i]>600)return false;return true;};
-function goSoft(b){if(b.sim)return true;if(softN>5000||lattice(b))return false;if(!b.net){b.net=net(b);b.bent=true;}netFit(b);const o=b.net,n=o.n,m={px:new Float64Array(n),py:new Float64Array(n),vx:new Float64Array(n),vy:new Float64Array(n),kept:0,la:new Float64Array(n),ag:new Float64Array(n*6),gx:new Float64Array(n),gy:new Float64Array(n),lam:new Float64Array(n*4),cj:new Float64Array(b.n),dx:new Float64Array(n*4),dy:new Float64Array(n*4),dd:new Float64Array(n*4),im:new Float64Array(n),hits:[],v0:null,age:0,calm:0,give:0};b.sim=m;softN+=o.links.length>>2;
+function goSoft(b){if(b.sim)return true;if(softN>5000||lattice(b))return false;if(!b.net){b.net=net(b);b.bent=true;}netFit(b);const o=b.net,n=o.n,m={px:new Float64Array(n),py:new Float64Array(n),vx:new Float64Array(n),vy:new Float64Array(n),kept:0,la:new Float64Array(n),ag:new Float64Array(n*6),gx:new Float64Array(n),gy:new Float64Array(n),lam:new Float64Array(n*4),cj:new Float64Array(b.n),im:new Float64Array(n),hits:[],v0:null,age:0,calm:0,give:0};b.sim=m;softN+=o.links.length>>2;
   const c=Math.cos(b.th),s=Math.sin(b.th);for(let i=0;i<n;i++){m.im[i]=o.m[i]>0?1/Math.max(.4,o.m[i]):0;const u=o.x[i]-b.cx,v=o.y[i]-b.cy,rx=c*u-s*v,ry=s*u+c*v;m.px[i]=b.x+rx;m.py[i]=b.y+ry;m.vx[i]=b.vx-b.om*ry;m.vy[i]=b.vy+b.om*rx;}
   m.v0=[b.vx,b.vy,b.om];b.still=0;return true;}
 // back to one block: the net keeps its shape
@@ -56,6 +56,45 @@ function netTouch(b){const m=b.sim,o=b.net,{s,nw}=o,e=b.edge,c=Math.cos(b.th),sn
 const netArea=(m,q,c,d,e,f)=>{const {ag,vx,vy,im}=m,j=q*6,wx=ag[j]*f,wy=ag[j+1]*f,ux=ag[j+2]*f,uy=ag[j+3]*f;vx[e]+=wy*im[e];vy[e]-=wx*im[e];vx[q]-=wy*im[q];vy[q]+=wx*im[q];vx[d]-=uy*im[d];vy[d]+=ux*im[d];vx[c]+=uy*im[c];vy[c]-=ux*im[c];};
 const netPush=(m,p,x,y,nw)=>{const n=p.n,a=p.w0*m.im[n],b=p.w1*m.im[n+1],c=p.w2*m.im[n+nw],d=p.w3*m.im[n+nw+1];m.vx[n]+=x*a;m.vy[n]+=y*a;m.vx[n+1]+=x*b;m.vy[n+1]+=y*b;m.vx[n+nw]+=x*c;m.vy[n+nw]+=y*c;m.vx[n+nw+1]+=x*d;m.vy[n+nw+1]+=y*d;};
 const netMove=(m,p,x,y,nw)=>{const n=p.n,a=p.w0*m.im[n],b=p.w1*m.im[n+1],c=p.w2*m.im[n+nw],d=p.w3*m.im[n+nw+1];m.px[n]+=x*a;m.py[n]+=y*a;m.px[n+1]+=x*b;m.py[n+1]+=y*b;m.px[n+nw]+=x*c;m.py[n+nw]+=y*c;m.px[n+nw+1]+=x*d;m.py[n+nw+1]+=y*d;};
+// the moments z0 to z1 of a step, in which what the net touches stays the same. rust/soft.rs does exactly these sums
+const hyp=(x,y)=>Math.sqrt(x*x+y*y);
+function softSub(o,m,l,io,n,nw,links,sq2,z0,z1,age,t1,tn,s,N2,lim,damp){const {rest,pl,dead,ct,cc,du}=o,{px,py,vx,vy,im,lam,gx,gy,la,ag}=m,h=1/N2,k0=links.length,WK=new Float64Array(k0*8),WI=new Int32Array(k0*3);
+  for(let z=z0;z<z1;z++){
+    for(let i=0;i<n;i++)if(im[i]){const x=gx[i]*h,y=gy[i]*h;io.put+=o.m[i]*(x*(vx[i]+x/2)+y*(vy[i]+y/2));vx[i]+=x;vy[i]+=y;}
+    let nk=0;for(let e=0;e<k0;e++){const q=links[e];if(dead[q])continue;const a=endA(o,q),c=endB(o,q);let x=px[c]-px[a],y=py[c]-py[a];const d=hyp(x,y)||1e-6;x/=d;y/=d;const f=lam[q],wa=im[a],wc=im[c];vx[a]+=x*f*wa;vy[a]+=y*f*wa;vx[c]-=x*f*wc;vy[c]-=y*f*wc;const w=wa+wc;if(!w)continue;
+      const R0=(q&3)>1?s*1.4142:s,sq=rest[q]/R0,hd=(1+.9*Math.min(1,pl[q]*3))*lim,j=nk*8;WK[j]=x;WK[j+1]=y;WK[j+2]=wa;WK[j+3]=wc;WK[j+4]=-cc[q]*hd*(sq<.6?1+(.6-sq)*30:1);WK[j+5]=ct[q]*hd;WK[j+6]=Math.max(-.4,Math.min(.4,(d-rest[q])*.2))*N2;WK[j+7]=w;WI[nk*3]=a;WI[nk*3+1]=c;WI[nk*3+2]=q;nk++;}
+    // squeezed solids do not get smaller: what goes in on one side has to come out on another. Every square pushes back until it has its size again
+    for(const q of sq2){const c=q+1,d=q+nw,e=q+nw+1,ux=(px[e]-px[q])/2,uy=(py[e]-py[q])/2,wx=(px[d]-px[c])/2,wy=(py[d]-py[c])/2,ar=2*(ux*wy-uy*wx),k=(wx*wx+wy*wy)*(im[q]+im[e])+(ux*ux+uy*uy)*(im[c]+im[d]),j=q*6;ag[j]=wx;ag[j+1]=wy;ag[j+2]=ux;ag[j+3]=uy;ag[j+4]=k>1e-9?1/k:0;const C2=ar-s*s*.97;ag[j+5]=C2<0?Math.max(-.5*s,C2*.25)*N2:C2*N2;
+      const f=C2<s*s*.1?la[q]:la[q]=0;if(f)netArea(m,q,c,d,e,f);}
+    for(const p of l){const q=p.n,vn=(vx[q]*p.w0+vx[q+1]*p.w1+vx[q+nw]*p.w2+vx[q+nw+1]*p.w3-(p.w?p.w.vx-p.w.om*(p.py-p.w.y):0))*p.nx+(vy[q]*p.w0+vy[q+1]*p.w1+vy[q+nw]*p.w2+vy[q+nw+1]*p.w3-(p.w?p.w.vy+p.w.om*(p.px-p.w.x):0))*p.ny;if(p.first){p.first=false;if(p.soft)io.dug=Math.max(io.dug,-vn-.1);else io.hit=Math.max(io.hit,-vn-.1);}netPush(m,p,p.nx*p.jn,p.ny*p.jn,nw);p.jt=0;}
+    for(let it=0,nt=z===0?t1:tn;it<nt;it++){
+      for(let e1=0;e1<nk;e1++){const e=(it+z)&1?nk-1-e1:e1,j=e*8,a=WI[e*3],c=WI[e*3+1],q=WI[e*3+2],x=WK[j],y=WK[j+1],vn=(vx[c]-vx[a])*x+(vy[c]-vy[a])*y,was=lam[q],now=Math.max(WK[j+4],Math.min(WK[j+5],was+(vn+WK[j+6])/WK[j+7])),f=now-was;lam[q]=now;if(!f)continue;vx[a]+=x*f*WK[j+2];vy[a]+=y*f*WK[j+2];vx[c]-=x*f*WK[j+3];vy[c]-=y*f*WK[j+3];}
+      for(const q of sq2){const c=q+1,d=q+nw,e=q+nw+1,j=q*6,iv=ag[j+4];if(!iv)continue;const wx=ag[j],wy=ag[j+1],ux=ag[j+2],uy=ag[j+3],v=wy*(vx[e]-vx[q])-wx*(vy[e]-vy[q])-uy*(vx[d]-vx[c])+ux*(vy[d]-vy[c]),was=la[q],now=Math.max(0,was-(v+ag[j+5])*iv);if(now===was)continue;la[q]=now;netArea(m,q,c,d,e,now-was);}
+      for(const p of l){const q=p.n,O=p.w,rx=O?p.px-O.x:0,ry=O?p.py-O.y:0;let X=vx[q]*p.w0+vx[q+1]*p.w1+vx[q+nw]*p.w2+vx[q+nw+1]*p.w3,Y=vy[q]*p.w0+vy[q+1]*p.w1+vy[q+nw]*p.w2+vy[q+nw+1]*p.w3;if(O){X-=O.vx-O.om*ry;Y-=O.vy+O.om*rx;}const wo=O?1/O.m:0,k=p.we+wo,tx=-p.ny,ty=p.nx;
+        let j=p.jn;p.jn=Math.min(p.soft?p.max*h:1e9,Math.max(0,j-(X*p.nx+Y*p.ny)/k));j=p.jn-j;let t=p.jt;p.jt=Math.max(-.55*p.jn,Math.min(.55*p.jn,t-(X*tx+Y*ty)/k));t=p.jt-t;const x=p.nx*j+tx*t,y=p.ny*j+ty*t;if(!x&&!y)continue;netPush(m,p,x,y,nw);if(O){O.vx-=x/O.m;O.vy-=y/O.m;O.om-=(rx*y-ry*x)/O.I;p.hx-=x;p.hy-=y;}}}
+    for(let i=0;i<n;i++)if(im[i]){const v=vx[i]*vx[i]+vy[i]*vy[i];if(v>81){const f=9/Math.sqrt(v);vx[i]*=f;vy[i]*=f;}px[i]+=vx[i]*h;py[i]+=vy[i]*h;}
+    for(const p of l)if(p.deep){netMove(m,p,p.nx*p.deep/p.we*.3,p.ny*p.deep/p.we*.3,nw);p.deep=0;}
+    // a spring at its limit has given: what it was stretched or squeezed by is its new length
+    for(let e=0;e<k0;e++){const q=links[e];if(dead[q])continue;const f=lam[q],R0=(q&3)>1?s*1.4142:s,hd=(1+.9*Math.min(1,pl[q]*3))*lim*.999,a=endA(o,q),c=endB(o,q),d=hyp(px[c]-px[a],py[c]-py[a]),C2=d-rest[q];
+      const e0=R0*.015; /* so far it still springs back */if(du[q]<1e5&&(f>0&&C2>e0&&f>=ct[q]*hd||f<0&&C2<-e0&&f<=-cc[q]*hd)){const g=abs(C2)-e0;rest[q]=Math.max(R0*.25,rest[q]+sgn(C2)*g);pl[q]+=g/R0;io.give+=g;}
+      if(age>3&&du[q]<1e5&&f>0&&d/R0-1>Math.min(.9,du[q])){
+        // material that is pressed from the sides spreads without tearing, as a coin does under the press: cracks only open where it is pulled
+        const k=q&3,u=q>>2,P=k===0?Math.max(la[u],u>=nw?la[u-nw]:0):k===1?Math.max(la[u],u?la[u-1]:0):la[u];if(P*s>.25*ct[q]*lim&&d<R0*2.8)continue;dead[q]=1;lam[q]=0;io.broke=1;}}
+    // a square of material cannot be turned inside out
+    for(const q of sq2){const a=q,c=q+1,d=q+nw,e=q+nw+1,ux=px[e]-px[a],uy=py[e]-py[a],wx=px[d]-px[c],wy=py[d]-py[c],A0=s*s*.4,ar=.5*(ux*wy-uy*wx);if(ar>=A0)continue;const g=ux*ux+uy*uy+wx*wx+wy*wy+1e-6,wt=(im[a]+im[c]+im[d]+im[e])/4;if(!wt)continue;const f=Math.min(.5,(A0-ar)/g)/wt*.4;
+      px[a]-=f*wy*im[a];py[a]+=f*wx*im[a];px[e]+=f*wy*im[e];py[e]-=f*wx*im[e];px[c]+=f*uy*im[c];py[c]-=f*ux*im[c];px[d]-=f*uy*im[d];py[d]+=f*ux*im[d];}
+    // what the points do against one another dies down inside the material
+    let M2=0,ux=0,uy=0,cx=0,cy=0;for(let i=0;i<n;i++)if(im[i]){const w=o.m[i];M2+=w;ux+=w*vx[i];uy+=w*vy[i];cx+=w*px[i];cy+=w*py[i];}
+    ux/=M2;uy/=M2;cx/=M2;cy/=M2;let J=0,Lz=0;for(let i=0;i<n;i++)if(im[i]){const w=o.m[i],x=px[i]-cx,y=py[i]-cy;J+=w*(x*x+y*y);Lz+=w*(x*(vy[i]-uy)-y*(vx[i]-ux));}const om=J?Lz/J:0;let rel=0;
+    for(let i=0;i<n;i++)if(im[i]){const x=ux-om*(py[i]-cy),y=uy+om*(px[i]-cx),a=vx[i]-x,c=vy[i]-y;vx[i]=x+a*damp;vy[i]=y+c*damp;const r=(abs(a)+abs(c))*Math.min(1,o.m[i]);if(r>rel)rel=r;}io.rel=rel;}}
+// the same in the core: its own copy of the net lives in shared memory while the step lasts
+const NSH=(()=>{const v=(k,A,n)=>new A(MEMO.buffer,MAP.at[k],n),P=4096,D=Float64Array,G=Float32Array;return{m:[['px','ZPX',D,1],['py','ZPY',D,1],['vx','ZVX',D,1],['vy','ZVY',D,1],['gx','ZGX',D,1],['gy','ZGY',D,1],['la','ZLA',D,1],['ag','ZAG',D,6],['lam','ZLAM',D,4],['im','ZIM',D,1]].map(([k,z,A,q])=>[k,v(z,A,P*q),q]),o:[['rest','ZRE',G,4],['pl','ZPL',G,4],['dead','ZDE',Uint8Array,4],['ct','ZCT',G,4],['cc','ZCC',G,4],['du','ZDU',G,4],['m','ZM',G,1]].map(([k,z,A,q])=>[k,v(z,A,P*q),q]),lk:v('ZLK',Int32Array,P*4),sq:v('ZSQ',Int32Array,P),co:v('ZCO',D,2048*24),bo:v('ZBO',D,2048*8)};})();
+function softIn(o,m,n,links,sq2){const own=NSH.m.map(([k,a])=>{const was=m[k];a.set(was);m[k]=a;return was;});for(const [k,a] of NSH.o)a.set(o[k]);NSH.lk.set(links);NSH.sq.set(sq2);return own;}
+function softOut(o,m,n,own){NSH.m.forEach(([k,a,q],i)=>{if(k!=='im'&&k!=='ag')own[i].set(a.subarray(0,n*q));m[k]=own[i];});for(let i=0;i<3;i++){const [k,a,q]=NSH.o[i];o[k].set(a.subarray(0,n*q));}}
+function softRust(l,io,n,nw,k0,ns,z0,z1,age,t1,tn,s,N2,lim,damp){const c=NSH.co,b=NSH.bo,at=new Map(),h=1/N2;l.forEach((p,i)=>{const j=i*24;let w=-1;if(p.w){w=at.get(p.w);if(w===undefined){w=at.size;at.set(p.w,w);const O=p.w,e=w*8;b[e]=O.x;b[e+1]=O.y;b[e+2]=O.vx;b[e+3]=O.vy;b[e+4]=O.om;b[e+5]=O.m;b[e+6]=O.I;}}
+    c[j]=p.n;c[j+1]=p.w0;c[j+2]=p.w1;c[j+3]=p.w2;c[j+4]=p.w3;c[j+5]=p.nx;c[j+6]=p.ny;c[j+7]=p.px;c[j+8]=p.py;c[j+9]=p.we;c[j+10]=p.soft?p.max*h:1e9;c[j+11]=p.jn;c[j+12]=0;c[j+13]=w;c[j+14]=p.soft?1:0;c[j+15]=1;c[j+16]=p.deep||0;c[j+17]=c[j+18]=0;});
+  NUM[64]=io.put;NUM[65]=io.hit;NUM[66]=io.dug;NUM[67]=io.give;NUM[68]=io.broke;RS.soften(n,nw,k0,ns,l.length,z0,z1,age,t1,tn,s,N2,lim,damp);io.put=NUM[64];io.hit=NUM[65];io.dug=NUM[66];io.give=NUM[67];io.broke=NUM[68];io.rel=NUM[69];
+  l.forEach((p,i)=>{const j=i*24;p.jn=c[j+11];p.jt=c[j+12];p.hx=c[j+17];p.hy=c[j+18];p.first=false;p.deep=0;});for(const [O,w] of at){const e=w*8;O.vx=b[e+2];O.vy=b[e+3];O.om=b[e+4];}}
 /* One step of a piece whose net is alive. The forces on the block as a whole are already in b.vx, b.vy and b.om.
    Every spring remembers the push or pull it carries from one moment to the next, so a load finds its way through the piece and stays there, and stiff things are stiff. */
 function softStep(b){const o=b.net,m=b.sim,{nw,s,rest,pl,dead,ct,cc,du}=o,n=o.n,{px,py,vx,vy,im,lam,cj,gx,gy}=m;m.age++;if(m.age%12===0){pull2(b);netFit(b);for(let i=0;i<n;i++)im[i]=o.m[i]>0?1/Math.max(.4,o.m[i]):0;}const links=o.links,k0=links.length;
@@ -67,40 +106,16 @@ function softStep(b){const o=b.net,m=b.sim,{nw,s,rest,pl,dead,ct,cc,du}=o,n=o.n,
   m.hits=[];let top=0;for(let i=0;i<n;i++)if(im[i]){const v=Math.hypot(vx[i]+gx[i],vy[i]+gy[i]);if(v>top)top=v;}const N2=Math.min(14,Math.max(SUB,Math.ceil(top/.7))),h=1/N2,every=Math.max(1,Math.floor(.7/(top*h+1e-6)));
   // the first moments are slack: the net starts unloaded, and a load that comes on all at once would count double
   const ease=1+2.5*Math.max(0,1-m.age/30),lim=h*G*ease,scale=m.n2?m.n2/N2:1;let l=[],hit=0,dug=0,give=0,broke=false;const damp=Math.pow(.95,h); /* a solid that only springs stops ringing at once; one that gives keeps moving */m.n2=N2;const la=m.la,ag=m.ag,sq2=[];for(let q=0;q<n;q++)if(o.qn[q])sq2.push(q);if(scale!==1){for(let e=0;e<n;e++)la[e]*=scale;for(let e=0;e<lam.length;e++)lam[e]*=scale;for(let e=0;e<cj.length;e++)cj[e]*=scale;}
-  const DX2=m.dx,DY2=m.dy,DD=m.dd;
   // the books of energy: what the piece and the things it touches have at the start, and what weight and blows from outside put in
   const moved=()=>{let e=0;for(let i=0;i<n;i++)if(im[i])e+=o.m[i]*(vx[i]*vx[i]+vy[i]*vy[i]);return e/2;},kin=O=>.5*(O.m*(O.vx*O.vx+O.vy*O.vy)+O.I*O.om*O.om),met=new Map();let had=moved(),put=0;const was0=new Map();
-  for(let z=0;z<N2;z++){
-    if(z%every===0){if(l.length){cj.fill(0);for(const p of l)cj[p.i]=p.jn;}l=netTouch(b);bed(b,l);for(const p of l){if(p.w&&!met.has(p.w)){if(p.w.sim)was0.set(p.w,[p.w.vx,p.w.vy,p.w.om]);const e=kin(p.w);met.set(p.w,e);had+=e;}p.jn=Math.min(cj[p.i],p.soft?p.max*h:1e9);p.first=true;}}
-    for(let i=0;i<n;i++)if(im[i]){const x=gx[i]*h,y=gy[i]*h;put+=o.m[i]*(x*(vx[i]+x/2)+y*(vy[i]+y/2));vx[i]+=x;vy[i]+=y;}
-    for(let e=0;e<k0;e++){const q=links[e];if(dead[q])continue;const a=endA(o,q),c=endB(o,q);let x=px[c]-px[a],y=py[c]-py[a];const d=Math.hypot(x,y)||1e-6;x/=d;y/=d;DX2[e]=x;DY2[e]=y;DD[e]=d;const f=lam[q];vx[a]+=x*f*im[a];vy[a]+=y*f*im[a];vx[c]-=x*f*im[c];vy[c]-=y*f*im[c];}
-    // squeezed solids do not get smaller: what goes in on one side has to come out on another. Every square pushes back until it has its size again
-    for(const q of sq2){const c=q+1,d=q+nw,e=q+nw+1,ux=(px[e]-px[q])/2,uy=(py[e]-py[q])/2,wx=(px[d]-px[c])/2,wy=(py[d]-py[c])/2,ar=2*(ux*wy-uy*wx),k=(wx*wx+wy*wy)*(im[q]+im[e])+(ux*ux+uy*uy)*(im[c]+im[d]),j=q*6;ag[j]=wx;ag[j+1]=wy;ag[j+2]=ux;ag[j+3]=uy;ag[j+4]=k>1e-9?1/k:0;const C2=ar-s*s*.97;ag[j+5]=C2<0?Math.max(-.5*s,C2*.25)*N2:C2*N2;
-      const f=C2<s*s*.1?la[q]:la[q]=0;if(f)netArea(m,q,c,d,e,f);}
-    for(const p of l){const q=p.n,vn=(vx[q]*p.w0+vx[q+1]*p.w1+vx[q+nw]*p.w2+vx[q+nw+1]*p.w3-(p.w?p.w.vx-p.w.om*(p.py-p.w.y):0))*p.nx+(vy[q]*p.w0+vy[q+1]*p.w1+vy[q+nw]*p.w2+vy[q+nw+1]*p.w3-(p.w?p.w.vy+p.w.om*(p.px-p.w.x):0))*p.ny;if(p.first){p.first=false;if(p.soft)dug=Math.max(dug,-vn-.1);else hit=Math.max(hit,-vn-.1);}netPush(m,p,p.nx*p.jn,p.ny*p.jn,nw);p.jt=0;}
-    // each pass hands a force on from one spring to the next, so in something long and thin it takes many passes before the far end knows of a load: most of them right at the start
-    const long=Math.max(nw,o.nh),turns=m.age===1&&z===0?Math.min(900,long*long*.6,1.5e6/k0)|0:m.age<12?6:3+(long>30&&k0<2500?3:0);
-    for(let it=0;it<Math.max(3,turns);it++){
-      for(let e1=0;e1<k0;e1++){const e=(it+z)&1?k0-1-e1:e1,q=links[e];if(dead[q])continue;const a=endA(o,q),c=endB(o,q),wa=im[a],wc=im[c],w=wa+wc;if(!w)continue;const x=DX2[e],y=DY2[e],vn=(vx[c]-vx[a])*x+(vy[c]-vy[a])*y,R0=(q&3)>1?s*1.4142:s,sq=rest[q]/R0,hd=(1+.9*Math.min(1,pl[q]*3))*lim;
-        const was=lam[q],now=Math.max(-cc[q]*hd*(sq<.6?1+(.6-sq)*30:1),Math.min(ct[q]*hd,was+(vn+Math.max(-.4,Math.min(.4,(DD[e]-rest[q])*.2))*N2)/w)),f=now-was;lam[q]=now;if(!f)continue;vx[a]+=x*f*wa;vy[a]+=y*f*wa;vx[c]-=x*f*wc;vy[c]-=y*f*wc;}
-      for(const q of sq2){const c=q+1,d=q+nw,e=q+nw+1,j=q*6,iv=ag[j+4];if(!iv)continue;const wx=ag[j],wy=ag[j+1],ux=ag[j+2],uy=ag[j+3],v=wy*(vx[e]-vx[q])-wx*(vy[e]-vy[q])-uy*(vx[d]-vx[c])+ux*(vy[d]-vy[c]),was=la[q],now=Math.max(0,was-(v+ag[j+5])*iv);if(now===was)continue;la[q]=now;netArea(m,q,c,d,e,now-was);}
-      for(const p of l){const q=p.n,O=p.w,rx=O?p.px-O.x:0,ry=O?p.py-O.y:0;let X=vx[q]*p.w0+vx[q+1]*p.w1+vx[q+nw]*p.w2+vx[q+nw+1]*p.w3,Y=vy[q]*p.w0+vy[q+1]*p.w1+vy[q+nw]*p.w2+vy[q+nw+1]*p.w3;if(O){X-=O.vx-O.om*ry;Y-=O.vy+O.om*rx;}const wo=O?1/O.m:0,k=p.we+wo,tx=-p.ny,ty=p.nx;
-        let j=p.jn;p.jn=Math.min(p.soft?p.max*h:1e9,Math.max(0,j-(X*p.nx+Y*p.ny)/k));j=p.jn-j;let t=p.jt;p.jt=Math.max(-.55*p.jn,Math.min(.55*p.jn,t-(X*tx+Y*ty)/k));t=p.jt-t;const x=p.nx*j+tx*t,y=p.ny*j+ty*t;if(!x&&!y)continue;netPush(m,p,x,y,nw);if(O){O.vx-=x/O.m;O.vy-=y/O.m;O.om-=(rx*y-ry*x)/O.I;if(O.sim)O.sim.hits.push(p.j,-x,-y);}}}
-    for(let i=0;i<n;i++)if(im[i]){const v=vx[i]*vx[i]+vy[i]*vy[i];if(v>81){const f=9/Math.sqrt(v);vx[i]*=f;vy[i]*=f;}px[i]+=vx[i]*h;py[i]+=vy[i]*h;}
-    for(const p of l)if(p.deep){netMove(m,p,p.nx*p.deep/p.we*.3,p.ny*p.deep/p.we*.3,nw);p.deep=0;}
-    // a spring at its limit has given: what it was stretched or squeezed by is its new length
-    for(let e=0;e<k0;e++){const q=links[e];if(dead[q])continue;const f=lam[q],R0=(q&3)>1?s*1.4142:s,hd=(1+.9*Math.min(1,pl[q]*3))*lim*.999,a=endA(o,q),c=endB(o,q),d=Math.hypot(px[c]-px[a],py[c]-py[a]),C2=d-rest[q];
-      const e0=R0*.015; /* so far it still springs back */if(du[q]<1e5&&(f>0&&C2>e0&&f>=ct[q]*hd||f<0&&C2<-e0&&f<=-cc[q]*hd)){const g=abs(C2)-e0;rest[q]=Math.max(R0*.25,rest[q]+sgn(C2)*g);pl[q]+=g/R0;give+=g;}
-      if(m.age>3&&du[q]<1e5&&f>0&&d/R0-1>Math.min(.9,du[q])){
-        // material that is pressed from the sides spreads without tearing, as a coin does under the press: cracks only open where it is pulled
-        const k=q&3,u=q>>2,P=k===0?Math.max(la[u],u>=nw?la[u-nw]:0):k===1?Math.max(la[u],u?la[u-1]:0):la[u];if(P*s>.25*ct[q]*lim&&d<R0*2.8)continue;dead[q]=1;lam[q]=0;broke=true;}}
-    // a square of material cannot be turned inside out
-    for(let q=0;q<n;q++)if(o.qn[q]){const a=q,c=q+1,d=q+nw,e=q+nw+1,ux=px[e]-px[a],uy=py[e]-py[a],wx=px[d]-px[c],wy=py[d]-py[c],A0=s*s*.4,ar=.5*(ux*wy-uy*wx);if(ar>=A0)continue;const g=ux*ux+uy*uy+wx*wx+wy*wy+1e-6,wt=(im[a]+im[c]+im[d]+im[e])/4;if(!wt)continue;const f=Math.min(.5,(A0-ar)/g)/wt*.4;
-      px[a]-=f*wy*im[a];py[a]+=f*wx*im[a];px[e]+=f*wy*im[e];py[e]-=f*wx*im[e];px[c]+=f*uy*im[c];py[c]-=f*ux*im[c];px[d]-=f*uy*im[d];py[d]+=f*ux*im[d];}
-    // what the points do against one another dies down inside the material
-    let M2=0,ux=0,uy=0,cx=0,cy=0;for(let i=0;i<n;i++)if(im[i]){const w=o.m[i];M2+=w;ux+=w*vx[i];uy+=w*vy[i];cx+=w*px[i];cy+=w*py[i];}
-    ux/=M2;uy/=M2;cx/=M2;cy/=M2;let J=0,Lz=0;for(let i=0;i<n;i++)if(im[i]){const w=o.m[i],x=px[i]-cx,y=py[i]-cy;J+=w*(x*x+y*y);Lz+=w*(x*(vy[i]-uy)-y*(vx[i]-ux));}const om=J?Lz/J:0;let rel=0;
-    for(let i=0;i<n;i++)if(im[i]){const x=ux-om*(py[i]-cy),y=uy+om*(px[i]-cx),a=vx[i]-x,c=vy[i]-y;vx[i]=x+a*damp;vy[i]=y+c*damp;const r=(abs(a)+abs(c))*Math.min(1,o.m[i]);if(r>rel)rel=r;}m.rel=rel;}
+  const long=Math.max(nw,o.nh),io={put:0,hit:0,dug:0,give:0,broke:0,rel:0},core=rust&&n<=4096&&NSH;let own=null;if(core)own=softIn(o,m,n,links,sq2);
+  // each pass hands a force on from one spring to the next, so in something long and thin it takes many passes before the far end knows of a load: most of them over the first five steps
+  const tn=m.age<12?6:3+(long>30&&k0<2500?3:0),t1=m.age<6?Math.max(tn,Math.min(900,long*long*.6,1.5e6/k0)/5|0):tn;
+  for(let z=0;z<N2;z+=every){if(l.length){cj.fill(0);for(const p of l)cj[p.i]=p.jn;}l=netTouch(b);bed(b,l);
+    for(const p of l){if(p.w&&!met.has(p.w)){if(p.w.sim)was0.set(p.w,[p.w.vx,p.w.vy,p.w.om]);const e=kin(p.w);met.set(p.w,e);had+=e;}p.jn=Math.min(cj[p.i],p.soft?p.max*h:1e9);p.first=true;p.hx=p.hy=0;}
+    const z1=Math.min(N2,z+every);if(core&&l.length<=2048)softRust(l,io,n,nw,k0,sq2.length,z,z1,m.age,t1,tn,s,N2,lim,damp);else softSub(o,m,l,io,n,nw,links,sq2,z,z1,m.age,t1,tn,s,N2,lim,damp);
+    for(const p of l)if(p.w&&p.w.sim&&(p.hx||p.hy))p.w.sim.hits.push(p.j,p.hx,p.hy);}
+  if(own)softOut(o,m,n,own);put=io.put;hit=io.hit;dug=io.dug;give=io.give;broke=!!io.broke;m.rel=io.rel;
   // material does not make energy: it can only give back what it was given, and only the part that its springs kept
   {let now=moved();for(const O of met.keys())now+=kin(O);const may=Math.max(0,had+put)+m.kept;if(now>may&&now>1e-6){const f=Math.sqrt(may/now);for(let i=0;i<n;i++){vx[i]*=f;vy[i]*=f;}for(const O of met.keys()){O.vx*=f;O.vy*=f;O.om*=f;}m.kept=0;}else m.kept=(m.kept+(may-m.kept-now)*.25)*.85;}
   for(const [O,v] of was0){O.vx=v[0];O.vy=v[1];O.om=v[2];}

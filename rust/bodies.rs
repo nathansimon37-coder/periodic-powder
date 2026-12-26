@@ -4,6 +4,10 @@ use crate::*;
 #[inline(always)] fn loose(j: i32) -> bool { let t = T.g(j); t > 0 && F.g(j) == 0 && HARD.g(t) == 0 && stateOf(t, K.g(j), j) == 1 }
 #[inline(always)] fn liquid(j: i32) -> bool { let t = T.g(j); t > 0 && F.g(j) == 0 && stateOf(t, K.g(j), j) == 2 }
 #[inline(always)] fn rnd(v: f64) -> i32 { (v + 0.5).floor() as i32 }
+// look for cells of solid pieces that belong to no piece the page knows of (KNOWN): returns the next one from entry `from` on, or -1. NUM 64 says where to go on
+#[no_mangle] pub extern "C" fn stray(from: i32) -> i32 { let (w, h, tw) = (W(), H(), TW()); let nt = NT(); let mut c = from;
+  while c < nt << 8 { let t = c >> 8; if RUN.g(t) == 0 { c = (t + 1) << 8; continue; } let y = ((t / tw) << 4) + (c >> 4 & 15); if y >= h { c = (t + 1) << 8; continue; } let x0 = (t % tw) << 4; let mut q = c & 15;
+    while q < 16 { let x = x0 + q; if x >= w { break; } let i = y * w + x; if F.g(i) == 2 { if T.g(i) == 0 { F.s(i, 0); } else if KNOWN.g(B.g(i)) == 0 { setv(64, ((c & !15) + q) as f64); return i; } } q += 1; } c = (c & !15) + 16; } -1 }
 // take over what heat and chemistry did to the cells since the last step
 #[no_mangle] pub extern "C" fn lift(nd: i32) { for q in 0..nd { let (g, i) = (DDRAW.g(q), DDI.g(q)); if DON.g(i) == 0 { continue; } DT.s(i, T.g(g)); DA.s(i, A.g(g)); DK.s(i, K.g(g)); DL.s(i, L.g(g)); DC.s(i, C.g(g)); } }
 // where does the piece lie now? Writes the cells it takes (DNEW, DNI), those it takes from others (DCOV) and those it leaves (DVAC)
