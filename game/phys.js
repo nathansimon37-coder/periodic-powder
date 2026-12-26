@@ -143,7 +143,8 @@ function vessels(){
   for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let q=2;for(let e=0;e<4;e++){if(e===0?!a:e===1?a===PW-1:e===2?c<PW:c>=n-PW)continue;const d=e===0?c-1:e===1?c+1:e===2?c-PW:c+PW;if(SHUT[d]===1){q=2;break;}if(lab[d]===main)q=0;}SHUT[c]=q;} // the air right against the inside of a wall, or in a gap within one, is indoors too
   if(pumped){const ex=new Float32Array(l+1);for(let c=0;c<n;c++)if(PMP[c]){if(SHUT[c]===1)ex[lab[c]]+=PMP[c];else PMP[c]=0;}pumped=false;
     for(let q=1;q<=l;q++)if(ex[q]){ex[q]=Math.max(ex[q],-sum[q]*.995);sum[q]+=ex[q];if(Math.abs(ex[q])>.01)pumped=true;}for(let c=0;c<n;c++)if(SHUT[c]===1)PMP[c]=ex[lab[c]]/size[lab[c]];}
-  for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5||old[c]<-.3)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*(PMP[c]<0?.995:.9),Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;if(RP[c]>12||RP[c]<-12||PMP[c]&&abs(want-old[c])>.02)AW[CT[c]]=30;/* the walls feel it even where nothing moves */}}
+  let wetP=false;const fresh=tick-NUM[117]<6;for(let c=0;c<n;c++){const q=lab[c];if(BLK[c]){RP[c]=0;continue;}const k=fresh?PKR[c]:0;if(k&&(!q||q===main)){RP[c]=k;wetP=true;continue;}if(PKH[c]&&(!q||q===main)){RP[c]=0;continue;}if(!q||q===main){if(old[c]>.5||old[c]<-.3)AP[c]+=Math.min(60,old[c]);RP[c]=0;}else{const want=vol[q]?Math.max(-atm*(PMP[c]<0?.995:.9),Math.min(2000,sum[q]/vol[q]-atm)):0;RP[c]=old[c]+(want-old[c])*.25;if(RP[c]>12||RP[c]<-12||PMP[c]&&abs(want-old[c])>.02)AW[CT[c]]=30;/* the walls feel it even where nothing moves */}}
+  for(let c=0;c<n;c++)PKH[c]=fresh&&PKR[c]?1:0;if(wetP)regions=Math.max(1,regions);
   if(regions)for(let c=0;c<n;c++)if(BLK[c]){const a=c%PW;let m=0;const far=v=>{if(abs(v)>abs(m))m=v;};if(a&&!BLK[c-1])far(RP[c-1]);if(a<PW-1&&!BLK[c+1])far(RP[c+1]);if(c>=PW&&!BLK[c-PW])far(RP[c-PW]);if(c<n-PW&&!BLK[c+PW])far(RP[c+PW]);RP[c]=m;}
 }
 function air(){if(rust){tell();RS.air();pumped=NUM[17]>0;regions=NUM[18];return;}
@@ -352,6 +353,9 @@ function stress(b,l,kick){
   for(let k=0;k<b.draw.length;k++){const i=b.di[k];if(!b.on[i])continue;const p=axis?X[i]:Y[i];if(abs(p-at)<=1&&R()<.22){const j=b.draw[k];b.on[i]=0;F[j]=0;VX[j]=b.vx+(R()-.5)*2.4;VY[j]=b.vy-R()*grav;}}
   heard('snap',b.x,b.y,Math.sqrt(b.live),b.t[0]);shake=Math.min(6,shake+Math.sqrt(b.m)*.02);separate(b,side);return true;}
 
+// air shut in between a piece and a liquid presses on the piece as well, and a vacuum there holds it back
+function sucked(b,pu,pv,pt){let u=0,v=0,o=0;for(const g of b.draw){const x=g%W,y=g/W|0;for(let d=0;d<4;d++){const X=x+DX[d],j=g+DX[d]+DY[d]*W;if(X<0||X>=W||j<0||j>=NC||PKS[j]!==wfN||PKT[j]<1||F[j])continue;const p=PKP[PKT[j]];if(!p)continue;u-=DX[d]*p;v-=DY[d]*p;o+=-(x-b.x)*DY[d]*p+(y-b.y)*DX[d]*p;}}
+  const f=Math.hypot(u,v),q=f>b.m*.5?b.m*.5/f:1;return[pu+u*q,pv+v*q,pt+o*q];}
 const sideWater=c=>{const x=c%W,u=c-W*grav;return x>0&&liquid(c-1)||x<W-1&&liquid(c+1)||u>=0&&u<NC&&liquid(u);};
 function surfaceSpot(b,wide){ // an empty cell just above the water beside the body
   for(let z=0;z<8;z++){const left=R()<.5,x=Math.round(left?b.lo-1-R()*wide:b.hi+1+R()*wide);if(x<0||x>=W)continue;let y=Math.round(b.y),i=y*W+x;if(y<0||y>=Hh)continue;
@@ -399,8 +403,14 @@ function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const 
   // A slow piece is followed by the liquid at once; behind a fast one the hole stays open until the flow closes it
   const sub=[],dry=[],v=b.vy,quick=Math.hypot(b.vx,b.vy)>1.3;for(const g of vac)(!quick&&sideWater(g)?sub:dry).push(g);let wet=0;
   const ahead=[];if(fluid.length){const dx=sgn(b.vx)*(abs(b.vx)>abs(b.vy)*.4?1:0),dy=sgn(b.vy||grav)*(abs(b.vy)>=abs(b.vx)*.4?1:0);for(const g of cov){let x=g%W,y=g/W|0;for(let q=0;q<b.h+b.w+4;q++){x+=dx;y+=dy;if(x<0||y<0||x>=W||y>=Hh)break;const j=y*W+x;if(F[j]===2&&B[j]===b.id)continue;if(liquid(j))ahead.push(j);break;}}}
-  const lost=(g,p)=>{if(!p[5]||!ahead.length)return;const j=ahead[R()*ahead.length|0];wfAdd(j,1);wfAdd(g,-1);wake(j);};
+  if(PKS)for(const g of vac){PKS[g]=wfN;PKT[g]=-1;} // where it was there is no air yet, see pockets in fluid.rs
+  const lost=(g,p)=>{if(!p[5]||!ahead.length)return;const j=ahead[R()*ahead.length|0];wfAdd(j,1,quick?9:3);wfAdd(g,-1);wake(j);};
+  // Hitting a liquid, a piece has to set a body of it moving at once: as much as a half circle as wide as the part that is in (von Karman's sum for a boat's bottom slapping down). Ploughing on, it goes on losing
+  // some of its momentum to what it throws aside
+  if(quick){let M=0,n=0;for(const p of fluid)if(p[5]){M+=DN[p[0]];n++;}if(n){const sp=Math.hypot(b.vx,b.vy),wide=Math.min(n/sp,(abs(b.vy)*b.w+abs(b.vx)*b.h)/sp),was=b.slap||0,am=Math.max(was*.9,1.571*wide*wide/4*M/n),q=(b.m+Math.min(was,am))/(b.m+am)/(1+.4*M/b.m);b.slap=am;b.vx*=q;b.vy*=q;}else b.slap=0;}else b.slap=0;
+  let outs=null,outAt=0;if(quick&&ahead.length)outs=outlets(b,ahead,fluid.length);
   for(const p of fluid){let g=-1;if(p[5])wet++;if(p[6]>=0&&heap(b,p,v))continue;
+    if(outs&&p[5]&&outAt<outs.length){const [o,c]=outs[outAt++];if(!T[o]){T[o]=p[0];K[o]=p[1];L[o]=p[2];C[o]=p[3];A[o]=p[4];MELT[o]=p[7];F[o]=0;S[o]=stamp;VX[o]=VX[c];VY[o]=VY[c];wake(o);lost(o,p);continue;}}
     if(sub.length)g=sub.pop();else if(p[5]){const side=R()<.5?-1:1;g=pushOut(b,v,side,false);if(g<0)g=pushOut(b,v,-side,false);if(g<0)g=surfaceSpot(b,6);}
     if(g<0||T[g]){g=-1;while(dry.length&&g<0){const q=dry.pop();if(!T[q])g=q;}}
     if(g<0){g=surfaceSpot(b,20);if(g>=0&&T[g])g=-1;}
@@ -408,7 +418,7 @@ function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const 
     if(g<0){for(let z=0;z<400&&g<0;z++){const j=R()*NC|0;if(!T[j])g=j;}}
     if(g<0)continue;T[g]=p[0];K[g]=p[1];L[g]=p[2];C[g]=p[3];A[g]=p[4];MELT[g]=p[7];F[g]=0;S[g]=stamp;VX[g]=VY[g]=0;lost(g,p);}
   for(const g of sub){if(T[g])continue; // a rising or turning piece must not leave air pockets under water
-    for(let z=0;z<5;z++){const x=Math.round(R()<.5?b.lo-1-R()*9:b.hi+1+R()*9);if(x<0||x>=W)continue;let y=grav>0?0:Hh-1,n=0;while(n<Hh&&!T[y*W+x]){y+=grav;n++;}if(n>=Hh)continue;const j=y*W+x;if(!liquid(j)||(g/W|0)*grav<=y*grav)continue;swap(j,g);VX[g]=VY[g]=0;break;}}
+    for(let z=0;z<5;z++){const x=Math.round(R()<.5?b.lo-1-R()*9:b.hi+1+R()*9);if(x<0||x>=W)continue;let y=grav>0?0:Hh-1,n=0;while(n<Hh&&!T[y*W+x]){y+=grav;n++;}if(n>=Hh)continue;const j=y*W+x;if(!liquid(j)||(g/W|0)*grav<=y*grav)continue;swap(j,g);VX[g]=VY[g]=0;if(BGU[b.id]||BGV[b.id]||BGO[b.id]){wfAdd(g,-1);wfAdd(j,1);}/* the flow has brought this water along already */break;}}
   if(wet&&abs(v)>.9&&b.dry)heard('splash',b.x,b.y,wet*abs(v));
 }
 /* a melt that sets becomes one piece: grains that were liquid and have cooled enough join their neighbours of the same material, and whatever solid piece of it they touch */
@@ -460,6 +470,7 @@ function chunks(){tell();
     if(wetN&&wetN<b.draw.length&&grav&&!b.sim&&abs(Math.sin(b.th))<.02&&b.draw.length){const i=b.di[0],off=b.y+Math.sin(b.th)*(b.lx[i]-b.cx)+Math.cos(b.th)*(b.ly[i]-b.cy)-(b.draw[0]/W|0);buoy=Math.max(0,buoy+Math.max(-.6,Math.min(.6,off))*grav*(hi-lo+1)*buoy/wetN);}
     b.dry=!wetN||wetN<b.draw.length*.5;b.buoy=buoy;const f=wetN/(b.draw.length||1),all=b.m+buoy*.3;
     if(mu||mv||mt){const q=Math.min(1,b.m*.22/(Math.hypot(mu,mv)+1e-6)),z=Math.min(1,b.m*G*3/(abs(mt)+1e-6));pu+=mu*q;pv+=mv*q;pt+=mt*z;b.om*=.96;}
+    if(wetN&&NUM[119])[pu,pv,pt]=sucked(b,pu,pv,pt);
     b.vy+=grav*G*(b.m-buoy)/all+pv/all;b.vx+=pu/all;b.om+=(-grav*G*bt+pt)/(b.I*(1+buoy/b.m*.3));
     const dr=.03*f*Math.min(3,buoy/b.m+.3);b.vx*=1-dr-.002;b.vy*=1-dr-(AIRM?.002:0);if(wetN&&abs(b.vy)<.06&&abs(b.m-buoy)<(hi-lo+1)*buoy/wetN)b.vy*=.8; /* in balance to within one row of grains */b.om*=1-dr*2-.003;
     if(fuel)b.om=b.om*.7-Math.sin(b.th)*.004; // anything carrying rocket fuel gets a simple guidance system, or it would tumble
