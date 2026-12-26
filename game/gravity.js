@@ -1,0 +1,23 @@
+/* ---------- gravity brush ----------
+   A point of gravity at the mouse, pulling in or pushing out. As with real gravity, how fast something picks up speed does not depend on its weight. Whatever is held keeps the speed it has when the button is let go, so it can be thrown. */
+let gHeld=null,gTold=0,gX=0,gY=0,gU=0,gV=0,gFolk=null; /* gX, gY: the point that loose things are drawn to. It follows the mouse no faster than they can */
+const gravOn=()=>mouse.down===1&&!mouse.mode&&!rideId&&(tool==='gin'||tool==='gout')&&(!goal||goal.g.tools&&goal.g.tools.includes(tool)&&goal.phase==='run');
+let gLoose=[];
+function gravTick(){if(!gravOn()){if(gHeld&&(gU||gV))for(const j of gLoose)if(T[j]&&!F[j]&&stateOf(T[j],K[j],j)!==3){VX[j]=clampV(gU);VY[j]=clampV(gV);wake(j);}gHeld=null;gLoose=[];gU=gV=0;return;}const into=tool==='gin',MX=mouse.wx+view.x,MY=mouse.wy+view.y,r=Math.max(3,Math.max(bw,bh)+.5),far=r*(into?1.6:2)+6,fresh=!gHeld,lift=G*grav;gHeld=gHeld||new Map();
+  if(fresh)gFolk=new Set();const wasX=Math.floor(gX),wasY=Math.floor(gY);if(fresh||!into){gX=MX;gY=MY;gU=gV=0;}else{const a=MX-gX,b=MY-gY,q=Math.min(1,1.1/(Math.hypot(a,b)||1));gU=a*q;gV=b*q;gX+=gU;gY+=gV;}const mx=fresh||!into?0:Math.floor(gX)-wasX,my=fresh||!into?0:Math.floor(gY)-wasY,loose=[];const X=gX,Y=gY,reach=new Map();
+  let fixed=0,any=0;const near=new Set();
+  for(let y=Math.max(0,Math.floor(Y-far));y<=Math.min(Hh-1,Y+far);y++)for(let x=Math.max(0,Math.floor(X-far));x<=Math.min(W-1,X+far);x++){const dx=X-x-.5,dy=Y-y-.5,d=Math.hypot(dx,dy);if(d>far)continue;const j=y*W+x,t=T[j];if(!t)continue;
+    if(F[j]===1||FIX[t]){if(d<=r)fixed++;continue;}
+    if(F[j]===2){if(d<=(into?r:far)){const b=bod.get(B[j]);if(b){near.add(b);reach.set(b,Math.min(d,reach.get(b)??99999));}any++;}continue;}
+    if(stateOf(t,K[j],j)===3)continue;any++;loose.push([j,d,x,y]);}
+  const seat=(x,y,j,t)=>{if(x<0||y<0||x>=W||y>=Hh)return -1;const n=y*W+x,u=T[n];return !u||!F[n]&&!FIX[u]&&(stateOf(u,K[n],n)===3||stateOf(u,K[n],n)===2&&DN[u]<DN[t]&&u!==t)?n:-1;};
+  if(into){ // loose matter: the whole lump goes along with the point, front first, then whatever can still get closer to the middle does
+    if(mx||my){loose.sort((a,b)=>(b[2]*mx+b[3]*my)-(a[2]*mx+a[3]*my));for(const q of loose){const t=T[q[0]];let n=seat(q[2]+mx,q[3]+my,q[0],t);if(n<0&&mx&&my){n=seat(q[2],q[3]+my,q[0],t);if(n<0)n=seat(q[2]+mx,q[3],q[0],t);}if(n>=0){swap(q[0],n);wake(q[0]);q[0]=n;q[2]=n%W;q[3]=n/W|0;q[1]=Math.hypot(X-q[2]-.5,Y-q[3]-.5);}}}
+    loose.sort((a,b)=>a[1]-b[1]);gLoose=[];for(const q of loose){const t=T[q[0]];if(!t)continue;for(let z=0;z<2&&q[1]>1;z++){let best=-1,bd=q[1]-.05;const o=R()*8|0;for(let e=0;e<8;e++){const a=q[2]+DX[e+o&7],b=q[3]+DY[e+o&7],d=Math.hypot(X-a-.5,Y-b-.5);if(d<bd){const n=seat(a,b,q[0],t);if(n>=0){bd=d;best=n;}}}if(best<0)break;swap(q[0],best);wake(q[0]);q[0]=best;q[2]=best%W;q[3]=best/W|0;q[1]=bd;}
+      const j=q[0];VX[j]=0;VY[j]=-lift*1.2;S[j]=tick%2?stamp:S[j];wake(j);gLoose.push(j);}}
+  else{loose.sort((a,b)=>b[1]-a[1]);for(const q of loose){const t=T[q[0]],k=1.9*(1-q[1]/far),d=q[1]||1,u=(q[2]+.5-X)/d,v=(q[3]+.5-Y)/d;if(!t)continue;if(R()<k){let best=-1,bd=.3;const o=R()*8|0;for(let e=0;e<8;e++){const a=e+o&7,c=(DX[a]*u+DY[a]*v)/Math.hypot(DX[a],DY[a]);if(c>bd){const n=seat(q[2]+DX[a],q[3]+DY[a],q[0],t);if(n>=0){bd=c;best=n;}}}if(best>=0){swap(q[0],best);wake(q[0]);q[0]=best;}}VX[q[0]]=clampV(u*k*1.3);VY[q[0]]=clampV(v*k*1.3-lift*1.2);wake(q[0]);}}
+  if(into){for(const b of near)if(!gHeld.has(b.id)){let a=b.x-MX,c=b.y-MY;const d=Math.hypot(a,c),q=d>r?1-r/d:0;gHeld.set(b.id,[a*q,c*q]);} // small things come to the middle, a big one is held where it was taken
+    for(const [id,[a,c]] of gHeld){const b=bod.get(id);if(!b){gHeld.delete(id);continue;}any++;const ex=MX+a-b.x,ey=MY+c-b.y,d=Math.hypot(ex,ey)||1,v=Math.min(2.4,d*.13);let ax=(ex/d*v-b.vx)*.2,ay=(ey/d*v-b.vy)*.2;const f=Math.hypot(ax,ay),m=.3;if(f>m){ax*=m/f;ay*=m/f;}b.vx+=ax;b.vy+=ay-lift;b.om*=.93;b.still=0;b.nap=false;b.quiet=false;b.mark=null;}}
+  else for(const b of near){const dx=b.x-X,dy=b.y-Y,d=Math.hypot(dx,dy)||1;const g=.2*(1-reach.get(b)/far);b.vx+=dx/d*g;b.vy+=dy/d*g;b.still=0;b.nap=false;b.quiet=false;b.mark=null;}
+  for(const p of folk){const [a,b]=bodyOf(p),dx=X-a,dy=Y-b,d=Math.hypot(dx,dy)||1;if(d>far&&!gFolk.has(p.id))continue;any++;if(into)gFolk.add(p.id);if(!p.rag)goLimp(p,0,-.2*grav);if(!p.rag)continue;p.rest=0;const v=into?Math.min(2,d*.2):-1.9*Math.max(0,1-d/far);for(const g of p.rag){g[2]+=(dx/d*v-g[2])*.35;g[3]+=(dy/d*v-g[3])*.35-lift;}}
+  if(fresh&&fixed&&!any&&performance.now()-gTold>4000){gTold=performance.now();say('That is fixed in place. Chunks, powders and liquids can be moved');}}
