@@ -115,7 +115,7 @@ fn slam(x: i32, y: i32, t: i32) -> f64 { let hold = holdOf(t); let mut worst = 0
   if L.g(i) > 0.0 && NOBLE.g(t) != 0 { L.s(i, L.g(i) - 1.0); }
   if water { let a = atm(); let airy = a > 0.05 && a < 20.0; let w = W(); let holds = |k: f64| 2.2 * exp((k - 293.0) / 14.4); let va = vVAPR() as i32;
     if s == 3 { if RP.g(CI.g(i)) < 0.5 && airy && R() < 0.12 && emptyNb(x, y) >= 0 { T.s(i, va); L.s(i, 0.0); return; } }
-    else if s == 2 && y > 0 && T.g(i - w) == 0 && R() < 0.0035 * lz && airy && (RP.g(CI.g(i - w)) < 1.0 || K.g(i) < 330.0) { let hu = HU.g(CI.g(i - w)) as f64; let h = holds(K.g(i)); if hu < h && R() < (1.0 - hu / h) * 4f64.min(0.35 * exp((K.g(i) - 293.0) / 22.0)) { put(i, va, K.g(i)); swap(i, i - w); return; } } }
+    else if s == 2 && y > 0 && T.g(i - w) == 0 && R() < 0.0035 * lz && airy && (RP.g(CI.g(i - w)) < 1.0 || K.g(i) < 330.0) { let hu = HU.g(CI.g(i - w)) as f64; let h = holds(K.g(i)); if hu < h && R() < (1.0 - hu / h) * 4f64.min(0.35 * exp((K.g(i) - 293.0) / 22.0)) { let l = L.g(i); if l > 0.0 && y < H() - 1 && is(T.g(i + w), vWATER()) { L.add(i + w, l); } put(i, va, K.g(i)); swap(i, i - w); return; } } }
   else if spec(i, x, y, t, s, lz) || T.g(i) != t { return; }
   let n = nb(x, y); if n >= 0 { let u = T.g(n); if u != 0 { let p = RXP.g(t << 8 | u); if p >= 0.0 && !(R() > p * lz) && react(i, n, lz) != 0 { return; } } } mv(i, x, y, t, K.g(i), s); } }
 #[no_mangle] pub extern "C" fn sweep() { let (w, h, tw) = (W(), H(), TW()); let up = grav() >= 0.0; let right = dir() > 0.0; let sm = stamp() as i32;

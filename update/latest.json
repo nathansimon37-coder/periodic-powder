@@ -1,7 +1,7 @@
 {
- "version": "2.22.0",
+ "version": "2.23.0",
  "shell": 1,
- "size": 980231,
- "sha256": "932cd32bce3ebcd76ff389f65f291a481c683eb8fbb72dd4f23756640b672c2f",
- "sig": "lkbuBNKg14rwKuUkCMaqojby2PmUUlqnRyIq4LMMHINTlPLWaCNJYZZiAeb/Nv4G4nPkv67b3ibMbVXM+OLRDA=="
+ "size": 986046,
+ "sha256": "c0dd92f80a9757458458d983cb51283771b49e410594942dcec4b627fa1c6e84",
+ "sig": "LdKGIyQV3kBCfZ0J1D5yOjkLd5/OVsyB0BAQRqEEDum6AXHtJqkikae8qOJOlSFdljOyz9REjzELX3uJybikAg=="
 }

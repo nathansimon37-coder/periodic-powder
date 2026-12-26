@@ -9,16 +9,17 @@ const holds=k=>2.2*Math.exp((k-293)/14.4);
 const airy=()=>atm>.05&&atm<20;
 spec('H2O',(i,x,y,s)=>{
   if(s===3){const c=CI[i];if(RP[c]<.5&&airy()&&R()<.12&&emptyNb(x,y)>=0){T[i]=VAPR;L[i]=0;return true;}return;}
-  if(s===2&&y&&!T[i-W]&&R()<.0035*LZ&&airy()&&(RP[CI[i-W]]<1||K[i]<330)){const c=CI[i-W],h=holds(K[i]);if(HU[c]<h&&R()<(1-HU[c]/h)*Math.min(4,.35*Math.exp((K[i]-293)/22))){const k=K[i];put(i,VAPR,k);swap(i,i-W);return true;}}});
+  if(s===2&&y&&!T[i-W]&&R()<.0035*LZ&&airy()&&(RP[CI[i-W]]<1||K[i]<330)){const c=CI[i-W],h=holds(K[i]);if(HU[c]<h&&R()<(1-HU[c]/h)*Math.min(4,.35*Math.exp((K[i]-293)/22))){const k=K[i],l=L[i];if(l>0&&y<Hh-1&&T[i+W]===WATER)L[i+W]+=l;put(i,VAPR,k);swap(i,i-W);return true;}}});
 // outdoors, moisture mixes through the lower and middle air rather than shooting straight to the top
 const mix=(i,x,y)=>{if(!env.sky||blowy(CI[i])||K[i]>AMB[y]+15)return false;if(R()<.5)return true;const h=y/Hh-.3-.09*Math.sin(x*.043+tick*.0005)-.06*Math.sin(x*.097-tick*.0003),up=Math.max(-.45,Math.min(.45,h*2)),r=R();let a=x,b=y;if(r<.5)a+=R()<.5?-1:1;else b+=R()<.5+up?-1:1;if(a<0)a=W-1;else if(a>=W)a=0;const j=b*W+a;if(b>=0&&b<Hh&&!T[j])swap(i,j);return true;};
 // in a hot vessel under pressure there is no weather: damp in a boiler is either steam or water
 const pressed=i=>{if(RP[CI[i]]<1||K[i]<330)return false;T[i]=WATER;L[i]=0;wake(i);return true;};
 spec('VAPR',(i,x,y)=>{if(pressed(i))return true;if(R()>.3)return mix(i,x,y);const h=HU[CI[i]]||1,n=holds(K[i]);
-  const j=nb(x,y);if(j>=0&&T[j]&&T[j]!==VAPR&&T[j]!==CLOUD&&T[j]!==FIRE&&T[j]!==SMOK&&h>holds(K[j])*1.3&&K[j]<350&&R()<.2){put(i,WATER,Math.min(K[i],K[j]+6));return true;}
-  if(h>n&&R()<.5*(1-n/h)){put(i,CLOUD,K[i]);return true;}});
+  const j=nb(x,y);if(j>=0&&T[j]&&T[j]!==VAPR&&T[j]!==CLOUD&&T[j]!==FIRE&&T[j]!==SMOK&&h>holds(K[j])*1.3&&K[j]<350&&R()<.2){const l=L[i];put(i,WATER,Math.min(K[i],K[j]+6));L[i]=l;return true;}
+  if(h>n&&R()<.5*(1-n/h)){const l=L[i];put(i,CLOUD,K[i]);L[i]=l;return true;}});
 spec('CLOUD',(i,x,y)=>{if(pressed(i))return true;const c=CI[i];if(R()<.06){const n=holds(K[i]);if(HU[c]<n*.6&&CU[c]<n*4){T[i]=VAPR;return true;}}
-  if(CU[c]>10&&R()<.00028*(CU[c]-10)*(c>=PW&&CU[c-PW]>6?1.6:.6)){const k=K[i];put(i,WATER,k<267?Math.min(k,262):Math.max(k,275));return true;}
+  if(CU[c]>10&&R()<.00028*(CU[c]-10)*(c>=PW&&CU[c-PW]>6?1.6:.6)){const k=K[i],l=L[i];put(i,WATER,k<267?Math.min(k,262):Math.max(k,275));L[i]=l;return true;}
+  {const n=nb(x,y);if(n>=0&&T[n]){if(FUME[T[n]])takeUp(i,n);else if(T[n]===CLOUD&&L[n]!==L[i])L[i]=L[n]=(L[i]+L[n])/2;}} // drops soak up fumes and share them
   if(blowy(c)||K[i]>AMB[y]+12)return; // hot cloud rises like any gas, cool cloud just floats
   if(wind&&R()<Math.abs(wind)*(1.5-y/Hh)){let a=x+Math.sign(wind);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]||T[j]===VAPR)swap(i,j);return true;}
   if(R()>.45)return true;
@@ -63,7 +64,7 @@ function zap(x,y,len=Hh){
   let tx=-1,ty=Hh;for(let a=Math.max(0,x-34);a<Math.min(W,x+35);a+=2)for(let b=y+4;b<ty;b++){const t=T[b*W+a];if(!GASY(t)&&stateOf(t,K[b*W+a],b*W+a)!==3){const lead=CD[t]===1?14:0;if(b-lead+Math.abs(a-x)*.5<ty){ty=b-lead+Math.abs(a-x)*.5|0;tx=a;}break;}}
   const walk=(a,b,n,main)=>{const pts=[[a,b]];for(let q=0;q<n;q++){const pull=main&&tx>=0?Math.max(-1,Math.min(1,(tx-a)/Math.max(6,(ty-b)))):0;a+=Math.round((R()*2-1)*1.4+pull);b+=R()<.86?1:0;if(a<0||a>=W||b>=Hh)break;const j=b*W+a,t=T[j];if(q%3===0)pts.push([a,b]);
       if(!GASY(t)&&stateOf(t,K[j],j)!==3){if(!main)break;pts.push([a,b]);struck(j,a,b);break;}
-      if(t===0||t===CLOUD||t===VAPR){K[j]=Math.max(K[j],main?7000:2600);if(t===CLOUD)T[j]=VAPR;}if(q%8===0&&AIRM)AP[CI[j]]+=main?7:1.5;
+      if(t===0||t===CLOUD||t===VAPR){K[j]=Math.max(K[j],main?7000:2600);if(t===CLOUD)T[j]=VAPR;else if(!t&&main&&env.ox&&R()<.04)put(j,I.NO2,1500);}if(q%8===0&&AIRM)AP[CI[j]]+=main?7:1.5;
       if(main&&R()<.035)walk(a,b,8+R()*26|0,false);}
     bolts.push({p:pts,l:main?1:.7,w:main?1:.45});};
   heard('thunder',x,y,1);walk(x,y,len,true);flash=Math.min(1,flash+.4);shake=Math.min(6,shake+2);}

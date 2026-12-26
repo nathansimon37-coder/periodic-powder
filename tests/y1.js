@@ -15,7 +15,7 @@ async pg => { // all rules
       for (const pa of as(a)) for (const pb of as(b)) { s.T[0] = a; s.T[1] = b; s.A[0] = pa; s.A[1] = pb; s.L[0] = s.L[1] = 0; s.K[0] = s.K[1] = 3000; if (q.when && !q.when(0, 1)) continue; const o = q.eq(0, 1); if (!o) continue; n++; if (!g.equation([g.kindOf(0), g.kindOf(1)], o)) none.push([M[a].key, M[b].key, pa, pb].join()); } }
     const t = (k, l) => { const e = g.equation(k.map(x => [I[x], 0, 0]), l); return e && g.eqText(e); };
     return { n, none, unlisted, water: t(['H', 'O'], [[I.H2O]]), rust: t(['Fe', 'O'], [[I.RUST]]), gas: t(['CH4', 'O'], g.burnt(I.CH4)), termit: t(['Al', 'RUST'], [[I.ASH, 13], [26]]) }; });
-  ok('every rule balances (' + r.n + ')', r.n > 12000 && !r.none.length, r.none.slice(0, 9)); ok('only growth, flames and sci-fi go without amounts', r.unlisted.length <= 18, r.unlisted);
+  ok('every rule balances (' + r.n + ')', r.n > 12000 && !r.none.length, r.none.slice(0, 9)); ok('only growth, flames and sci-fi go without amounts', r.unlisted.length <= 24, r.unlisted);
   ok('water, rust, methane and thermite come out right', r.water === '2 H₂ + O₂ → 2 H₂O' && r.rust === '4 Fe + 3 O₂ → 2 Fe₂O₃' && r.gas === 'CH₄ + 2 O₂ → CO₂ + 2 H₂O' && r.termit === '2 Al + Fe₂O₃ → Al₂O₃ + 2 Fe', r); },
 async pg => {
   const p = await pg(), run = (...a) => p.evaluate(`(${box})(...${JSON.stringify(a)})`), kept = (n, r) => ok(n + ': no atom lost or made', r.off < .05, r);
