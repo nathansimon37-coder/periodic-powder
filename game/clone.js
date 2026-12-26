@@ -1,7 +1,7 @@
 /* ---------- cloners and portals ---------- */
 const {CLON,BCLN,PORT}=I;HARD[CLON]=HARD[PORT]=1;CO[CLON]=CO[BCLN]=CO[PORT]=0;SET[PORT]=1;
 // machines carry settings, holes are single things, and a cloner of cloners would never end
-const copies=t=>!!t&&t!==CLON&&t!==BCLN&&t!==PORT&&t!==HOLE&&t!==I.WHITE&&t!==I.WALL&&t!==PV&&!PART[t]&&t!==I.PUMP&&t!==I.RODD&&t!==I.TURB&&t!==I.RADI;
+const copies=t=>!!t&&t!==CLON&&t!==BCLN&&t!==PORT&&t!==HOLE&&t!==I.WHITE&&t!==I.WALL&&t!==PV&&!PART[t]&&t!==I.LASR&&t!==I.PUMP&&t!==I.RODD&&t!==I.TURB&&t!==I.RADI;
 // the first thing that touches it is what it makes from then on, at the heat that thing had
 function cloner(i,x,y){wake(i);if(!A[i]){for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const j=b*W+a;if(copies(T[j])){cloneSet(i,T[j],K[j]);break;}
       if((T[j]===CLON||T[j]===BCLN)&&A[j]){A[i]=A[j];L[i]=L[j];break;}}return;}

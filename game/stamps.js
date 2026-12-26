@@ -12,7 +12,7 @@ function stampTake(x0,y0,x1,y1,cut){if(x0>x1)[x0,x1]=[x1,x0];if(y0>y1)[y0,y1]=[y
   return stampPic(s);}
 // turned a quarter to the right, or mirrored left to right
 function stampTurn(s,mirror){const {w,h}=s,W2=mirror?w:h,H2=mirror?h:w,o={...s,w:W2,h:H2,folk:folkCopy(s.folk)},to=(x,y)=>mirror?y*w+w-1-x:x*h+h-1-y;for(const k of 'TKLCFAB'){const a=s[k],b=o[k]=new a.constructor(a.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++)b[to(x,y)]=a[y*w+x];}
-  for(let i=0;i<o.T.length;i++)if(o.T[i]===I.PUMP){const d=o.L[i]&3;o.L[i]=mirror?d&1?d:2-d:d+1&3;} // a pump keeps pumping the same way through the thing it is part of
+  for(let i=0;i<o.T.length;i++)if(o.T[i]===LASR){const p=o.L[i]-o.L[i]%1000,a=o.L[i]%1000;o.L[i]=p+(mirror?(1080-a)%720:(a+180)%720);}else if(o.T[i]===I.PUMP){const d=o.L[i]&3;o.L[i]=mirror?d&1?d:2-d:d+1&3;} // a pump keeps pumping the same way through the thing it is part of
   for(const p of o.folk){const x=p.x,y=p.y;if(mirror){p.x=w-1-x;p.f=-p.f;}else{p.x=h-1-(y-4);p.y=x+4;}p.rag=null;}
   return stampPic(o);}
 const stampAt=()=>({x:mouse.x-(stampNow.w>>1),y:mouse.y-(stampNow.h>>1)});
