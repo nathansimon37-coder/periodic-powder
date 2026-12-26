@@ -3,6 +3,8 @@ const BUILDS={
  'Atomic bomb':[34,52,'A uranium core with a polonium and beryllium neutron starter. Spark or heat the fuse on top: the charge heats the starter and the chain reaction does the rest.',(r,o)=>{
    o(17,30,16,20,'STEEL',{c:1});r(5,2,29,12,'STEEL',{c:1});r(8,4,26,12,0);o(17,30,13,17,0);
    o(17,34,12.4,12.4,'U',{f:1});r(6,17,28,22,'Be',{f:1});for(let x=7;x<27;x+=2)r(x,18,x+1,21,'Po',{f:1});r(12,8,22,16,'TNT',{f:1});r(16,0,18,8,'GUN',{f:1});}],
+ 'Pocket nuke':[14,20,'Barely bigger than a person, and enough for a city. A small uranium core in a beryllium shell that throws the neutrons back. Spark or heat the fuse on top: thermite heats the starter.',(r,o)=>{
+   o(7,13,7,7,'STEEL',{c:1});o(7,13,6,6,'Be',{f:1});o(7,13,4.7,4.7,'U',{f:1});r(3,6,11,9,'Be',{f:1});for(let y=6;y<9;y++)for(let x=3+(y&1);x<11;x+=2)r(x,y,x+1,y+1,'Po',{f:1});r(4,3,10,6,'THERM',{f:1});r(6,0,8,3,'GUN',{f:1});}],
  'Dynamite':[18,24,'Three sticks and a fuse. Spark, heat or burn the top.',(r)=>{for(let q=0;q<3;q++)r(q*6,8,q*6+5,24,'TNT',{f:1});r(0,14,17,16,'WOOD',{f:1});r(8,0,10,7,'FUSE',{f:1});r(2,7,15,8,'DCORD',{f:1});}],
  'Blast cap':[34,34,'A steel cup over a pool of nitroglycerin. Heat the inside or spark the fuse at the side and it goes up.',(r)=>{r(0,0,34,4,'STEEL',{c:1});r(0,4,4,34,'STEEL',{c:1});r(30,4,34,34,'STEEL',{c:1});r(4,27,30,34,'NITRO');r(4,24,7,27,'THERM');r(5,22,6,24,'THERM',{K:1300});}],
  'Mortar':[22,56,'Fixed steel barrel, a charge and an iron shot. Spark the fuse at the bottom left.',(r)=>{r(3,0,6,56,'STEEL',{f:1});r(18,0,21,56,'STEEL',{f:1});r(3,53,21,56,'STEEL',{f:1});r(6,45,18,53,'TNT',{f:1});r(0,50,6,52,'GUN',{f:1});r(7,33,17,44,'Fe',{c:1});}],

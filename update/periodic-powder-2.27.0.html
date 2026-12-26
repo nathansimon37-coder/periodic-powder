@@ -4175,9 +4175,7 @@ function react(i,n,r,due){
   if(r.boom&&R()<.25)boom(i,r.boom,1400);
   return T[i]!==was;
 }
-let surge=0,fx=0,fy=0,chainB=null; // energy released lately, and where; chainB: a chain reaction that has run away and is still burning through its fuel
-function fission(i,x,y){fissions++;if(!surge&&fissions<2){fx=x;fy=y;}fx+=(x-fx)*.08;fy+=(y-fy)*.08;const p=[id('Ba'),id('Kr'),id('Xe'),id('Sr'),id('Cs'),id('I'),id('Zr')];
-  const k=Math.min(12000,K[i]+1500);put(i,p[R()*p.length|0],k);
+function fission(i,x,y){if(going)return;fissions++;if(tick>=lumpOff&&TAKE[T[i]]){const r=runaway(i);if(r.made>0){going=r;return;}lumpOff=tick+3;}const k=Math.min(12000,K[i]+1500);put(i,ASHES[R()*7|0],k);
   for(let q=2+(R()<.5?1:0);q--;)shoot(x,y,0);if(R()<.3)shoot(x,y,1);}
 
 /* special behaviour: return true when the cell should not move or react further */
@@ -4186,7 +4184,7 @@ spec('FIRE',(i,x,y)=>{if(--L[i]<=0){const a=A[i];if((a===I.WOOD||a===I.TAR||a===
   {const a=x+(R()*7|0)-3,b=y+(R()*7|0)-3;if(a>=0&&b>=0&&a<W&&b<Hh){const j=b*W+a,t=T[j];if(IG[t]&&!METAL[t]&&K[j]<IG[t]&&K[i]>IG[t]&&stateOf(t,K[j],j)===3&&!T[(y+b>>1)*W+(x+a>>1)]){K[j]=IG[t]+150;wake(j);warm(j);}}} // the heat around a flame lights gas a little way off
   const n=nb(x,y);if(n>=0&&T[n]&&T[n]!==FIRE){if(CO[T[n]]>0&&K[n]<K[i])K[n]+=(K[i]-K[n])*.12*Math.min(1.6,2.4/capAt(T[n],K[n],CI[n]));const u=T[n]>NZ&&FC[A[n]]?A[n]:T[n];if(FC[u])A[i]=u;}});
 spec('FUEL',(i,x,y)=>{if(K[i]>600&&R()<.16){for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a;if(T[n]&&T[n]!==FIRE)continue;put(i,FIRE,2400);A[i]=I.FUEL;if(AIRM||1)AP[CI[n]]=Math.min(240,AP[CI[n]]+26);for(let e=0;e<8;e++){const p=x+DX[e],q=y+DY[e];if(p>=0&&q>=0&&p<W&&q<Hh&&T[q*W+p]===I.FUEL&&R()<.7)K[q*W+p]=900;}return true;}}return true;});
-spec('Po',(i,x,y)=>{if(K[i]>700&&L[i]<3){for(let q=0;q<4;q++){const n=nb(x,y);if(n>=0&&T[n]===I.Be){L[i]++;for(let z=0;z<6;z++)shoot(x,y,0);break;}}}});
+spec('Po',(i,x,y)=>{if(K[i]>700&&L[i]<3){for(let q=0;q<4;q++){const n=nb(x,y);if(n>=0&&T[n]===I.Be){L[i]++;for(let z=0;z<18;z++)shoot(x,y,0);break;}}}});
 // one cell of water dampens several grains of sand, as it only fills the gaps between them
 // fuses. A lit slow fuse counts down and hands over to the grains it touches; the fast one runs along itself many grains at a time
 const FUSE=I.FUSE,DCORD=I.DCORD,FT=6;
@@ -4776,7 +4774,7 @@ spec('CLOUD',(i,x,y)=>{if(pressed(i))return true;const c=CI[i];if(R()<.06){const
 // cold smoke just hangs there; lifted dust comes down again as what it was
 spec('SMOK',(i,x,y)=>{if(L[i]<=0)L[i]=260+R()*340;if(--L[i]<=1){const a=A[i];if(a===I.SAND||a===SOIL||a===I.ASH||a===I.STONE)put(i,a,K[i]);else T[i]=0;return true;}if(!blowy(CI[i])&&K[i]<AMB[y]+25){if(R()<.12)drift(i,x,y,(R()-.5)*3+wind*4*(1.4-y/Hh),(R()-.47)*3);return true;}});
 spec('PLAS',(i,x,y)=>{K[i]*=.988;if(K[i]<3600){const a=A[i];if(a){T[i]=a;A[i]=a>NZ?L[i]:0;L[i]=0;}else put(i,R()<.3?FIRE:0,Math.min(K[i],2500));return true;}
-  const n=nb(x,y);if(n>=0&&T[n]&&T[n]!==PLAS&&CO[T[n]]>0){K[n]+=(K[i]-K[n])*.02*Math.min(1.6,2.4/capAt(T[n],K[n],CI[n]));if(CD[T[n]]&&!C[n]&&R()<.02)C[n]=4;}
+  const n=nb(x,y);if(n>=0&&T[n]&&T[n]!==PLAS&&CO[T[n]]>0){K[n]+=(K[i]-K[n])*.02*Math.min(1.6,2.4/capAt(T[n],K[n],CI[n]));if(CD[T[n]]&&T[n]!==WATER&&T[n]!==I.BRINE&&!C[n]&&R()<.02)C[n]=4;}
   if(R()<.004)shoot(x,y,3,1.5);});
 spec('SOIL',(i,x,y)=>{if(K[i]>420){if(L[i]>0){const n=emptyNb(x,y);if(n>=0){L[i]--;put(n,VAPR,K[i]);}}return;}
   const n=nb(x,y);if(n<0)return;if(T[n]===WATER&&L[i]<3&&stateOf(WATER,K[n],n)===2&&R()<.05*LZ){put(n,0,K[n]);L[i]++;}
@@ -5361,6 +5359,68 @@ function castWire(){$('cname').oninput=e=>{design.n=e.target.value.slice(0,24);}
   $('cput').onclick=()=>{tool='hero';openTray('');marks();say(`Click in the world to put ${design.n||'them'} there`);};
   $('csave').onclick=()=>{const n=design.n.trim();if(!n){say('Give them a name first');return;}if(CAST.some(d=>d.n===n)){say('That name belongs to a ready-made character. Choose another name');return;}design.n=n;ownCast=[...ownCast.filter(d=>d.n!==n),{...design,pw:design.pw.slice()}].slice(-24);say(keepCast()?`${n} is saved`:'Could not save on this PC');castPanel();};
   $('cdel').onclick=()=>{ownCast=ownCast.filter(d=>d.n!==design.n);keepCast();castPanel();};$('hstop').onclick=letGo;castPanel();}
+/* ---------- a chain reaction, worked out through the fuel itself ----------
+   A real one is over in a millionth of a second, so it runs its whole course within one tick. Neutrons spread cell by cell through whatever is there: fuel
+   splits and sets free about three for each it takes, beryllium and heavy metal send them back, boron and cadmium swallow them, and at the surface they leak away.
+   Nothing decides beforehand that it will explode: a lump that loses more than it makes just dies out. In one that gains, every grain gives off the
+   energy of what split in it, that energy drives the core apart, and the thinner it gets the more neutrons slip out, until the reaction stops by itself.
+   So shape, size, surroundings and kind of fuel settle how much of it burns. */
+let going=null,lumpOff=0; // a chain reaction that has run away in this tick; when to look at a lump again that was too small
+const PER=2.9,TAKE=new Float32Array(N);for(let t=1;t<=118;t++)if(FIS[t])TAKE[t]=.6*Math.pow(FIS[t],2.45); // neutrons per split; chance to be taken in one cell
+const PUSH=.02,GRAIN=.6; // how hard the energy drives the core apart; this much of a grain wholly split reaches 62 cells
+function lumpOf(i){ // all fuel within a few cells of each other
+  const seen=new Set([i]),q=[i];let x0=W,x1=0,y0=Hh,y1=0;for(let n=0;n<q.length&&q.length<26000;n++){const x=q[n]%W,y=q[n]/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+    for(let b=Math.max(0,y-2);b<=Math.min(Hh-1,y+2);b++)for(let a=Math.max(0,x-2);a<=Math.min(W-1,x+2);a++){const j=b*W+a;if(TAKE[T[j]]&&!seen.has(j)){seen.add(j);q.push(j);}}}
+  return{q,x0:Math.max(0,x0-5),x1:Math.min(W-1,x1+5),y0:Math.max(0,y0-5),y1:Math.min(Hh-1,y1+5)};}
+function runaway(i){const l=lumpOf(i),w=l.x1-l.x0+3,h=l.y1-l.y0+3,m=w*h;let f=new Float64Array(m),g=new Float64Array(m);const take=new Float32Array(m),lose=new Float32Array(m).fill(1),burnt=new Float64Array(m),cells=[];
+  for(let y=l.y0;y<=l.y1;y++)for(let x=l.x0;x<=l.x1;x++){const j=y*W+x,t=T[j],c=(y-l.y0+1)*w+x-l.x0+1,open=!t||stateOf(t,K[j],j)===3;cells.push(c);take[c]=open?0:TAKE[t];lose[c]=open?.5:take[c]?.004:ABS[t]>.05?ABS[t]:t===4||t===6||t===74||t===92||t===82||t===83||METAL[t]?.03:.14;if(take[c])f[c]=1;}
+  let sum=l.q.length,size=1,speed=0,out=0,made=0,big=false;const start=sum;for(let c=0;c<m;c++)f[c]*=1e-9/start;sum=1e-9;let last=sum;
+  const work=Math.min(4000,3e7/m);for(let n=1;n<work;n++){const thin=1/(size*size);let s=0,e=0;
+    for(const c of cells){let v=(f[c-1]+f[c+1]+f[c-w]+f[c+w])*.25;if(!v)continue;if(take[c]){const b=Math.min(1-burnt[c],v*take[c]*thin*(1-burnt[c]));burnt[c]+=b;e+=b;v+=b*(PER-1);v*=1-lose[c]*thin;}else v*=1-Math.min(1,lose[c]*thin);g[c]=v;s+=v;}
+    const z=f;f=g;g=z;made+=e;speed+=PUSH*made/start*(1+200/start);size+=speed;sum=s;
+    if(n%40===0){if(made<1e-3&&sum<=last*1.0005){if(n>80||sum<last*.6)break;}last=sum;}
+    if(made>.02)big=true;if(big&&e<made*2e-4)break;}
+  return{made:big?made:0,l,w,burnt};}
+function critical(){const r=going;going=null;
+  // where the energy came out, and what is left of each grain
+  let X=0,Y=0;for(const q of r.l.q){const x=q%W,y=q/W|0,b=r.burnt[(y-r.l.y0+1)*r.w+x-r.l.x0+1];X+=x*b;Y+=y*b;if(R()<b){const p=ASHES[R()*7|0];put(q,p,12000);}else{F[q]=0;K[q]=12000;}}
+  nukeAt(X/r.made,Y/r.made,Math.cbrt(r.made/GRAIN)*62,r.made);}
+const ASHES=['Ba','Kr','Xe','Sr','Cs','I','Zr'].map(k=>I[k]);
+/* ---------- what a nuclear blast does further out ----------
+   The fireball itself is in step(). Around it three things follow, each losing force with distance and stopped by what stands in the way:
+   light that heats, chars and melts whatever it can see, ground dug out and thrown, and a shock wave that travels outwards and loads all it meets. */
+let fronts=[];
+const SCORCH=new Uint8Array(N);for(const k of ['STONE','CONC','CSTN','STEEL','STAIN','WOOD','GLASS','SAND','SOIL','LIME','PLANT'])if(I[k])SCORCH[I[k]]=1;
+const soot2=(j,p)=>{if(SCORCH[T[j]]&&!A[j]&&R()<p)A[j]=6;}; // a coat of carbon: it shows, moves along with the grain and is saved with it
+// how much pressure it takes to break a material, on the scale of the wave below; hot metal gives way sooner
+const holdsTo=(t,k)=>t===I.GLASS?.3:t===I.PLANT?.35:t===I.WOOD?.65:HARD[t]?1e9:Math.max(.5,Math.min(9,(METAL[t]?STR[t][1]/3600:1.15)*strength(t,k,1)/STR[t][1]));
+function scald(x,y,r){const n=Math.ceil(r*30);for(let q=0;q<n;q++){const a=q/n*6.283,u=Math.cos(a),v=Math.sin(a);let deep=0;for(let d=r*.5;d<r*8;d++){const X=x+u*d|0,Y=y+v*d|0;if(X<0||X>=W||Y>=Hh)break;if(Y<0)continue;const j=Y*W+X,t=T[j];if(!t||PH[t]===3||t===FIRE||stateOf(t,K[j],j)===3)continue;
+      const h=Math.pow(2*r/Math.max(d,2*r),1.35),e=h*Math.exp(-deep*.4);if(HARD[t])break;warm(j);wake(j);
+      if(t===WATER){if(d<r*.35)K[j]=3200;else K[j]+=1500*e;if(++deep<4)continue;break;}
+      if(IG[t]&&!METAL[t]){if(h>.17&&R()<h*2.2){if(R()<h*.8){put(j,FIRE,2600);L[j]=20+R()*40;A[j]=t;}else K[j]=Math.max(K[j],IG[t]+250);}else K[j]+=900*e;soot2(j,h*4);if(++deep<8)continue;break;}
+      K[j]=Math.max(K[j],Math.min(BL[t]>400?BL[t]-60:3000,K[j]+4300*e));soot2(j,h*3-deep*.12);if(t===I.GLASS){deep+=.3;continue;}if(++deep>=5)break;}}}
+// the ground: rock near the burst turns to vapour, what lies around it is broken and thrown out, and the bed is left molten. Air in between costs reach, so a high burst digs nothing
+function dig(x,y,r){const n=Math.ceil(r*14),out=[];for(let q=0;q<n;q++){const a=q/n*6.283,u=Math.cos(a),v=Math.sin(a),e0=r*.95;let e=e0*(.93+R()*.14),bed=0;for(let d=1;d<r*2;d++){const X=x+u*d|0,Y=y+v*d|0;if(X<0||Y<0||X>=W||Y>=Hh)break;const j=Y*W+X,t=T[j];
+      if(e<=0){if(!t||HARD[t]||bed++>4)break;K[j]=Math.max(K[j],2300-bed*260);soot2(j,1);warm(j);wake(j);continue;}
+      if(!t||PH[t]===3||stateOf(t,K[j],j)===3||S[j]===-9){e-=1;continue;}if(HARD[t])break;e-=.8+DN[t]*.13;
+      if(e>e0*.2)put(j,0,3000);else{if(F[j])F[j]=0;soot2(j,.7);if(R()<.3)out.push(j);}}}
+  for(const j of out)if(T[j]&&!F[j])fling(j,x,r*1.5);}
+function shockOut(x,y,r){const n=Math.min(2200,Math.ceil(r*5*6.283/1.5));fronts.push({x:x+.5,y:y+.5,r,d:r*.8,n,e:new Float32Array(n).fill(1),gone:new Uint8Array(n),gr:new Uint8Array(n),hit:new Set()});if(fronts.length>4)fronts.shift();}
+const waveAt=(r,d)=>26*Math.pow(r/Math.max(d,r*.7),1.45);
+function shockOn(){for(const w of fronts){const d0=w.d,d1=w.d+11;w.d=d1;for(let q=0;q<w.n;q++){let e=w.e[q];if(w.gone[q]||e<.03)continue;const a=q/w.n*6.283,u=Math.cos(a),v=Math.sin(a);
+      for(let d=d0;d<d1&&e>.03;d++){const X=w.x+u*d|0,Y=w.y+v*d|0;if(X<0||X>=W||Y>=Hh){e=0;w.gone[q]=1;break;}if(Y<0)continue;const j=Y*W+X,t=T[j],p=waveAt(w.r,d)*e;if((X&3)===1&&(Y&3)===1&&(!t||PH[t]===3)){const c=CI[j];if(!BLK[c])AP[c]=Math.max(AP[c],Math.min(16,p*2.4));}
+        if(!t)continue;if(t===VIB){L[j]=Math.min(3000,L[j]+p*40);e=0;break;}wake(j);
+        if(PH[t]===3||stateOf(t,K[j],j)===3){VX[j]=clampV(VX[j]+u*p*.3);VY[j]=clampV(VY[j]+v*p*.3);continue;}
+        if(!F[j]){const f=p*2.2/(1+Math.min(12,DN[t]));VX[j]=clampV(VX[j]+u*f);VY[j]=clampV(VY[j]+v*f-R()*f*.6);e*=stateOf(t,K[j],j)===2?.8:.95;continue;}
+        const ov=p/holdsTo(t,K[j]);
+        if(F[j]===2){const b=bod.get(B[j]);if(b){const f=p*1.5,rx=X-b.x,ry=Y-b.y;b.vx+=Math.max(-.12,Math.min(.12,u*f/b.m));b.vy+=Math.max(-.12,Math.min(.12,v*f*.5/b.m));b.om+=(rx*v*.5-ry*u)*f/b.I;b.still=0;}}
+        if(ov>1&&R()<Math.min(.85,(ov-1)*.45+.06)){F[j]=0;const f=Math.min(4,p*.55);VX[j]=clampV(u*f*(.6+R()*.8));VY[j]=clampV(v*f-R()*f*.5);}
+        if(F[j]===1&&++w.gr[q]>9)w.gone[q]=1;e*=F[j]===1?.6:t===I.GLASS?.995:.978;}
+      w.e[q]=e;}
+    // a wave bends round what stands in its way: a shadow behind a building fills up again from the sides
+    {const h=14,n=w.n,o=w.e.slice();let s=0,c=0;const add=(q,k)=>{q=(q+n)%n;if(!w.gone[q]){s+=o[q]*k;c+=k;}};for(let q=-h;q<=h;q++)add(q,1);for(let q=0;q<n;q++){if(!w.gone[q]&&c>0&&s/c>o[q])w.e[q]=o[q]+(s/c-o[q])*.4;add(q+h+1,1);add(q-h,-1);}}
+    for(const o of folk){if(w.hit.has(o.id))continue;const [a,b]=bodyOf(o),d=Math.hypot(a-w.x,b-w.y);if(d>w.d)continue;w.hit.add(o.id);const q=((Math.atan2(b-w.y,a-w.x)+6.2832)/6.283*w.n|0)%w.n;let e=0;for(let z=-3;z<=3;z++)e=Math.max(e,w.e[(q+z+w.n)%w.n]);const p=waveAt(w.r,d)*e;if(p>.25){hurt(o,p*42-8,'the shock wave');goLimp(o,(a-w.x)/d*Math.min(4,p*1.6),-Math.min(2,p*.5));}}}
+  fronts=fronts.filter(w=>w.d<w.r*8&&w.e.some(e=>e>.03));}
 /* ---------- shocks that travel through matter ----------
    A blow squeezes the grains it lands on, they squeeze the next ones, and the squeeze runs on as a wave at the speed of sound of whatever it is in.
    This is the wave equation on 4 by 4 blocks: SHP is how hard a block is squeezed (below zero: pulled), SHU and SHV how fast it moves. Density and sound speed
@@ -5419,7 +5479,7 @@ const tmFields=()=>[T,C,F,A,MELT,B,K,L],TMB=[1,1,1,1,1,2,4,4,2]; // bytes per gr
 const tmReset=()=>{tmPast=[];tmAhead=[];tmSize=0;tmSh=null;tmFull=true;};
 // what is not a grain: air pressure and wind, flying particles, meteors, quakes, how fast each solid piece moves
 function tmMisc(){let live=0;for(let c=0;c<AP.length&&!live;c++)if(abs(AP[c])>.05||abs(AU[c])>.05||abs(AV[c])>.05)live=1;const q=(a,m)=>{const o=new Int16Array(a.length);for(let c=0;c<o.length;c++)o[c]=Math.max(-32000,Math.min(32000,a[c]*m));return o;};
-  return{tick,folk:folkCopy(folk),rods:[rodIn,scram],air:live?[q(AP,64),q(AU,512),q(AV,512)]:null,parts:parts.slice(-2500).map(p=>({...p})),rocks:rocks.map(m=>({...m})),quake:quake&&{...quake},chainB:chainB&&{...chainB},surge,vel:[...bod.values()].map(b=>[b.id,b.vx,b.vy,b.om])};}
+  return{tick,folk:folkCopy(folk),rods:[rodIn,scram],air:live?[q(AP,64),q(AU,512),q(AV,512)]:null,parts:parts.slice(-2500).map(p=>({...p})),rocks:rocks.map(m=>({...m})),quake:quake&&{...quake},vel:[...bod.values()].map(b=>[b.id,b.vx,b.vy,b.om])};}
 const tmView=()=>{const u=(k,c)=>new c(MEMO.buffer,MAP.at[k],NC);return{w:W,h:Hh,f:[u('TMT',Uint8Array),u('TMC',Uint8Array),u('TMF',Uint8Array),u('TMA',Uint8Array),u('TMM',Uint8Array),u('TMB',Uint16Array),u('TMK',Float32Array),u('TML',Float32Array)],v:new Int8Array(MEMO.buffer,MAP.at.TMV,NC*2)};};
 function tmTake(){tell();if(tmSh&&(tmSh.w!==W||tmSh.h!==Hh))tmReset();if(!tmSh){tmSh=tmView();RS.tmcopy();tmNow=tmMisc();tmFull=false;return;}
   if(tmAhead.length){for(const d of tmAhead)tmSize-=d.b.byteLength;tmAhead=[];}
@@ -5434,7 +5494,7 @@ const tmBack=()=>{const d=tmPast.pop();if(!d)return false;tmSwap(d);tmAhead.push
 function tmBegin(){if(goal)return false;if(tmOn||mouse.down)return tmOn;if(!tmSh||!tmPast.length)return false;tmFull=true;tmTake();tmOn=true;bod.clear();return true;}
 // time runs on from here: hand everything back to the physics
 function tmEnd(){if(!tmOn)return;tmOn=tmHold=false;const m=tmNow;[rodIn,scram]=m.rods;rxSet();coarse();runs=null;if(m.air){for(let c=0;c<AP.length;c++){AP[c]=m.air[0][c]/64;AU[c]=m.air[1][c]/512;AV[c]=m.air[2][c]/512;}}else{AP.fill(0);AU.fill(0);AV.fill(0);}
-  parts=m.parts.map(p=>({...p}));rocks=m.rocks.map(p=>({...p}));quake=m.quake&&{...m.quake};chainB=m.chainB&&{...m.chainB};surge=m.surge;tick=m.tick;folk=folkCopy(m.folk);for(const p of folk)p.away=0;shots=[];beams=[];rings=[];lit.clear();over.clear();splashes=null;setting=[];bod.clear();
+  parts=m.parts.map(p=>({...p}));rocks=m.rocks.map(p=>({...p}));quake=m.quake&&{...m.quake};going=null;lumpOff=0;tick=m.tick;folk=folkCopy(m.folk);for(const p of folk)p.away=0;shots=[];beams=[];fronts=[];rings=[];lit.clear();over.clear();splashes=null;setting=[];bod.clear();
   const vel=new Map(m.vel.map(v=>[v[0],v])),used=new Set(),seen=new Uint8Array(NC);for(let i=0;i<NC;i++)if(F[i]===2)used.add(B[i]);
   for(let i=0;i<NC;i++){if(F[i]!==2||seen[i])continue;const old=B[i],st=[i],out=[];seen[i]=1;while(st.length){const c=st.pop();out.push(c);const x=c%W;for(const j of [x?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<NC&&!seen[j]&&F[j]===2&&B[j]===old&&T[j]){seen[j]=1;st.push(j);}}
     let id=old;if(!id||bod.has(id)){do id=freshB();while(used.has(id));used.add(id);for(const c of out)B[c]=id;}const o=build(out,id),v=vel.get(old);if(v){o.vx=v[1];o.vy=v[2];o.om=v[3];}}
@@ -5601,7 +5661,7 @@ function subatom(p){
       K[i]+=7;warm(i);wake(i);return false;}
     if(p.k===7&&t===4&&R()<.3){put(i,6,K[i]+60);shoot(x,y,0);return false;}
     if(p.k===6&&(t===3||t===5)&&R()<.35){put(i,2,K[i]+900);for(let a=t===5?3:2;a--;)launch(x,y,7);return false;}
-    if(p.k===4){if(CD[t]&&!C[i]){if(DN[t]>15&&R()<.12)launch(x,y,1);C[i]=4;K[i]+=4;warm(i);wake(i);return false;}}
+    if(p.k===4){if(t===WATER||t===I.BRINE){K[i]+=4;warm(i);wake(i);return false;} /* water stops a stray electron; that is no current, so it splits nothing */if(CD[t]&&!C[i]){if(DN[t]>15&&R()<.12)launch(x,y,1);C[i]=4;K[i]+=4;warm(i);wake(i);return false;}}
     const loss=q[3]*DN[t]/q[4]*sp/n;p.l-=loss;K[i]+=(p.k===9?1:p.k===4?5:p.k===7?60:14)*(p.l<loss*2?6:1)*sp/n;warm(i);
     if(p.l<=0)return settle(p,ox,oy);
   }
@@ -5669,13 +5729,15 @@ function update(i,x,y){
 function splitUp(i,t){ // electrolysis: water gives twice as much hydrogen as oxygen; salt water gives its halogen, and either hydrogen and lye or the bare metal
   if(t===WATER)return carryOut(i,-1,[[1],[8]],K[i]);const m=A[i]||11,x=AN[L[i]>>4]||17;if(x!==17&&x!==35&&x!==53)return carryOut(i,-1,x===7&&EP[m]>-.8?[[m],[I.NITRIC],[8]]:[[1],[8]],K[i]);
   return carryOut(i,-1,EP[m]>-.8?[[m],[x],[I.H2O]]:[[I.LYE,m],[1],[x]],K[i]);}
+// water comes apart only at the electrodes, where the current passes between it and a fixed piece of metal or carbon
+const poleBy=(i,x,y)=>{for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a,t=T[n];if(F[n]&&CD[t]&&t!==WATER&&t!==I.BRINE)return true;}return false;};
 function sparks(){
   const q=[],four=new Uint32Array(C.buffer,C.byteOffset,NC>>2),see=i=>{if(C[i]){if(C[i]===4)q.push(i);else C[i]--;}};for(let z=0;z<four.length;z++)if(four[z]){const i=z<<2;see(i);see(i+1);see(i+2);see(i+3);}for(let i=four.length<<2;i<NC;i++)see(i);
   const next=[];
   for(const i of q){const t=T[i];C[i]=3;if(!t)continue;const x=i%W,y=i/W|0;wake(i);tally('hum',x,y,1);
     if(!SUPER[t]&&CO[t]>0&&METAL[t])K[i]+=Math.min(14,20/ECD[t])*(t===74?40:1); // poor conductors heat up. Tungsten is drawn as if it were the hair-thin wire of a light bulb
     if(NOBLE[t])L[i]=16;if(t===MAGN)A[i]=14;else if(t===WIFI)calls.add(A[i]||1);
-    if((t===WATER||t===I.BRINE)&&R()<.02&&stateOf(t,K[i],i)===2){splitUp(i,t);continue;}
+    if((t===WATER||t===I.BRINE)&&R()<.09&&stateOf(t,K[i],i)===2&&poleBy(i,x,y)){splitUp(i,t);continue;}
     if(t===VIB&&L[i]>40){const e=Math.min(26,4+Math.sqrt(L[i]));L[i]=0;for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a>=0&&b>=0&&a<W&&b<Hh)L[b*W+a]*=T[b*W+a]===VIB?.2:1;}const m=emptyNb(x,y);if(m>=0)boom(m,e,0);}
     if(t===I.EEZO&&grav){for(let z=0;z<60;z++){const a=x+(R()*41|0)-20,b=y+(R()*41|0)-20,j=b*W+a;if(a<0||a>=W||b<1||b>=Hh-1||!T[j]||F[j])continue;VY[j]=Math.max(-3,VY[j]*grav-.5)*grav;}for(const o of bod.values())if(Math.abs(o.x-x)<26&&Math.abs(o.y-y)<26){o.vy-=.006*grav;o.still=0;}}
     if(EX[t]){detonate(i,t);continue;}
@@ -5749,30 +5811,25 @@ function step(){if(goal)goalTick();
   if(rust){tell();RS.sweep();}else for(let q=0;q<Hh;q++){const y=grav>=0?Hh-1-q:q,row=(y>>4)*TW;for(let u=0;u<TW;u++){const a=dir>0?u:TW-1-u,r=RUN[row+a];if(!r)continue;LZ=r===2?8:1;const x0=a<<4,x1=Math.min(W,x0+16);
     if(dir>0)for(let x=x0,i=y*W+x0;x<x1;x++,i++){if(T[i]&&S[i]!==stamp)update(i,x,y);}else for(let x=x1-1,i=y*W+x;x>=x0;x--,i--)if(T[i]&&S[i]!==stamp)update(i,x,y);}}
   LZ=1;weather();fuse();mortar();acid();if(grav)glob();shakeGround();chunks();if(AIRM&&grav)scour();waves();press();air();ripple();
-  if(edges)drain();sparks();heat();particles();fly();people();
+  if(edges)drain();sparks();heat();particles();fly();people();if(fronts.length)shockOn();
   if(lit.size)launchShots();
   if(over.size){const l=[...over.values()];over.clear();for(const [e,x,y] of l){const r=Math.min(80,Math.sqrt(e)*.42);const X=Math.round(x/e),Y=Math.round(y/e);if(r>16&&!fuelNear(X,Y,r)){booms=0;boom(Y*W+X,r,3000);}}over.clear();}
   if(splashes){const s=splashes;splashes=null;if(s.c.size>6)douse(s.c,s.x/s.e,s.y/s.e,Math.min(90,Math.max(s.r,Math.sqrt(s.e)*.42)));}
-  surge=surge*.75+fissions;
-  // The bomb goes off once the runaway reaction is past its peak, and what counts is how much fuel has split by then.
-  // As with real blasts the reach grows with the cube root of the energy, so eight times the fuel reaches twice as far.
-  if(chainB){chainB.n+=fissions;chainB.top=Math.max(chainB.top,fissions);chainB.t++;}else if(surge>85&&fissions>8)chainB={n:surge,top:fissions,t:0};
-  if(chainB&&(fissions<chainB.top*.3||chainB.t>14)){const big=Math.min(W,Hh),r=Math.min(170,big*.55,62*Math.cbrt(chainB.n/150)),x=Math.max(1,Math.min(W-2,Math.round(fx))),y=Math.max(1,Math.min(Hh-2,Math.round(fy)));
-    for(let q=0;q<4;q++){booms=0;boom(Math.round(y-q*2)*W+x,q?r*.6:r,9000);}booms=0;if(folk.length)flashBurn(x,y,r);heard('nuke',x,y,r);flash=1.6;shake=9;plumes=[];blastMark(x,y,r);if(AIRM){// ground and bomb turned to vapour; as it rises and cools it condenses into the soot and dust the cloud is made of
+  if(going)critical();
+}
+// a blast of a given reach. It grows with the cube root of the energy, so eight times the energy reaches twice as far
+function nukeAt(ax,ay,r,n){r=Math.max(5,Math.min(260,Math.min(W,Hh)*.55,r));const x=Math.max(1,Math.min(W-2,Math.round(ax))),y=Math.max(1,Math.min(Hh-2,Math.round(ay)));
+    scald(x,y,r); // light comes first, before anything is in the air to cast a shadow
+    for(let q=0;q<4;q++){booms=0;boom(Math.round(y-q*2)*W+x,q?r*.6:r,9000);}booms=0;dig(x,y,r);if(folk.length)flashBurn(x,y,r);heard('nuke',x,y,r);flash=1.6;shake=9;plumes=[];blastMark(x,y,r);if(AIRM){// ground and bomb turned to vapour; as it rises and cools it condenses into the soot and dust the cloud is made of
       if(!SOOT)SOOT=spot('SOOTM',Float32Array,TF.length);for(let c=0;c<TF.length;c++){const d=Math.hypot(c%PW*4+2-x,(c/PW|0)*4+2-y)/r;if(d<.6&&!BLK[c])SOOT[c]+=1.9*(1-d*d*1.6);}
-      for(let b=Math.max(0,y-r*1.1|0);b<Math.min(Hh,y+r*1.1);b++)for(let a=Math.max(0,x-r*1.1|0);a<Math.min(W,x+r*1.1);a++){const i=b*W+a;if(T[i])continue;const d=Math.hypot(a-x,b-y)/r/.5,v=Math.exp(-d*d*d);K[i]=AMB[b]+(8500-AMB[b])*v;} // the hot core is half as wide as the reach of the blast
+      for(let b=Math.max(0,y-r*1.1|0);b<Math.min(Hh,y+r*1.1);b++)for(let a=Math.max(0,x-r*1.1|0);a<Math.min(W,x+r*1.1);a++){const i=b*W+a;if(T[i])continue;const d=Math.hypot(a-x,b-y)/r/.5,v=Math.exp(-d*d*d);K[i]=AMB[b]+(8500-AMB[b])*v;warm(i);} // the hot core is half as wide as the reach of the blast
       
       // the flash itself sets fire to anything in plain sight
       for(let b=Math.max(0,y-r|0);b<Math.min(Hh,y+r);b++)for(let a=Math.max(0,x-r|0);a<Math.min(W,x+r);a++){const j=b*W+a,t=T[j];if(!t||PH[t]===3||Math.hypot(a-x,b-y)>r)continue;if(IG[t]&&!METAL[t]||SOFT[t]&&t!==I.SAND&&t!==I.GLASS&&t!==SOIL||t===WATER&&Math.hypot(a-x,b-y)<r*.3){if(t===WATER)K[j]=Math.max(K[j],3200);else put(j,FIRE,4000);warm(j);}}
-      // outside the fireball the flash chars and lights whatever it can see, a few cells deep, and boils the skin of the water
-      for(let q=0;q<2400;q++){const a=q/2400*6.283,u=Math.cos(a),v=Math.sin(a);let deep=0;for(let d=r*.9;d<r*3.6;d++){const X=x+u*d|0,Y=y+v*d|0;if(X<0||Y<0||X>=W||Y>=Hh)break;const j=Y*W+X,t=T[j];if(!t||PH[t]===3||stateOf(t,K[j],j)===3)continue;const e=Math.exp(-(d-r*.9)/(r*1.5));warm(j);wake(j);
-        if(t===WATER){K[j]+=1500*e;if(++deep<4)continue;break;}
-        if(IG[t]&&!METAL[t]){if(d<r*2.4&&R()<e*1.3){put(j,FIRE,2600);L[j]=20+R()*40;}else{K[j]+=3400*e;if(d<r*3){F[j]=0;VX[j]=u*(2+R()*3);VY[j]=v*3-R()*2.5;}}if(deep++<10)continue;break;}
-        K[j]+=900*e;if(d<r*3&&t===I.GLASS&&deep++<9){F[j]=0;VX[j]=u*(2+R()*3);VY[j]=v*3-R()*2.5;continue;}break;}}
+      shockOut(x,y,r);
       // and the burst of radiation itself: neutrons, gamma rays and electrons
       for(let q=0;q<800;q++){const k=q%8<3?0:q%8<7?1:4,a=R()*6.283,n=parts.length;const o=r*.35*Math.sqrt(R());launch(x+Math.cos(a)*o,y+Math.sin(a)*o,k,a+R()-.5);if(parts.length>n){const p=parts[n],z=k===1?1:.45+R()*.8;p.vx*=z;p.vy*=z;p.l=k===4?p.l:420;if(k===1){p.vx*=1.8;p.vy*=1.8;}}}
-      for(let c=0;c<AP.length;c++){const q=Math.hypot(c%PW*4+2-x,(c/PW|0)*4+2-y)/r;if(q<2.6)AP[c]+=60*Math.exp(-q*q);}}yieldN=chainB.n;yieldR=r;chainB=null;surge=-400;}
-}
+      for(let c=0;c<AP.length;c++){const q=Math.hypot(c%PW*4+2-x,(c/PW|0)*4+2-y)/r;if(q<2.6)AP[c]+=60*Math.exp(-q*q);}}yieldN=n;yieldR=r;nukes++;}
 
 /* ---------- drawing ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d'),buf=document.createElement('canvas'),bx=buf.getContext('2d'),gl=document.createElement('canvas'),gx=gl.getContext('2d');
@@ -5786,10 +5843,10 @@ const EM=[],GC=[];for(const k in EMIT)EM[I[k]]=EMIT[k];for(const k in GASC)GC[I[
 const ION={Cu:'2e94c8',Fe:'b8862e',Co:'b03a78',Ni:'4fae6a',Cr:'3f8f5a',Mn:'d89aa8',V:'6c5cc0',U:'c4cc30',Au:'e0a428',Pt:'c87a30',Pr:'a8c860',Nd:'b890d0',Ti:'d8d0e0',Mo:'5a6a9a',W:'c8c060',Er:'e0a0b0',Pd:'8a4a30',Rh:'b04050',Ru:'5a3a40',Ir:'3a4038',S:'e0d060',P:'e8e8c8',Pu:'c08a50',Np:'70a878'};
 const OXC={Cu:'2c2826',Cr:'3c8a4c',Co:'34406a',Mn:'3a3230',Ni:'5a8a5c',Pb:'e08a34',U:'4c4a30',V:'c88a28',Cd:'9a5a30',Hg:'c84020',Ag:'3a3634',Bi:'e4d880',W:'e0d44c',Pd:'3a2c28',Ce:'ece4b8',Mo:'c8ccb8'},SUC={Cd:'f0c820',Hg:'c42a22',Zn:'e8e8da',As:'e89a28',Sb:'c8602c',Mn:'d8a890',Ca:'e4e0d4',Na:'e0d8b0',Al:'d0d0c8',Mg:'dcd8cc',Sn:'8a7040'};
 const COLP=[],colOf=(t,a)=>{const m=M[t];if(!a||m.id<=NZ||t>=U0||t===MAGN||PART[t])return m.col;const q=t<<8|a;if(COLP[q])return COLP[q];const k=M[a].key;let c=m.col;
-  if(t===I.ASH&&OXC[k])c=hex(OXC[k]);else if((t===I.SULF||t===I.SELE)&&SUC[k])c=hex(SUC[k]);else if(t===I.IODI&&(k==='Pb'||k==='Hg'))c=hex(k==='Pb'?'f0c418':'d83a20');else if((t===I.FLUO||t===I.CHLO||t===I.BROM||t===I.IODI||t===I.BRINE)&&ION[k]){const o=hex(ION[k]);c=c.map((v,z)=>v*.25+o[z]*.75);}else if(t===I.SMOK)c=c.map((v,z)=>v*.45+M[a].col[z]*.5);else if(t===I.ALLOY||t===I.SOFTAL||t===I.AMAL)c=c.map((v,z)=>v*.4+M[a].col[z]*.6);
+  if(a===6&&SCORCH[t])c=c.map(v=>v*.3+9);else if(t===I.ASH&&OXC[k])c=hex(OXC[k]);else if((t===I.SULF||t===I.SELE)&&SUC[k])c=hex(SUC[k]);else if(t===I.IODI&&(k==='Pb'||k==='Hg'))c=hex(k==='Pb'?'f0c418':'d83a20');else if((t===I.FLUO||t===I.CHLO||t===I.BROM||t===I.IODI||t===I.BRINE)&&ION[k]){const o=hex(ION[k]);c=c.map((v,z)=>v*.25+o[z]*.75);}else if(t===I.SMOK)c=c.map((v,z)=>v*.45+M[a].col[z]*.5);else if(t===I.ALLOY||t===I.SOFTAL||t===I.AMAL)c=c.map((v,z)=>v*.4+M[a].col[z]*.6);
   return COLP[q]=c;};
 const ACN={35:'Hydrobromic acid',53:'Hydroiodic acid',16:'Sulfurous acid',15:'Phosphoric acid',200:'Sulfuric acid'};
-const nameOf=i=>{const t=T[i],a=A[i],m=M[t];if(PART[t]){const s=partText(t,L[i],a);return s?`${m.name}, ${s}`:m.name;}if(t===I.WOOD&&L[i]>=DOORL)return L[i]===LADL?'Ladder':'Door';if(moist(t)&&L[i]>.05)return`${L[i]<=1.01?m.name:'Acid '+m.name.toLowerCase()}, pH ${pH(i).toFixed(1)}`;if(!a||t<=NZ||t===FIRE||t>=U0||t===MAGN)return m.name;const p=M[a]?M[a].name:'';
+const nameOf=i=>{const t=T[i],a=A[i],m=M[t];if(PART[t]){const s=partText(t,L[i],a);return s?`${m.name}, ${s}`:m.name;}if(t===I.WOOD&&L[i]>=DOORL)return L[i]===LADL?'Ladder':'Door';if(a===6&&SCORCH[t])return'Scorched '+m.name.toLowerCase();if(moist(t)&&L[i]>.05)return`${L[i]<=1.01?m.name:'Acid '+m.name.toLowerCase()}, pH ${pH(i).toFixed(1)}`;if(!a||t<=NZ||t===FIRE||t>=U0||t===MAGN)return m.name;const p=M[a]?M[a].name:'';
   if(t===I.ACID)return ACN[a]||m.name;if(t===I.ASH)return p+' oxide';if(t===I.LYE)return p+' hydroxide';if(t===I.BRINE)return p+' salt solution';if(t===I.AMAL)return p+' amalgam';
   if(t===I.ALLOY||t===I.SOFTAL)return `${p} and ${(M[L[i]|0]||{name:'metal'}).name.toLowerCase()} alloy`;return m.tab==='hid'?`${p} ${m.name.toLowerCase()}`:m.name;};
 const HASH=new Float32Array(4096).map(()=>R());
@@ -6175,6 +6232,8 @@ const BUILDS={
  'Atomic bomb':[34,52,'A uranium core with a polonium and beryllium neutron starter. Spark or heat the fuse on top: the charge heats the starter and the chain reaction does the rest.',(r,o)=>{
    o(17,30,16,20,'STEEL',{c:1});r(5,2,29,12,'STEEL',{c:1});r(8,4,26,12,0);o(17,30,13,17,0);
    o(17,34,12.4,12.4,'U',{f:1});r(6,17,28,22,'Be',{f:1});for(let x=7;x<27;x+=2)r(x,18,x+1,21,'Po',{f:1});r(12,8,22,16,'TNT',{f:1});r(16,0,18,8,'GUN',{f:1});}],
+ 'Pocket nuke':[14,20,'Barely bigger than a person, and enough for a city. A small uranium core in a beryllium shell that throws the neutrons back. Spark or heat the fuse on top: thermite heats the starter.',(r,o)=>{
+   o(7,13,7,7,'STEEL',{c:1});o(7,13,6,6,'Be',{f:1});o(7,13,4.7,4.7,'U',{f:1});r(3,6,11,9,'Be',{f:1});for(let y=6;y<9;y++)for(let x=3+(y&1);x<11;x+=2)r(x,y,x+1,y+1,'Po',{f:1});r(4,3,10,6,'THERM',{f:1});r(6,0,8,3,'GUN',{f:1});}],
  'Dynamite':[18,24,'Three sticks and a fuse. Spark, heat or burn the top.',(r)=>{for(let q=0;q<3;q++)r(q*6,8,q*6+5,24,'TNT',{f:1});r(0,14,17,16,'WOOD',{f:1});r(8,0,10,7,'FUSE',{f:1});r(2,7,15,8,'DCORD',{f:1});}],
  'Blast cap':[34,34,'A steel cup over a pool of nitroglycerin. Heat the inside or spark the fuse at the side and it goes up.',(r)=>{r(0,0,34,4,'STEEL',{c:1});r(0,4,4,34,'STEEL',{c:1});r(30,4,34,34,'STEEL',{c:1});r(4,27,30,34,'NITRO');r(4,24,7,27,'THERM');r(5,22,6,24,'THERM',{K:1300});}],
  'Mortar':[22,56,'Fixed steel barrel, a charge and an iron shot. Spark the fuse at the bottom left.',(r)=>{r(3,0,6,56,'STEEL',{f:1});r(18,0,21,56,'STEEL',{f:1});r(3,53,21,56,'STEEL',{f:1});r(6,45,18,53,'TNT',{f:1});r(0,50,6,52,'GUN',{f:1});r(7,33,17,44,'Fe',{c:1});}],
@@ -6267,7 +6326,7 @@ const MAPS={
    moveIn(16,a+4,y0,b-4,y1);moveIn(8,20,g-14,W-20,g);}
 };
 const loadMap=n=>{snap();wipe();setStage(true);MAPS[n]();setView(1,0,0);say(cells<400000?n+'. It has more room in the large world':n);};
-let yieldN=0,yieldR=0; // the last nuclear blast: grains of fuel split, and its reach
+let yieldN=0,yieldR=0,nukes=0; // the last nuclear blast: grains of fuel split, and its reach
 /* ---------- challenges: a place, a few materials, a budget, and then the ordinary physics decides. Nothing here moves a grain; it only sets the scene and measures ---------- */
 const GWIDE=240;let goal=null,goalWas=null,goalT=0,goalDone={};try{goalDone=JSON.parse(localStorage.getItem('pp-goals'))||{};}catch{}
 const LOOSE=t=>['SAND','SOIL','RUST','C','Pb'].includes(M[t].key)||stateOf(t,env.K)!==1;
@@ -6380,7 +6439,7 @@ function goalDraw(c,z1){const o=goal;if(!o)return;const z=o.g.zone;c.save();c.li
 function goalList(){const l=$('goals');l.replaceChildren();let sum=0;for(const n in GOALS){const s=goalDone[n]||0,b=document.createElement('button'),t=document.createElement('b'),p=document.createElement('span'),r=document.createElement('i');sum+=s;t.textContent=n;p.textContent=GOALS[n].about;r.textContent=starText(s);r.setAttribute('aria-label',`${s} of 3 stars`);b.append(t,r,p);b.onclick=()=>goalLoad(n);l.append(b);}
   $('gsum').textContent=`${sum} of ${Object.keys(GOALS).length*3} stars. Your best result in each is kept on this PC.`;}
 $('ggo').onclick=goalGo;$('gend').onclick=()=>goalEnd(goal.g.finish(goal));$('gback').onclick=goalBack;$('gagain').onclick=()=>goalLoad(goal.n);$('gquit').onclick=goalLeave;$('gnext').onclick=()=>{openTray('goals');};
-const wipe=()=>{rodIn=1;scram=false;power=watts=0;rxT=0;ripClear();tmFull=true;tmOn=tmHold=false;splashes=null;quake=null;QA=0;rocks=[];surge=0;chainB=null;folk=[];gripped=null;shots=[];beams=[];foes=[];setStage();alloc(W,Hh);K.fill(env.K);parts=[];rings=[];holeList.length=0;};
+const wipe=()=>{rodIn=1;scram=false;power=watts=0;rxT=0;ripClear();tmFull=true;tmOn=tmHold=false;splashes=null;quake=null;QA=0;rocks=[];going=null;lumpOff=0;folk=[];gripped=null;shots=[];beams=[];foes=[];fronts=[];setStage();alloc(W,Hh);K.fill(env.K);parts=[];rings=[];holeList.length=0;};
 const loadScene=n=>{goalOff();snap();wipe();setStage(n==='Weather'||n==='Acid rain');SCENES[n]();setView(Math.min(zMax(),W/stW),stX,stY);};
 
 /* ---------- save ---------- */
@@ -6735,7 +6794,7 @@ try{setLook(Math.max(0,Math.min(LOOKS.length-1,+localStorage.getItem('pp-look')|
 {let v=true;try{v=localStorage.getItem('pp-fps')!=='0';}catch{}setFps(v);}
 requestAnimationFrame(frame);
 setBrush(4);setShape('circle');
-window.game={acid,get folk(){return folk;},life:{add:addPerson,settle:moveIn,limp:goLimp,hurt,at:personAt,about:aboutFolk,room:roomAt,click:lifeClick,flash:flashBurn},sup:{add:addHero,CAST,POW,use:usePower,ride,off:letGo,get id(){return rideId;},get shots(){return shots;},get design(){return design;}},goals:{GOALS,ORDERS,load:goalLoad,go:goalGo,back:goalBack,leave:goalLeave,end:goalEnd,get now(){return goal;},get done(){return goalDone;}},stateOf,re:{shut:(x,y)=>SHUT[(y>>2)*PW+(x>>2)],cap:(t,k,x,y)=>capAt(t,k,(y>>2)*PW+(x>>2)),ap:(x,y)=>AP[(y>>2)*PW+(x>>2)],pt:(x,y)=>PT[(y>>2)*PW+(x>>2)],get rods(){return rodIn;},set rods(v){rodIn=v;},get scram(){return scram;},set scram(v){scram=v;},get watts(){return watts;},set watts(v){watts=v;},get power(){return power;},set power(v){power=v;}},rip:{get on(){return ripOn;},get p(){return SHP;},get m(){return SHM;},hit:ripHit},STK,loadMap,MAPS,get tk(){return tick;},mud:MUD,tm:{back:tmBack,forth:tmForth,begin:tmBegin,end:tmEnd,mark:tmMark,go:tmGo,get size(){return tmSize;},get n(){return[tmPast.length,tmAhead.length];},get on(){return tmOn;}},setSpeed,get speed(){return speed;},startQuake,callMeteor,get quake(){return quake;},get rocks(){return rocks;},get nuke(){return[yieldN|0,yieldR];},flip,setEdges,get edges(){return edges;},SV,bodies:()=>bod.size,make:{paint,assess,readFormula,placeFor,choose,unkey,fkey,pretty,lookup,makeUp,U0,tables:{UD,SEC,OXI,UB,IG,EX,HT,BR,LIM,MJ,RUNS}},get pic(){return[img.data,glow.data,gasI.data];},get rust(){return rust;},set rust(v){rust=v;},DICE,RS,NUM,launch,surface,M,get parts(){return parts;},PTS,get aim(){return aim;},set aim(v){aim=v;},pack,save,load,restore,draw,get awake(){let a=0,h=0;for(let t=0;t<NT;t++){a+=RUN[t]===1;h+=HRUN[t]===1;}return[a/NT,h/NT];},setStage,get stage(){return{x:stX,y:stY,w:stW,h:stH};},record,room,get au(){return au;},get tl(){return tl;},setShape,get pen(){return{shape,bw,bh,brush};},get tool(){return tool;},set tool(v){tool=v;},set form(v){form=v;},get sel(){return sel;},view,setView,zoomAt,openTray,zap,get HA(){return HA;},get RP(){return RP;},get PT(){return PT;},pump,gust,formula,writeF,eqText,EQS,equation,kindOf,carryOut,burnt,setGrav(v){grav=v;},get flow(){return{FU,FV,SOL,TF,FXN,FYN,fbox,PW,PH2};},get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
+window.game={acid,get folk(){return folk;},blast:{go:(x,y,r)=>nukeAt(x,y,r,GRAIN*(r/62)**3),run:i=>runaway(i).made,get count(){return nukes;},get fronts(){return fronts;}},life:{add:addPerson,settle:moveIn,limp:goLimp,hurt,at:personAt,about:aboutFolk,room:roomAt,click:lifeClick,flash:flashBurn},sup:{add:addHero,CAST,POW,use:usePower,ride,off:letGo,get id(){return rideId;},get shots(){return shots;},get design(){return design;}},goals:{GOALS,ORDERS,load:goalLoad,go:goalGo,back:goalBack,leave:goalLeave,end:goalEnd,get now(){return goal;},get done(){return goalDone;}},stateOf,re:{shut:(x,y)=>SHUT[(y>>2)*PW+(x>>2)],cap:(t,k,x,y)=>capAt(t,k,(y>>2)*PW+(x>>2)),ap:(x,y)=>AP[(y>>2)*PW+(x>>2)],pt:(x,y)=>PT[(y>>2)*PW+(x>>2)],get rods(){return rodIn;},set rods(v){rodIn=v;},get scram(){return scram;},set scram(v){scram=v;},get watts(){return watts;},set watts(v){watts=v;},get power(){return power;},set power(v){power=v;}},rip:{get on(){return ripOn;},get p(){return SHP;},get m(){return SHM;},hit:ripHit},STK,loadMap,MAPS,get tk(){return tick;},mud:MUD,tm:{back:tmBack,forth:tmForth,begin:tmBegin,end:tmEnd,mark:tmMark,go:tmGo,get size(){return tmSize;},get n(){return[tmPast.length,tmAhead.length];},get on(){return tmOn;}},setSpeed,get speed(){return speed;},startQuake,callMeteor,get quake(){return quake;},get rocks(){return rocks;},get nuke(){return[yieldN|0,yieldR];},flip,setEdges,get edges(){return edges;},SV,bodies:()=>bod.size,make:{paint,assess,readFormula,placeFor,choose,unkey,fkey,pretty,lookup,makeUp,U0,tables:{UD,SEC,OXI,UB,IG,EX,HT,BR,LIM,MJ,RUNS}},get pic(){return[img.data,glow.data,gasI.data];},get rust(){return rust;},set rust(v){rust=v;},DICE,RS,NUM,launch,surface,M,get parts(){return parts;},PTS,get aim(){return aim;},set aim(v){aim=v;},pack,save,load,restore,draw,get awake(){let a=0,h=0;for(let t=0;t<NT;t++){a+=RUN[t]===1;h+=HRUN[t]===1;}return[a/NT,h/NT];},setStage,get stage(){return{x:stX,y:stY,w:stW,h:stH};},record,room,get au(){return au;},get tl(){return tl;},setShape,get pen(){return{shape,bw,bh,brush};},get tool(){return tool;},set tool(v){tool=v;},set form(v){form=v;},get sel(){return sel;},view,setView,zoomAt,openTray,zap,get HA(){return HA;},get RP(){return RP;},get PT(){return PT;},pump,gust,formula,writeF,eqText,EQS,equation,kindOf,carryOut,burnt,setGrav(v){grav=v;},get flow(){return{FU,FV,SOL,TF,FXN,FYN,fbox,PW,PH2};},get plumes(){return plumes;},get bolts(){return bolts;},get HU(){return HU;},get CU(){return CU;},get QC(){return QC;},get field(){return[HXM,HYM,GXM,GYM];},get day(){return day;},setData,setTick(n){tick=n;ambient();},get fissions(){return fissions;},get surge(){return surge;},BUILDS,setLook,setBrush,get holes(){return holeList;},get gl(){return !!glx;},build(n,x,y){buildSel=n;mouse.x=x;mouse.y=y;placeBuild();},stateOf,capAt,boilAt,get RP(){return RP;},get PT(){return PT;},get CI(){return CI;},I,M,rect,box,step,wipe,loadScene,pick,setEnv,ENVS,pause,put,shoot,RX,nameOf,boom,get bod(){return bod;},get s(){return{W,H:Hh,T,K,L,C,F,A,B,VX,VY,AP,SV,parts};},
   count(){const o={};for(const t of T)if(t)o[M[t].key]=(o[M[t].key]||0)+1;return o;}};
 }
 

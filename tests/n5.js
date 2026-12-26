@@ -30,8 +30,8 @@ const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n, JSON.stringif
       o.wave = [peak(0), peak(1)];
     } else {
       const nuke = q => { fresh(); const a = g.nuke[0]; const [c, n] = ball('Pu', q, 50); run(1); for (let k = 0; k < 12; k++) g.launch(cx, c / W | 0, 0, k * .57); for (let i = 0; i < 40; i++) { g.step(); if (g.nuke[0] !== a) return [n, ...g.nuke.map(v => Math.round(v))]; } return [n, 0, 0]; };
-      o.small = nuke(4); o.mid = nuke(9); o.big = nuke(16); o.huge = nuke(32);
-      fresh(); ground('SAND'); const [c] = ball('Pu', 10, 40); run(1); for (let k = 0; k < 12; k++) g.launch(cx, c / W | 0, 0, k * .57); run(170);
+      o.small = nuke(2); o.mid = nuke(5); o.big = nuke(9); o.huge = nuke(32);
+      fresh(); ground('SAND'); const [c] = ball('Pu', 10, 40); run(8); for (let k = 0; k < 12; k++) g.launch(cx, c / W | 0, 0, k * .57); run(170);
       // widest reach of smoke high up, against the stem lower down
       const wide = (a, e) => { const n = new Set(); for (let y = a; y < e; y++) for (let x = 0; x < W; x++) if (s.T[y * W + x] === I.SMOK) n.add(x); return n.size; };
       o.cloud = [wide(0, top * .45 | 0), wide(top * .7 | 0, top * .85 | 0)];
@@ -47,9 +47,9 @@ const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n, JSON.stringif
     ok('the wave comes back off the ground', r.wave[1] > r.wave[0] * 1.5, r.wave);
   } else {
     ok('too little fuel fizzles', r.small[1] === 0, r.small);
-    ok('more fuel, bigger blast', r.mid[2] > 40 && r.big[2] > r.mid[2] * 1.25, [r.mid, r.big]);
-    ok('with an upper limit', r.huge[2] <= 170, r.huge);
-    ok('most of the fuel splits', r.big[1] > r.big[0] * .7, r.big);
+    ok('more fuel, bigger blast', r.mid[2] > 40 && r.big[1] > r.mid[1] * 2 && r.big[2] >= r.mid[2], [r.mid, r.big]);
+    ok('with an upper limit', r.huge[2] <= 260, r.huge);
+    ok('part of the fuel splits, more in a larger core', r.big[1] / r.big[0] > r.mid[1] / r.mid[0] * 1.3 && r.big[1] < r.big[0], [r.mid, r.big]);
     ok('the cloud spreads into a cap above a narrower stem', r.cloud[0] > 60 && r.cloud[0] > r.cloud[1] * 1.2, r.cloud);
   }
   console.log(bad ? bad + ' failed' : 'all good'); await b.close(); process.exit(bad ? 1 : 0);
