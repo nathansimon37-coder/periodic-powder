@@ -13,7 +13,8 @@ GROUPS = [ # (names and types, entries each)
     (f('AP AU AV LP PT RP PMP VV VS2 FU FV FP TF F1 F2 F3 FXN FYN GXM GYM HXM HYM SOOTM RP0 EXV', 'F32') + f('BLK SHUT SOL HU CU', 'U8') + f('CT FS2 LAB', 'I32'), MAXQ),
     (f('T F A S C WET MELT', 'U8') + f('K L VX VY QH', 'F32') + f('B', 'U16') + f('CI', 'I32'), MAXC),
     (f('QX Q0 Q1 QB QP BTOP BREST BN BAT BLV BLEFT BFREE BFOFF PLST PLOFF PLID PLSUM PLNX PLB PLMO BYH BYT BYL', 'I32') + f('QF QS BAW', 'U8'), MAXC // 2),
-    (f('LINKS', 'I32'), MAXC * 3), (f('DT DA DC DON', 'U8') + f('DK DL DLX DLY', 'F32') + f('DTX DTY DDRAW DDI DNEW DNI DCOV DVAC DLIST MK', 'I32'), MAXC), (f('DG', 'I32'), MAXC * 2), (f('DOX DOY RWD', 'F32') + f('RWN DROW', 'I32') + f('RWX', 'F64'), MAXL * 2), (f('DTOP', 'F64'), MAXC // 2)]
+    (f('LINKS', 'I32'), MAXC * 3), (f('DT DA DC DON', 'U8') + f('DK DL DLX DLY', 'F32') + f('DTX DTY DDRAW DDI DNEW DNI DCOV DVAC DLIST MK', 'I32'), MAXC), (f('DG', 'I32'), MAXC * 2), (f('DOX DOY RWD', 'F32') + f('RWN DROW', 'I32') + f('RWX', 'F64'), MAXL * 2), (f('DTOP', 'F64'), MAXC // 2),
+    (f('TMT TMC TMF TMA TMM', 'U8') + f('TMB', 'U16') + f('TMK TML', 'F32') + f('TMV', 'U16'), MAXC), (f('TMD', 'U8'), MAXT), (f('TMREC', 'I32'), MAXT * 27), (f('TMBUF', 'U8'), (MAXC + 65536) * 20)]
 SIZE = {'U8': 1, 'U16': 2, 'F32': 4, 'I32': 4, 'F64': 8}
 at = 4 << 20; rs = []; js = []
 for names, n in GROUPS:

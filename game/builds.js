@@ -18,6 +18,9 @@ const BUILDS={
  'Vibranium shelter':[50,36,'Soaks up blasts, then lets them back out. Put something fragile inside.',(r)=>{r(0,0,50,36,'VIB',{f:1});r(5,5,45,36,0);r(8,26,16,36,'PLANT',{f:1});r(30,24,42,36,'WOOD',{f:1});}]
 };
 BUILDS['Terrarium']=[120,84,'A sealed glass world: pond, damp soil and seeds. Water evaporates, clouds over, rains and gets drunk by the plants. Warm the pond gently to speed it up.',(r)=>{r(0,0,120,84,'GLASS',{f:1});r(3,3,117,81,0);r(3,74,117,81,'STONE',{f:1});r(52,64,117,74,'SOIL',{L:3});r(50,62,53,74,'STONE',{f:1});r(3,66,50,74,'H2O',{K:300});for(let q=0;q<8;q++)r(57+q*7,63,58+q*7,64,'SEED');}];
+BUILDS['Plain beam']=[90,22,'A concrete beam on two blocks. Pile weight on it and it snaps in the middle.',(r)=>{r(0,8,12,22,'STONE',{f:1});r(78,8,90,22,'STONE',{f:1});r(2,0,88,8,'CONC',{c:1});}];
+BUILDS['Reinforced beam']=[90,22,'The same beam with steel bars (rebar) near the bottom, where the pull is. Carries several times as much.',(r)=>{r(0,8,12,22,'STONE',{f:1});r(78,8,90,22,'STONE',{f:1});r(2,0,88,8,'CONC',{c:1});r(4,5,86,7,'STEEL',{c:1});}];
+BUILDS['Beam mould']=[90,24,'Timber mould with two rebars on spacers. Pour wet concrete in, wait for it to set, then burn or erase the timber.',(r)=>{r(0,0,4,24,'WOOD',{f:1});r(86,0,90,24,'WOOD',{f:1});r(0,20,90,24,'WOOD',{f:1});for(const x of [16,44,72]){r(x,16,x+2,20,'STONE',{f:1});}r(8,14,82,16,'STEEL',{c:1});}];
 BUILDS['Magnet crane']=[44,40,'A fixed magnet over a pile of iron filings.',(r)=>{r(6,0,38,8,'MAGN',{f:1});r(2,24,42,40,'Fe');}];
 BUILDS['Tesla tower']=[30,70,'A tall copper mast. Lightning prefers it to anything nearby.',(r)=>{for(let y=0;y<60;y++){const w=1+y*.05;r(15-w,y,15+w,y+1,'Cu',{f:1});}r(4,60,26,70,'STONE',{f:1});r(12,60,18,64,'Cu',{f:1});}];
 BUILDS['Plasma globe']=[44,44,'Krypton in glass, heated until it glows on its own.',(r,o)=>{o(22,22,22,22,'GLASS',{f:1});o(22,22,19,19,'Kr');o(22,22,8,8,'PLAS',{K:14000});}];

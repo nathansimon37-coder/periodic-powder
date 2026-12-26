@@ -119,8 +119,10 @@ function empty(t){const m=M[t];if(!m)return;delete ID[m.key];M[t]=undefined;}
 
 /* places: a made material gets one when it is used, and gives it up when nothing holds on to it */
 const sameDef=(a,b)=>a.f===b.f&&a.n===b.n&&a.c===b.c&&a.k===b.k;
-function placeFor(d){for(let t=U0;t<PV;t++)if(M[t]&&sameDef(M[t].def,d))return t;for(let t=U0;t<PV;t++)if(!M[t]){makeUp(t,d);return t;}
-  const used=new Uint8Array(256);for(let i=0;i<NC;i++){used[T[i]]=1;used[A[i]]=1;}used[sel]=1;for(let t=U0;t<PV;t++)if(!used[t]){for(const u of undo)for(const arr of [u[2],u[7]])for(let i=0;i<arr.length;i++)if(arr[i]===t){undo.length=0;break;}makeUp(t,d);return t;}return 0;}
+const everMade=new Set(); // a number given to a new material must not come back as the old one when time runs backwards
+const claim=(t,d)=>{if(everMade.has(t)){if(tmOn)tmEnd();tmReset();undo.length=0;}everMade.add(t);makeUp(t,d);};
+function placeFor(d){for(let t=U0;t<PV;t++)if(M[t]&&sameDef(M[t].def,d))return t;for(let t=U0;t<PV;t++)if(!M[t]){claim(t,d);return t;}
+  const used=new Uint8Array(256);for(let i=0;i<NC;i++){used[T[i]]=1;used[A[i]]=1;}used[sel]=1;for(let t=U0;t<PV;t++)if(!used[t]){for(const u of undo)for(const arr of [u[2],u[7]])for(let i=0;i<arr.length;i++)if(arr[i]===t){undo.length=0;break;}claim(t,d);return t;}return 0;}
 const madeIn=()=>{const o={};for(let i=0;i<NC;i++){const t=T[i];if(t>=U0&&!o[t]&&M[t])o[t]=M[t].def;const a=A[i];if(a>=U0&&!o[a]&&M[a])o[a]=M[a].def;}return o;}; // goes into a saved world
 const mapMade=u=>{const to=new Uint8Array(256);for(let t=0;t<U0;t++)to[t]=t;if(u)for(const t in u){try{to[t]=placeFor(u[t]);}catch{to[t]=0;}}return to;};
 

@@ -5,6 +5,10 @@
 let qX=new Int32Array(4096),q0=new Int32Array(4096),q1=new Int32Array(4096),qF=new Uint8Array(4096),qS=new Uint8Array(4096),qB=new Int32Array(4096),qP=new Int32Array(4096);
 const growRuns=()=>{const g=a=>{const b=new a.constructor(a.length*2);b.set(a);return b;};qX=g(qX);q0=g(q0);q1=g(q1);qF=g(qF);qS=g(qS);qB=g(qB);qP=g(qP);};
 const root=(U,a)=>{while(U[a]!==a){U[a]=U[U[a]];a=U[a];}return a;},join=(U,a,b)=>{a=root(U,a);b=root(U,b);if(a!==b)U[a>b?a:b]=a>b?b:a;};
+// a hollow with water, not walls, on both sides is filled by the waves and by what falls in
+const banked=(i,d)=>{const x=i%W;for(let k=0;k<W;k++){const p=x+d*k;if(p<0||p>=W)return false;const j=i+d*k,t=T[j];if(t&&(F[j]||PH[t]!==3))return liquid(j);}return false;};
+// a bubble with water over it holds the water off with its own pressure: it rises or is closed by the waves, it is not an empty pipe to be filled
+const pocket=j=>{for(let n=0,z=j,thick=0;n<90;n++){z-=W*grav;if(z<0||z>=NC)return false;const t=T[z];if(!t||!F[z]&&PH[t]===3){thick=0;continue;}if(!liquid(z))return false;if(++thick>2)return true;}return false;};
 function press(){if(rust){tell();RS.press();return;}
   if(!grav)return;const Y=grav>0?y=>y:y=>Hh-1-y,dn=grav>0?W:-W;let n=0;const col=new Int32Array(W+1),open=j=>!T[j]||!F[j]&&PH[T[j]]===3;
   for(let x=0;x<W;x++){col[x]=n;let on=false,was=0;
@@ -29,10 +33,10 @@ function press(){if(rust){tell();RS.press();return;}
   const send=(i,j,vx,vy)=>{swap(i,j);WET[i]=WET[j]=0;VX[j]=vx;VY[j]=vy;S[j]=stamp;};
   for(let a=0;a<n;a++){const q=B2.get(root(qB,a));if(!q.awake)continue;const x=qX[a],y0=q0[a],y1=q1[a],vis=runny(T[id(a)],K[id(a)]),bare=qF[a]===1;if(y1-y0<2&&bare&&qS[a])continue;const firm=q.rest>q.n*.5;
     if(qS[a])for(const d of dir>0?[1,-1]:[-1,1]){const e=x+d;if(e<0||e>=W)continue;
-      for(let y=y1;y>=y0+(bare?2:0);y--){const j=Y(y)*W+e;if(!open(j))continue;const h=bare?y-y0:y-q.top;if(h<2||!bare&&!firm)continue;
+      for(let y=y1;y>=y0+(bare?2:0);y--){const j=Y(y)*W+e;if(!open(j))continue;const h=bare?y-y0:y-q.top;if(h<2||!bare&&!firm||pocket(j))continue;
         const v=Math.min(6,Math.sqrt(2*G*h))*vis;let c=(bare?.33:.62)*v+R()|0;if(!c)continue;
         for(let k=0;k<c;k++){const p=e+d*k,z=Y(y)*W+p;if(p<0||p>=W||!open(z))break;const s=bare?near(a,d,y):take(q,y);if(s<0)break;send(s,z,d*v*(.75+R()*.3),grav*R()*.3);}}}
-    else if(firm&&y1<Hh-1){const h=y1-q.top;if(h<4)continue;const v=Math.min(6,Math.sqrt(2*G*h))*vis;let c=.62*v+R()|0;for(let k=1;k<=c&&y1+k<Hh;k++){const z=Y(y1+k)*W+x;if(!open(z))break;const s=take(q,y1);if(s<0)break;send(s,z,(R()-.5)*.3,grav*v);}}
+    else if(firm&&y1<Hh-1){const h=y1-q.top;if(h<4)continue;const v=Math.min(6,Math.sqrt(2*G*h))*vis;let c=.62*v+R()|0;for(let k=1;k<=c&&y1+k<Hh;k++){const z=Y(y1+k)*W+x;if(!open(z))break;const s=bare?near(a,R()<.5?1:-1,y1):take(q,y1);if(s<0)break;send(s,z,(R()-.5)*.3,grav*v);}}
   }
   // walls feel the weight of the water too: density times depth, the more the thinner the wall. Water or earth on the far side pushes back
   for(let a=0;a<n;a++){const q=B2.get(root(qB,a));if(!q.awake||q1[a]-q0[a]<3)continue;const x=qX[a],y0=q0[a],y1=q1[a],den=DN[T[id(a)]],top=q.rest>q.n*.5?q.top:y0;
@@ -46,7 +50,7 @@ function press(){if(rust){tell();RS.press();return;}
     for(let z=0;z<links.length;z+=3)for(const [a,b] of [[links[z],links[z+1]],[links[z+1],links[z]]])if(qF[a]===1&&qF[b]!==1){const o=pools.get(root(qP,a));o.mouth+=links[z+2];}
     const by=new Map();for(const o of pools.values()){o.top=o.sum/o.runs.length;if(o.mouth){const l=by.get(o.b);if(l)l.push(o);else by.set(o.b,[o]);}}
     for(const [r,l] of by){const q=B2.get(r);if(l.length<2||!q.awake||q.rest<q.n*.4)continue;let hi=l[0];for(const o of l)if(o.runs.length>1&&o.top<hi.top)hi=o;
-      for(const o of l){if(o===hi)continue;const h=o.top-hi.top;if(h<1.6)continue;const vis=runny(T[id(o.runs[0])],K[id(o.runs[0])]),v=Math.min(6,Math.sqrt(2*G*h))*vis;let c=Math.min(160,.6*v*Math.min(o.mouth,hi.mouth),h*Math.min(o.runs.length,hi.runs.length)*.25)+R()|0;
+      for(const o of l){if(o===hi)continue;const h=o.top-hi.top;if(h<1.6)continue;const sides=(r,d)=>[2,2+(h*.25|0),2+(h*.5|0)].some(q=>{const z=id(r)-q*dn;return z>=0&&z<NC&&banked(z,d);});if(h>2.5&&sides(o.runs[0],-1)&&sides(o.runs[o.runs.length-1],1))continue;const vis=runny(T[id(o.runs[0])],K[id(o.runs[0])]),v=Math.min(6,Math.sqrt(2*G*h))*vis;let c=Math.min(160,.6*v*Math.min(o.mouth,hi.mouth),h*Math.min(o.runs.length,hi.runs.length)*.25)+R()|0;
         const pick=hi.runs;for(let k=0;k<c;k++){let s=-1;for(let z=0;z<4;z++){const b=pick[R()*pick.length|0];if(q0[b]<q1[b]&&(s<0||q0[b]<q0[s]))s=b;}let g=-1;for(let z=0;z<4;z++){const b=o.runs[R()*o.runs.length|0];if(q0[b]>0&&(g<0||q0[b]>q0[g]))g=b;}
           if(s<0||g<0||q0[g]-q0[s]<2)continue;const i=id(s),j=Y(q0[g]-1)*W+qX[g];if(!open(j)||F[i]||!T[i]||stateOf(T[i],K[i],i)!==2)continue;q0[s]++;q0[g]--;send(i,j,0,0);}}}}
 }

@@ -106,6 +106,7 @@ function sound(on=true){ // once per frame
   ev.sort((a,b)=>b.e-a.e);let n=0;const wait=(k,s)=>{if(A.t-(A.last[k]??-9)<s)return true;A.last[k]=A.t;const f=k[0]==='k'?'knock':k,was=A.last['~'+f]??-99;A.last['~'+f]=A.t;A.tired[f]=(A.tired[f]||0)*Math.exp((was-A.t)/1.5)+1;return false;},fresh=k=>1/(1+Math.max(0,(A.tired[k]||0)-2)*.35); // a noise that keeps repeating fades into the background
   for(const q of ev){if(n>=6)break;const {k,x,y,e,o}=q;
     if(k==='boom'){if(wait('boom',.045))continue;const r=Math.min(60,Math.max(e,Math.sqrt(q.e2*e)*.6));A.play(blast(r),x,y,Math.min(1,.16+r*.03),{rate:o?.6:1,cut:o?900:0,under:q.under});}
+    else if(k==='quake'){A.play(blast(200),x,y,Math.min(.9,.15+e*.012),{rate:.5,cut:140});}
     else if(k==='nuke'){A.last.nuke=A.t;A.play(blast(200),x,y,1.6);A.play(blast(60),x,y,1);}
     else if(k==='thunder'){if(wait('thunder',.12))continue;A.play(thunder(),x,y,A.t-(A.last.nuke??-99)<6?.2:.75);}
     else if(k==='shatter'){if(wait('shatter',.07))continue;A.play(shards(),x,y,Math.min(.7,.08+e*.05)*fresh('shatter'));}

@@ -8,7 +8,7 @@ const VOX=valTable('Li1 Be2 B3 C4 Na1 Mg2 Al3 Si4 P5 S4 K1 Ca2 Sc3 Ti4 V5 Cr3 Mn
 function valence(m,x){const d=VOX[m]||3;if(x===9)return VFL[m]||VHAL[m]||d;if(x===17||x===35)return VHAL[m]||d;if(x===53)return VIOD[m]||VHAL[m]||d;if(x===16||x===34||x===52)return VSUL[m]||d;if(x===7||x===15||x===33)return Math.min(3,d);return d;}
 const ratio=(a,b)=>{let x=a,y=b;while(y)[x,y]=[y,x%y];return[a/x,b/x];},DIAT=new Set([1,7,8,9,17,35,53]);
 const CARBF={13:[4,3],4:[2,1],5:[4,1],25:[3,1],24:[3,2],20:[1,2],57:[1,2],58:[1,2],60:[1,2]};
-let fixedF=null;const formulas=()=>{const f=(o,d=1)=>{const r={};for(const k in o)r[I[k]]=o[k]/d;return r;};return fixedF={H2O:f({H:2,O:1}),VAPR:f({H:2,O:1}),CLOUD:f({H:2,O:1}),SALT:f({Na:1,Cl:1}),SAND:f({Si:1,O:2}),GLASS:f({Si:1,O:2}),STONE:f({Si:1,O:2}),RUST:f({Fe:2,O:3}),WOOD:f({C:1,H:2,O:1}),PLANT:f({C:1,H:2,O:1}),OIL:f({C:1,H:2}),
+let fixedF=null;const formulas=()=>{const f=(o,d=1)=>{const r={};for(const k in o)r[I[k]]=o[k]/d;return r;};return fixedF={H2O:f({H:2,O:1}),VAPR:f({H:2,O:1}),CLOUD:f({H:2,O:1}),SALT:f({Na:1,Cl:1}),SAND:f({Si:1,O:2}),GLASS:f({Si:1,O:2}),STONE:f({Si:1,O:2}),CONC:f({Si:1,O:2}),CSTN:f({Si:1,O:2}),RUST:f({Fe:2,O:3}),WOOD:f({C:1,H:2,O:1}),PLANT:f({C:1,H:2,O:1}),OIL:f({C:1,H:2}),
   CH4:f({C:1,H:4}),CO2:f({C:1,O:2}),SO2:f({S:1,O:2}),NH3:f({N:1,H:3}),NO2:f({N:1,O:2}),H2S:f({H:2,S:1}),HF:f({H:1,F:1}),NITRIC:f({H:1,N:1,O:3}),AQUA:f({H:2,N:1,O:3,Cl:1}),THERM:f({Al:2,Fe:2,O:3},3),
   STEEL:f({Fe:24,C:1},25),STAIN:f({Fe:4,Cr:1},5),BRONZE:f({Cu:7,Sn:1},8),BRASS:f({Cu:2,Zn:1},3),SOLDER:f({Sn:3,Pb:1},4),NAK:f({K:2,Na:1},3),GALIN:f({Ga:5,In:1},6),MAGN:f({Fe:7,Nd:1},8)};};
 const AN=[17,35,53,7,16,15,200];/* 200 stands for sulfate */ // a solution's aux value: valence (0 = the usual one) + 16 * the place of its anion in this list
@@ -33,7 +33,7 @@ function writeF(t,a,l){ // the formula as text; mixtures and minerals go by name
   if(t<=NZ)return M[t].sym+(DIAT.has(t)?'₂':'');if(M[t].atoms)return M[t].sym;const k=M[t].key,m=M[a]?M[a].sym:'';
   if(k==='ACID')return{35:'HBr',53:'HI',16:'H₂SO₃',15:'H₃PO₄',200:'H₂SO₄'}[a]||'HCl';if(k==='LYE'){const v=valence(a||11,17),s=a?m:'Na';return v===1?s+'OH':`${s}(OH)${sub(v)}`;}
   if(k==='BRINE')return saltF(a,l)+' in water';
-  if({H2O:1,VAPR:1,CLOUD:1}[k])return'H₂O';if({SALT:1,RUST:1,SAND:1,CH4:1,CO2:1,SO2:1,NH3:1,HF:1}[k])return M[t].sym;if(k==='GLASS'||k==='STONE')return'SiO₂';if(k==='NO2')return'NO₂';if(k==='H2S')return'H₂S';if(k==='NITRIC')return'HNO₃';
+  if({H2O:1,VAPR:1,CLOUD:1}[k])return'H₂O';if({SALT:1,RUST:1,SAND:1,CH4:1,CO2:1,SO2:1,NH3:1,HF:1}[k])return M[t].sym;if(k==='GLASS'||k==='STONE'||k==='CONC'||k==='CSTN')return'SiO₂';if(k==='NO2')return'NO₂';if(k==='H2S')return'H₂S';if(k==='NITRIC')return'HNO₃';
   if({FLUO:1,CHLO:1,BROM:1,IODI:1,ASH:1,SULF:1,SELE:1,TELL:1,NITR:1,PHOS:1,ARSE:1,HYDR:1,CARBI:1,SILI:1,BORI:1}[k]){const f=formula(t,a,l);if(f){let s=m+sub(f[a]);for(const e in f)if(+e!==a)s+=M[e].sym+sub(f[e]);return s;}}
   return lower(M[t].name);}
 
