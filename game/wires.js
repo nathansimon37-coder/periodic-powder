@@ -16,11 +16,11 @@ let waits=new Map();
 function enter(j,i){const t=T[j],l=joined(j);let key=j;for(const c of l)if(c<key)key=c;let w=waits.get(key);if(!w||w.t!==t)waits.set(key,w={t,q:[],out:null,when:-99});if(w.out&&tick-w.when<7&&w.out.has(i))return;if(tick-w.took<7)return;w.took=tick;
   const rim=new Set(),base=t===PSI&&region(j).base; /* nothing comes back out of a base */for(const c of l){const x=c%W,y=c/W|0;for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d],k=b*W+a;if(a>=0&&b>=0&&a<W&&b<Hh&&T[k]!==t&&CD[T[k]]&&(t!==I.PUMP||WP[T[k]])&&(!base||SEMI[T[k]]))rim.add(k);}}
   const src=[i];rim.delete(i);for(let q=0;q<src.length;q++){const x=src[q]%W,y=src[q]/W|0;for(let d=0;d<8;d++){const a=x+DX[d],k=(y+DY[d])*W+a;if(a>=0&&a<W&&rim.delete(k))src.push(k);}} // the wire it came from gets nothing back
-  w.q.push({from:tick,at:t===DELY?tick+Math.max(1,abs(L[j])||30):tick,out:rim});if(t===HBLK)for(const c of l)A[c]=20;if(t===HSW||t===HSWO)for(const c of l){T[c]=HSWO;A[c]=20;wake(c);warm(c);}if(t===EMPG){for(const c of l){A[c]=120;wake(c);}empFire(l);}if(t===LAMP||t===EMAG||t===MAGN||t===I.PUMP)for(const c of l){A[c]=t===I.PUMP?40:14;wake(c);}}
+  w.q.push({from:tick,at:t===DELY?tick+Math.max(1,abs(L[j])||30):tick,out:rim});if(t===HBLK||PAD[t])for(const c of l)A[c]=20;if(t===HSW||t===HSWO)for(const c of l){T[c]=HSWO;A[c]=20;wake(c);warm(c);}if(t===EMPG){for(const c of l){A[c]=120;wake(c);}empFire(l);}if(t===LAMP||t===EMAG||t===MAGN||t===I.PUMP)for(const c of l){A[c]=t===I.PUMP?40:14;wake(c);}}
 function release(next){for(const [key,w] of waits){while(w.q.length&&w.q[0].at<=tick){const o=w.q.shift();if(T[key]!==w.t)continue;w.out=o.out;w.when=tick;for(const k of o.out)if(!C[k]&&CD[T[k]]&&(!FED[T[k]]||feed(key,k)))next.push(k);}if(!w.q.length&&(T[key]!==w.t||tick-w.when>60))waits.delete(key);}}
 // may the pulse at i go into the part at j?
 function feed(i,j){const u=T[j];if(SEMI[u])return crosses(i,j);if(u===EMPG&&A[j])return false;if(u===WIRE)return!!(WP[T[i]]||T[i]===I.BATT);if(u===SWCH&&!(L[j]>0))return false;if(u===I.RODD){if(FED[T[i]])scram=true;return false;} // a pulse into a rod drive is an emergency stop
-  if(u===DELY||u===SWCH||u===LAMP||u===EMAG||u===MAGN||u===I.PUMP||u===EMPG||u===HSW||u===HSWO||u===HBLK){enter(j,i);return false;}return u!==HSEN&&u!==PSEN&&u!==MSEN;}
+  if(u===DELY||u===SWCH||u===LAMP||u===EMAG||u===MAGN||u===I.PUMP||u===EMPG||u===HSW||u===HSWO||u===HBLK||PAD[u]){enter(j,i);return false;}return u!==HSEN&&u!==PSEN&&u!==MSEN;}
 let calls=new Set();
 function called(next){if(!calls.size)return;for(let i=0;i<NC;i++)if(T[i]===WIFI&&!C[i]&&calls.has(A[i]||1))next.push(i);calls.clear();}
 const heatOut=i=>{if(K[i]>1360){put(i,29,K[i]);return true;}return false;}; // the plastic is long gone, the copper melts

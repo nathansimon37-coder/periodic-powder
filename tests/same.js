@@ -1,6 +1,6 @@
 // The Rust core against the page's own code: same dice, same scene, every array compared as it goes. Usage: node same.js <part 0-9> [steps]
 const { chromium } = require('playwright'), path = require('path');
-const SETS = [['pool', 'Neon and lava', 'fire'], ['Burning tower', 'gold', 'pump'], ['sandfall', 'smokewind', 'House'], ['bomb', 'Volcano', 'gravity'], ['wires', 'garden', 'fuses'], ['tank', 'mine', 'mud'], ['sticky', 'quarry'], ['fuels'], ['stirred'], ['planets', 'Mini solar system']];
+const SETS = [['pool', 'Neon and lava', 'fire'], ['Burning tower', 'gold', 'pump'], ['sandfall', 'smokewind', 'House'], ['bomb', 'Volcano', 'gravity'], ['wires', 'garden', 'fuses'], ['tank', 'mine', 'mud'], ['sticky', 'quarry'], ['fuels'], ['stirred'], ['planets', 'Mini solar system'], ['Fusion sun']];
 (async () => { const part = +process.argv[2] || 0, steps = +process.argv[3] || 240; let bad = 0; const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 700 } }); p.setDefaultTimeout(100000); p.on('pageerror', e => { bad++; console.log('FAIL page error', e.message, e.stack.split('\n')[1]); });
   await p.addInitScript(() => { window.requestAnimationFrame = () => 0; let a = 5; Math.random = () => (a = (a * 16807) % 2147483647) / 2147483647; });
   const fresh = async () => { await p.goto('file://' + path.join(__dirname, '../game/index.html') + '?size=60000'); await p.waitForFunction('window.game'); };

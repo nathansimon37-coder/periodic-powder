@@ -76,3 +76,7 @@ BUILDS['EMP test']=[112,84,'Flip the switch at the top. The lamp in the open goe
 BUILDS['Bubbling lava']=[90,52,'Lava that never sets: a heater block set to 1,900 °C keeps it hot, and cloners in the floor bubble carbon dioxide through it.',(r)=>{
   for(let y=0;y<52;y++){const g=Math.max(0,(20-y)*.35);r(0+g,y,9,y+1,'STONE',{f:1});r(81,y,90-g,y+1,'STONE',{f:1});}r(9,48,81,52,'STONE',{f:1});r(9,45,81,48,'HBLK',{f:1,L:2173,K:2173});
   for(const x of [20,43,66])r(x,43,x+4,45,'CLON',{f:1,A:I.CO2,L:2100});r(9,14,81,43,'STONE',{K:1900});for(const [a,b] of [[9,20],[24,43],[47,66],[70,81]])r(a,43,b,45,'STONE',{K:1900});}];
+BUILDS['Particle collider']=[164,17,'Two proton beams, sped up by the green pads, meet head on in the gap. Out of their energy come muons, electrons, antimatter and now and then a Higgs boson.',(r)=>{
+  for(const [a,b] of [[0,1],[164,-1]]){const x=(p,q,...z)=>r(b>0?a+p:a-q,z[0],b>0?a+q:a-p,z[1],z[2],{f:1});x(0,2,5,12,'W');x(2,5,5,7,'W');x(2,5,10,12,'W');x(2,5,7,10,'PSRC');x(5,72,5,6,'ACEL');x(5,72,11,12,'ACEL');}}];
+BUILDS['Antimatter maker']=[136,30,'A long row of speed-up pads throws protons at a block of tungsten so hard that new particles come out of it, antiprotons among them. That is how real antimatter is made. A sheet of lead catches the rays.',(r)=>{
+  r(0,11,2,18,'W',{f:1});r(2,11,5,13,'W',{f:1});r(2,16,5,18,'W',{f:1});r(2,13,5,16,'PSRC',{f:1});r(5,11,112,12,'ACEL',{f:1});r(5,17,112,18,'ACEL',{f:1});r(118,8,123,21,'W',{f:1});r(131,2,136,28,'Pb',{f:1});}];

@@ -30,6 +30,7 @@ function subatom(p){
     const ox=p.x,oy=p.y;p.x+=p.vx/n;p.y+=p.vy/n;if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)return false;if(doors.length&&T[(p.y|0)*W+(p.x|0)]===PORT){if(portRay(p))continue;return false;}
     const x=p.x|0,y=p.y|0,i=y*W+x,t=T[i],solid=t&&stateOf(t,K[i],i)!==3;
     if(t===HOLE)return false;
+    if(q[0]&&tick-padAt<3)boost(p,q,sp/n);if(p.e>1.8&&t&&ramInto(p,i,x,y,t))return false;
     if(q[1]&&magnetic){const c=CI[i],h=Math.min(9,Math.hypot(HXM[c],HYM[c]));if(h>.05){const a=q[1]*h/n,co=Math.cos(a),si=Math.sin(a),u=p.vx;p.vx=u*co-p.vy*si;p.vy=u*si+p.vy*co;}}
     if(p.k===10){if(solid&&R()<2e-5){K[i]+=300;warm(i);for(let a=0;a<6;a++)shoot(x,y,3);return false;}continue;}
     if(!solid){
@@ -60,6 +61,7 @@ function settle(p,x,y){x|=0;y|=0;
   return false;}
 // matter and antimatter turn into pure energy; two rays back to back so that nothing is left over in any direction
 function vanish(p,i,x,y){const a=R()*6.283;launch(x,y,1,a);launch(x,y,1,a+Math.PI);warm(i);wake(i);
+  if(p.one){launch(x,y,9);K[i]=Math.min(12000,K[i]+(T[i]?300:60));return false;} /* one from a beam is a single particle: it heats what it hits, but takes no whole grain with it */
   if(p.k===8){launch(x,y,9);launch(x,y,9);K[i]=Math.min(12000,K[i]+2500);if(T[i]&&T[i]!==WALL&&R()<.5)put(i,FIRE,2600);for(let q=0;q<4;q++)shoot(x,y,3);}else K[i]+=60;return false;}
 // a graviton passes through everything and pulls what is loose
 function tug(p){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)return false;const X=p.x|0,Y=p.y|0,hit=new Set(),r=5;

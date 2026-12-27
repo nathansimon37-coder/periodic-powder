@@ -5,7 +5,7 @@ const copies=t=>!!t&&t!==CLON&&t!==BCLN&&t!==PORT&&t!==HOLE&&t!==I.WHITE&&t!==I.
 // the first thing that touches it is what it makes from then on, at the heat that thing had
 function cloner(i,x,y){wake(i);if(!A[i]){for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const j=b*W+a;if(copies(T[j])){cloneSet(i,T[j],K[j]);break;}
       if((T[j]===CLON||T[j]===BCLN)&&A[j]){A[i]=A[j];L[i]=L[j];break;}}return;}
-  if(R()<.5)return;const n=nb(x,y);if(n<0)return;if(T[n]){if(R()<.12&&stateOf(A[i],Math.max(1,L[i]),i)===3)bubble(n,A[i],Math.max(1,L[i]));return;}put(n,A[i],Math.max(1,L[i]));wake(n);warm(n);}
+  if(R()<.5)return;const n=nb(x,y);if(n<0)return;if(T[n]===PLAS&&T[i]!==T[n]){if(R()<.05&&L[i]>3600&&stateOf(A[i],L[i],i)===3)pressOut(i,n,A[i],L[i]);return;}if(T[n]){if(R()<.12&&stateOf(A[i],Math.max(1,L[i]),i)===3)bubble(n,A[i],Math.max(1,L[i]));return;}put(n,A[i],Math.max(1,L[i]));wake(n);warm(n);}
 const cloneSet=(i,t,k)=>{A[i]=t;L[i]=Math.round(Math.min(12000,k));wake(i);};
 spec('CLON',(i,x,y)=>{cloner(i,x,y);return true;});
 // knocked loose, the breakable one still copies for a second or two while it falls apart
