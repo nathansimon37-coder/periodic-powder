@@ -45,7 +45,7 @@ function shockOut(x,y,r){const n=Math.min(2200,Math.ceil(r*5*6.283/1.5));fronts.
 const waveAt=(r,d)=>26*Math.pow(r/Math.max(d,r*.7),1.45);
 function shockOn(){for(const w of fronts){const d0=w.d,d1=w.d+11;w.d=d1;for(let q=0;q<w.n;q++){let e=w.e[q];if(w.gone[q]||e<.03)continue;const a=q/w.n*6.283,u=Math.cos(a),v=Math.sin(a);
       for(let d=d0;d<d1&&e>.03;d++){const X=w.x+u*d|0,Y=w.y+v*d|0;if(X<0||X>=W||Y>=Hh){e=0;w.gone[q]=1;break;}if(Y<0)continue;const j=Y*W+X,t=T[j],p=waveAt(w.r,d)*e;if((X&3)===1&&(Y&3)===1&&(!t||PH[t]===3)){const c=CI[j];if(!BLK[c])AP[c]=Math.max(AP[c],Math.min(16,p*2.4));}
-        if(!t)continue;if(t===VIB){L[j]=Math.min(3000,L[j]+p*40);e=0;break;}wake(j);
+        if(!t)continue;if(t===VIB){L[j]=Math.min(3000,L[j]+p*40);e=0;break;}if(t===FSHD){e=0;break;}wake(j);
         if(PH[t]===3||stateOf(t,K[j],j)===3){VX[j]=clampV(VX[j]+u*p*.3);VY[j]=clampV(VY[j]+v*p*.3);continue;}
         if(!F[j]){const f=p*2.2/(1+Math.min(12,DN[t]));if(WET[j]){VX[j]=clampV(VX[j]+u*f);VY[j]=clampV(VY[j]+v*f);e*=.8;continue;}VX[j]=clampV(VX[j]+u*f);VY[j]=clampV(VY[j]+v*f-R()*f*.6);e*=stateOf(t,K[j],j)===2?.8:.95;continue;}
         const ov=p/holdsTo(t,K[j]);

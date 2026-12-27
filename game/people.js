@@ -43,7 +43,7 @@ function suffer(p,cx,cy,box){
   let heat=0,cold=0,flame=0,worst=0;const wet=wetAt(cx,cy);
   for(let b=box[1]-1;b<=box[3];b++)for(let a=box[0]-1;a<=box[2];a++){if(a<0||b<0||a>=W||b>=Hh)continue;const i=b*W+a,t=T[i],k=K[i];
     if(t===FIRE||t===PLAS)flame++;if(k>worst)worst=k;
-    if(t&&PH[t]!==3&&stateOf(t,k,i)!==3){if(k>328)heat+=Math.min(3,(k-328)/140)*Math.min(1,CO[t]*3);else if(k<235)cold+=.4;if(BURNS[t])hurt(p,BURNS[t]*.12,'acid');if(C[i]===4&&CD[t]&&p.zap!==tick-1&&(!p.zap||tick-p.zap>12)){p.zap=tick;hurt(p,t===WATER?6:14,'electric shock');goLimp(p,(R()-.5)*.8,-.4);}}
+    if(t&&PH[t]!==3&&stateOf(t,k,i)!==3){if(k>328)heat+=Math.min(3,(k-328)/140)*Math.min(1,CO[t]*3);else if(k<235)cold+=.4;if(BURNS[t])hurt(p,BURNS[t]*.12,'acid');if(t===I.VIRS)catchIt(p,.04);if(C[i]===4&&CD[t]&&p.zap!==tick-1&&(!p.zap||tick-p.zap>12)){p.zap=tick;hurt(p,t===WATER?6:14,'electric shock');goLimp(p,(R()-.5)*.8,-.4);}}
     else if(k>370)heat+=Math.min(1.2,(k-370)/900);else if(k<220&&!p.suit)cold+=.05;
     if(p.dead&&p.rag&&k>1100)p.char=(p.char||0)+.02;}
   if(heat)hurt(p,heat*.035,'heat');if(cold)hurt(p,cold*.02,'cold');
@@ -135,7 +135,7 @@ function people(){if(rideId||shots.length||beams.length||foes.length||folk.some(
   for(const p of folk){if(p.hit)p.hit--;TALL=tallOf(p);if(p.rag){tumble(p);if(p.kind==='fish'&&p.rag)flop(p);}else if(p.kind==='bird')birdOn(p);else if(p.kind==='fish')fishOn(p);else{walkOn(p);if(p.pw&&has(p,'fast'))for(let q=0;q<2&&!p.rag&&!p.gone;q++)walkOn(p);}TALL=8;if(p.gone)continue;
     const g=p.rag,x=Math.round(p.x),y=Math.round(p.y),box=g?[Math.min(...g.map(q=>q[0]))|0,Math.min(...g.map(q=>q[1]))|0,Math.max(...g.map(q=>q[0]))|0,Math.max(...g.map(q=>q[1]))|0]:p.kind?beastBox(p):[x-1,y-PH8,x+1,y-1],cx=g?g[1][0]|0:x,cy=g?g[1][1]|0:y-(p.kind?Math.min(3,tallOf(p)>>1):5);
     if((tick+p.id&1)===0||p.burn)suffer(p,cx,cy,box);if(p.gone)continue;if(g)breathe(p,g[0][0]|0,g[0][1]|0);else breathe(p,x,y-(p.kind?p.kind==='dog'?4:1:7));
-    if(!p.dead){if(p.hp<100&&!p.hit)p.hp=Math.min(100,p.hp+.012);if(p.dose>250){hurt(p,(p.dose-250)*.0006,'radiation');}}else p.dead++;}
+    if(p.sick)ail(p);if(!p.dead){if(p.hp<100&&!p.hit)p.hp=Math.min(100,p.hp+.012);if(p.dose>250){hurt(p,(p.dose-250)*.0006,'radiation');}}else p.dead++;}
   // rays that cross a body
   if(parts.length&&tick%2===0){const hot=parts.filter(q=>q.k<5&&q.k!==3);if(hot.length)for(const p of folk){const x=p.x,y=p.y-4;for(const q of hot)if(abs(q.x-x)<2.5&&abs(q.y-y)<4.5){p.dose+=q.k===0?3:1.5;if(q.k===2&&p.pw&&p.pw.includes(WEAK))p.weak=360;}}}
   if(folk.some(p=>p.gone||p.dead>3600)){for(const p of folk){if(p.gone===1||p.gone===2)for(let q=0;q<(p.gone===1?7:12);q++){const a=Math.round(p.x+(R()-.5)*5),b=Math.round(p.y-1-R()*6),j=b*W+a;if(a>0&&b>0&&a<W&&b<Hh&&!T[j]){if(p.gone===1)put(j,R()<.5?I.ASH:6,600);else{put(j,SMOK,900);L[j]=200;}}}}
@@ -143,14 +143,14 @@ function people(){if(rideId||shots.length||beams.length||foes.length||folk.some(
 function personAt(x,y,r=5){let b=null,m=r;for(const p of folk){const d=Math.max(0,Math.hypot((p.rag?p.rag[1][0]:p.x+.5)-x,((p.rag?p.rag[1][1]:p.y-(p.kind?2:4))-y)*(p.kind?1:.6))-1);if(d<m){m=d;b=p;}}return b;}
 const eraseFolk=(x,y)=>{if(folk.length)folk=folk.filter(p=>abs(p.x-x)>bw+1.5||abs((p.rag?p.rag[1][1]:p.y-(p.kind?2:4))-y)>bh+(p.kind?2:4));};
 const DOING={idle:'standing around',walk:'taking a walk',fly:'flying',chat:'talking',flee:'running away',cower:'hiding',swim:'swimming',sit:'sitting',follow:'keeping up with a friend',chase:'chasing a bird'};
-const aboutFolk=p=>(p.kind==='dog'?'Dog ':'')+(p.sup?(p.sup===2?'Villain ':'Hero '):'')+(p.dead?`${p.n}, dead: ${p.why}`:`${p.n}, ${p.burn?'on fire':p.rag?'knocked over':p.climb?'climbing':p.air<450?p.kind==='fish'?'needs water':'cannot breathe':DOING[p.st]}, health ${Math.ceil(p.hp)}%${p.weak>0?', weakened by kryptonite':''}`);
+const aboutFolk=p=>(p.kind==='dog'?'Dog ':'')+(p.sup?(p.sup===2?'Villain ':'Hero '):'')+(p.dead?`${p.n}, dead: ${p.why}`:`${p.n}, ${p.burn?'on fire':p.sick>=INCUB?'ill':p.rag?'knocked over':p.climb?'climbing':p.air<450?p.kind==='fish'?'needs water':'cannot breathe':DOING[p.st]}, health ${Math.ceil(p.hp)}%${p.weak>0?', weakened by kryptonite':''}`);
 
 /* ---- drawing ---- */
 function drawFolk(c,z){const l=tmOn&&tmNow.folk||folk;if(!l.length)return;const lit=env.sky&&!heatView?.45+.55*day:1,tone=(h,m=1)=>{const v=hex(h);return`rgb(${v.map(q=>Math.min(255,q*lit*m)|0)})`;};c.lineCap='round';c.lineJoin='round';
-  for(const p of l){if(p.x<view.x-8||p.x>view.x+W/view.z+8||p.y<view.y-10||p.y>view.y+Hh/view.z+10)continue;const g=p.rag?p.rag:poseOf(p).map(([a,b])=>[p.x+.5+a,p.y+b]),m=p.hit&&!p.dead?1.35:p.char?Math.max(.15,1-p.char/60):1,al=p.dead>3300?(3600-p.dead)/300:1;c.globalAlpha=Math.max(0,al);if(p.kind){drawBeast(c,z,p,g,tone,m);continue;}
+  for(const p of l){if(p.x<view.x-8||p.x>view.x+W/view.z+8||p.y<view.y-10||p.y>view.y+Hh/view.z+10)continue;const g=p.rag?p.rag:poseOf(p).map(([a,b])=>[p.x+.5+a,p.y+b]),skin=p.sick>=INCUB?'a4bc6c':p.skin,m=p.hit&&!p.dead?1.35:p.char?Math.max(.15,1-p.char/60):1,al=p.dead>3300?(3600-p.dead)/300:1;c.globalAlpha=Math.max(0,al);if(p.kind){drawBeast(c,z,p,g,tone,m);continue;}
     if(p.pw&&p.pw.includes('fly'))drawCape(c,z,p,g,tone);const line=(a,b,w,h)=>{c.strokeStyle=tone(h,m);c.lineWidth=Math.max(1,w*z);c.beginPath();c.moveTo(g[a][0]*z,g[a][1]*z);c.lineTo(g[b][0]*z,g[b][1]*z);c.stroke();},su=p.suit?'e8ecf0':0;
-    line(1,3,.8,su||(p.pw?p.top:p.skin));line(2,5,1,su||p.leg);line(2,6,1,su||p.leg);line(1,2,1.9,su||p.top);line(1,4,.8,su||(p.pw?p.top:p.skin));
-    const [hx,hy]=g[0];c.fillStyle=tone(p.skin,m);c.beginPath();c.arc(hx*z,hy*z,1.05*z,0,7);c.fill();const dx=hx-g[1][0],dy=hy-g[1][1],n=Math.hypot(dx,dy)||1;c.fillStyle=tone(p.hair,m);c.beginPath();c.arc((hx+dx/n*.25)*z,(hy+dy/n*.25)*z,1.05*z,Math.atan2(dy,dx)-1.45,Math.atan2(dy,dx)+1.45);c.fill();
+    line(1,3,.8,su||(p.pw?p.top:skin));line(2,5,1,su||p.leg);line(2,6,1,su||p.leg);line(1,2,1.9,su||p.top);line(1,4,.8,su||(p.pw?p.top:skin));
+    const [hx,hy]=g[0];c.fillStyle=tone(skin,m);c.beginPath();c.arc(hx*z,hy*z,1.05*z,0,7);c.fill();const dx=hx-g[1][0],dy=hy-g[1][1],n=Math.hypot(dx,dy)||1;c.fillStyle=tone(p.hair,m);c.beginPath();c.arc((hx+dx/n*.25)*z,(hy+dy/n*.25)*z,1.05*z,Math.atan2(dy,dx)-1.45,Math.atan2(dy,dx)+1.45);c.fill();
     if(p.suit){c.strokeStyle=tone('d8eefc',1);c.lineWidth=Math.max(1,.35*z);c.beginPath();c.arc(hx*z,hy*z,1.45*z,0,7);c.stroke();}
     if(p.pw)drawHero(c,z,p,g,tone);
     if(p.fear>0&&!p.rag&&z>3&&!p.dead){c.fillStyle='#ffd23c';c.fillRect((p.x+.1)*z,(p.y-12)*z,.8*z,1.7*z);c.fillRect((p.x+.1)*z,(p.y-9.8)*z,.8*z,.7*z);}}

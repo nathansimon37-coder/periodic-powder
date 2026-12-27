@@ -51,7 +51,7 @@ function template(n){if(buildCache[n])return buildCache[n];const [w,h,,f]=BUILDS
   const pv=document.createElement('canvas');pv.width=w;pv.height=h;const g=pv.getContext('2d');for(let i=0;i<w*h;i++)if(c[i]&&c[i].t){g.fillStyle=`rgb(${M[c[i].t].col})`;g.fillRect(i%w,i/w|0,1,1);}
   return buildCache[n]={w,h,c,pv};}
 // the brush size also sets the size of a build
-function buildBox(){const b=template(buildSel),s=Math.min(buildSel==='Power plant'||buildSel==='Door'||buildSel==='Ladder'?1:Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
+function buildBox(){const b=template(buildSel),s=Math.min(buildSel==='Power plant'||buildSel==='Door'||buildSel==='Ladder'||buildSel==='Glider gun'||buildSel==='Firework'?1:Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
   return {b,s,w,h,x:Math.max(0,Math.min(W-w,mouse.x-(w>>1))),y:Math.max(0,Math.min(Hh-h,mouse.y-(h>>1)))};}
 function placeBuild(){if(buildSel==='Power plant'&&!T.includes(RODD)){rodIn=1;scram=false;rxSet();} // it is delivered shut down
   const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,airK());if(!c)continue;if(!c.t){K[i]=c.K;continue;}put(i,c.t,c.K||airK());F[i]=c.f;if(c.L)L[i]=c.L;if(c.A)A[i]=c.A;if(c.f===2)B[i]=id;}}
@@ -80,3 +80,12 @@ BUILDS['Particle collider']=[164,17,'Two proton beams, sped up by the green pads
   for(const [a,b] of [[0,1],[164,-1]]){const x=(p,q,...z)=>r(b>0?a+p:a-q,z[0],b>0?a+q:a-p,z[1],z[2],{f:1});x(0,2,5,12,'W');x(2,5,5,7,'W');x(2,5,10,12,'W');x(2,5,7,10,'PSRC');x(5,72,5,6,'ACEL');x(5,72,11,12,'ACEL');}}];
 BUILDS['Antimatter maker']=[136,30,'A long row of speed-up pads throws protons at a block of tungsten so hard that new particles come out of it, antiprotons among them. That is how real antimatter is made. A sheet of lead catches the rays.',(r)=>{
   r(0,11,2,18,'W',{f:1});r(2,11,5,13,'W',{f:1});r(2,16,5,18,'W',{f:1});r(2,13,5,16,'PSRC',{f:1});r(5,11,112,12,'ACEL',{f:1});r(5,17,112,18,'ACEL',{f:1});r(118,8,123,21,'W',{f:1});r(131,2,136,28,'Pb',{f:1});}];
+BUILDS['Glider gun']=[36,9,'The first pattern found in the Game of Life that grows for ever: every 30 beats it sends off another glider. Found by Bill Gosper in 1970.',(r)=>{
+  const L=['........................X...........','......................X.X...........','............XX......XX............XX','...........X...X....XX............XX','XX........X.....X...XX..............','XX........X...X.XX....X.X...........','..........X.....X.......X...........','...........X...X....................','............XX......................'];
+  L.forEach((l,y)=>[...l].forEach((c,x)=>{if(c==='X')r(x,y,x+1,y+1,'CONW',{f:1});}));}];
+// a shell as they are really made: the lifting charge throws it and lights its time fuse, which goes in at the side and reaches the bursting charge near the top of the flight
+const starShell=(r,x0,y0,A)=>{r(x0,y0,x0+14,y0+18,'WOOD',{c:1});r(x0,y0+18,x0+14,y0+20,'STEEL',{c:1});r(x0+1,y0+1,x0+13,y0+14,'FWST',{c:1,A:A[0]});r(x0+7,y0+1,x0+13,y0+14,'FWST',{c:1,A:A[1]});r(x0+4,y0+4,x0+10,y0+11,'GUN',{c:1});r(x0+5,y0+5,x0+9,y0+10,'TNT',{c:1});r(x0+5,y0+11,x0+10,y0+18,'STEEL',{c:1});r(x0+6,y0+11,x0+8,y0+20,'FUSE',{c:1});};
+BUILDS['Firework']=[30,80,'A shell of colored stars around a bursting charge, in a steel tube. Light the fuse at the bottom left. The gunpowder at the bottom throws it up and lights the fuse in its base, which sets it off near the top. Build it out in the open.',(r)=>{
+  r(1,0,5,80,'STEEL',{f:1});r(25,0,29,80,'STEEL',{f:1});r(1,75,29,80,'STEEL',{f:1});r(5,70,25,75,'GUN',{f:1});r(0,72,5,74,'FUSE',{f:1});starShell(r,8,50,[38,56]);}];
+BUILDS['Shielded house']=[70,70,'A house with a shield generator under it. Throw something at it. The generator recharges by itself; how much it has left shows when you point at it.',(r)=>{
+  r(0,62,70,70,'STONE',{f:1});for(let y=0;y<14;y++)r(35-y*1.4,y+20,35+y*1.4,y+21,'WOOD',{f:1});r(18,34,52,62,'WOOD',{f:1});r(20,36,50,61,0);r(18,42,20,52,'GLASS',{f:1});r(50,42,52,52,'GLASS',{f:1});r(32,58,38,62,'SHGN',{f:1,L:48});}];
