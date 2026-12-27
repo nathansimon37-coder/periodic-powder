@@ -15,11 +15,11 @@ const mix=(i,x,y)=>{if(!env.sky||blowy(CI[i])||K[i]>AMB[y]+15)return false;if(R(
 // in a hot vessel under pressure there is no weather: damp in a boiler is either steam or water
 const pressed=i=>{if(RP[CI[i]]<1||K[i]<330)return false;T[i]=WATER;L[i]=0;wake(i);return true;};
 spec('VAPR',(i,x,y)=>{if(pressed(i))return true;if(R()>.3)return mix(i,x,y);const h=HU[CI[i]]||1,n=holds(K[i]);
-  const j=nb(x,y);if(j>=0&&T[j]&&T[j]!==VAPR&&T[j]!==CLOUD&&T[j]!==FIRE&&T[j]!==SMOK&&h>holds(K[j])*1.3&&K[j]<350&&R()<.2){const l=L[i];put(i,WATER,Math.min(K[i],K[j]+6));L[i]=l;return true;}
+  const j=nb(x,y);if(frosts(i,j))return true;if(j>=0&&T[j]&&T[j]!==VAPR&&T[j]!==CLOUD&&T[j]!==FIRE&&T[j]!==SMOK&&h>holds(K[j])*1.3&&K[j]<350&&R()<.2){const l=L[i];put(i,WATER,Math.min(K[i],K[j]+6));L[i]=l;return true;}
   if(h>n&&R()<.5*(1-n/h)){const l=L[i];put(i,CLOUD,K[i]);L[i]=l;return true;}});
 spec('CLOUD',(i,x,y)=>{if(pressed(i))return true;const c=CI[i];if(R()<.06){const n=holds(K[i]);if(HU[c]<n*.6&&CU[c]<n*4){T[i]=VAPR;return true;}}
   if(CU[c]>10&&R()<.00028*(CU[c]-10)*(c>=PW&&CU[c-PW]>6?1.6:.6)){const k=K[i],l=L[i];put(i,WATER,k<267?Math.min(k,262):Math.max(k,275));L[i]=l;return true;}
-  {const n=nb(x,y);if(n>=0&&T[n]){if(FUME[T[n]])takeUp(i,n);else if(T[n]===CLOUD&&L[n]!==L[i])L[i]=L[n]=(L[i]+L[n])/2;}} // drops soak up fumes and share them
+  {const n=nb(x,y);if(frosts(i,n))return true;if(n>=0&&T[n]){if(FUME[T[n]])takeUp(i,n);else if(T[n]===CLOUD&&L[n]!==L[i])L[i]=L[n]=(L[i]+L[n])/2;}} // drops soak up fumes and share them
   if(blowy(c)||K[i]>AMB[y]+12)return; // hot cloud rises like any gas, cool cloud just floats
   if(wind&&R()<Math.abs(wind)*(1.5-y/Hh)){let a=x+Math.sign(wind);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]||T[j]===VAPR)swap(i,j);return true;}
   if(R()>.45)return true;
@@ -54,7 +54,7 @@ const smoulder=(ig,eat,push)=>(i,x,y)=>{if(K[i]<ig||!airAt(i)||!AIRM)return;wake
   for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a,t=T[n];if(t===WATER&&K[n]<373){K[i]-=70;K[n]+=8;return;}if(!t||t===FIRE||t===SMOK||t===VAPR)air=n;}
   if(air<0){if(R()<.04)K[i]+=20;return;}
   K[i]=Math.min(1150,K[i]+70);if(!T[air]&&R()<.09){put(air,FIRE,1250);A[air]=I.WOOD;}
-  for(let q=0;q<2;q++){const a=x+(R()*3|0)-1,b=y+(R()*3|0)-1;if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a,t=T[n];if((t===I.WOOD||t===I.PLANT)&&K[n]<ig+120)K[n]+=push*R()*(b<y?1.5:1);}
+  for(let q=0;q<2;q++){const a=x+(R()*3|0)-1,b=y+(R()*3|0)-1;if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a,t=T[n];if((t===I.WOOD||t===I.PLANT||t===I.VINE||t===I.SAWD)&&K[n]<ig+120)K[n]+=push*R()*(b<y?1.5:1);}
   if(R()<eat){if(R()<.07)put(i,I.C,900);else{put(i,FIRE,1200);A[i]=I.WOOD;}return true;}};
 spec('WOOD',smoulder(570,.006,60));spec('PLANT',smoulder(520,.02,90));
 

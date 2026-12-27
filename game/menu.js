@@ -64,9 +64,10 @@ function palette(){const p=$('pal'),q=query.trim().toLowerCase();p.replaceChildr
     if(filter==='wi')n+=sec('Wires and machines',all);else{n+=sec('Fuels',fuelled(),mineBtn);n+=sec('Compounds and mixtures',of('co'));n+=sec('Sci-fi',of('sf'));if(!only&&filter!=='co')n+=sec('Wires and machines',of('wi'));if(kind!=='sf'&&(filter==='all'||filter==='my'))n+=sec('Made by you',mine,mineBtn);}
     if(filter==='my'&&!n){const d=document.createElement('p');d.textContent='Nothing yet. Use Create a material: put elements together, keep the result, and it is listed here.';p.append(d);n=1;}
     if(!n&&filter!=='pt'&&$('eltab').hidden){const d=document.createElement('p');d.textContent='None of these. Try another filter.';p.append(d);}}
-  $('ptbox').hidden=!!q||kind==='sf'||!(filter==='pt'||filter==='all');$('sets').hidden=filter!=='wi'||!!q;$('setp').hidden=!(kind==='sf'&&filter==='all'||filter==='sf'||q&&'portal'.startsWith(q)&&q.length>2);$('setl').hidden=!(kind==='sf'&&filter==='all'||filter==='sf'||q&&'laser'.startsWith(q)&&q.length>1);$('setf').hidden=!(filter==='all'||filter==='sf'||filter==='wi'||q.length>1&&['life','shield','firework','conway'].some(k=>k.startsWith(q)||q.startsWith(k)));marks();}
+  $('ptbox').hidden=!!q||kind==='sf'||!(filter==='pt'||filter==='all');$('sets').hidden=filter!=='wi'||!!q;$('setp').hidden=!(kind==='sf'&&filter==='all'||filter==='sf'||q&&'portal'.startsWith(q)&&q.length>2);$('setl').hidden=!(kind==='sf'&&filter==='all'||filter==='sf'||q&&'laser'.startsWith(q)&&q.length>1);$('setf').hidden=!(filter==='all'||filter==='sf'||filter==='wi'||q.length>1&&['life','shield','firework','conway','light','filter','quartz'].some(k=>k.startsWith(q)||q.startsWith(k)));marks();}
 $('sLASC').append(...LASER.map((l,q)=>new Option(l[0],q+1)));$('sLASC').onchange=e=>{SET[LASR].c=+e.target.value;};$('sLASP').oninput=e=>{SET[LASR].p=+e.target.value;$('sLASN').textContent=LNAME[SET[LASR].p];};
 $('sCONW').append(...LRULES.map((l,q)=>new Option(l.n,q+1)));$('sCONW').onchange=e=>{SET[CONW]=+e.target.value;};$('sFWST').append(...Object.entries(FWC).map(([k,l])=>new Option(l[0],k)));$('sFWST').value=38;$('sFWST').onchange=e=>{SET[FWST]=+e.target.value;};$('sSHGN').oninput=e=>{SET[SHGN]=+e.target.value;$('sSHGNn').textContent=`${SET[SHGN]} cells`;};
+$('sFILT').append(...LASER.map((l,q)=>new Option(q?l[0]:'Grey',q+1)));$('sFILT').value=2;$('sFILT').onchange=e=>{SET[FILT]=+e.target.value;};
 $('sPORT').onchange=e=>{const v=Math.round(+e.target.value);SET[PORT]=v>=1&&v<=99?v:1;e.target.value=SET[PORT];};
 function setFilter(f){filter=f;for(const b of $('cat').children)b.setAttribute('aria-pressed',b.dataset.k===f);palette();}
 function setKind(k){kind=k;for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.k===k);palette();}
@@ -78,13 +79,13 @@ $('moreb').onclick=()=>setFull(!$('info').classList.contains('full'));{let v=fal
 $('starb').onclick=()=>star(sel);$('makeb').onclick=()=>openMake(query.trim());$('mkback').onclick=()=>openTray('mat');
 // the old separate menus are now filters of this one
 const SAME={el:['mat','el'],co:['mat','co'],sf:['mat','all','sf'],pt:['mat','pt'],wi:['mat','wi'],my:['mat','my'],time:['world']};
-const PANELS={mat:'mat',bu:'mat',life:'life',make:'make',goals:'goals',tools:'tools',world:'world',look:'look',brush:'brush'};
+const PANELS={mat:'mat',bu:'mat',life:'life',make:'make',goals:'goals',tools:'tools',world:'world',look:'look',brush:'brush',notes:'notes'};
 function openTray(k){const s=SAME[k];if(s){k=s[0];if(s[1]){filter=s[1];kind=s[2]||'all';}}else if(k==='mat'){filter='all';kind='all';}
   tray=k;hover=null;$('tray').hidden=!k;if(k){for(const e of document.querySelectorAll('#tray .panel'))e.hidden=e.dataset.p!==PANELS[k];
     if(PANELS[k]==='mat'){const bu=k==='bu';query=$('q').value='';for(const i of ['quick','eltab','find','ptbox','sets','setp','setl','setf'])$(i).hidden=bu;$('sttop').hidden=!bu;if(!bu){setFilter(filter);setKind(kind);quick();}else palette();$('matscroll').scrollTop=0;}
-    $('info').hidden=k==='world'||k==='look'||k==='goals'||k==='brush';if(k==='goals')goalList();if(k==='brush')brushShow();}
+    $('info').hidden=k==='world'||k==='look'||k==='goals'||k==='brush'||k==='notes';if(k==='notes')patchShow();if(k==='goals')goalList();if(k==='brush')brushShow();}
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tray||tray==='make'&&b.dataset.k==='mat');$('brushb').setAttribute('aria-pressed',tray==='brush');info();}
-for(const [k,n] of [['mat','Particles'],['bu','Builds'],['life','Life'],['tools','Tools'],['world','World'],['look','View'],['goals','Challenges']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
+for(const [k,n] of [['mat','Particles'],['bu','Builds'],['life','Life'],['tools','Tools'],['world','World'],['look','View'],['goals','Challenges'],['notes','Patch notes']]){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>openTray(tray===k?'':k);$('tabs').append(b);}
 $('now').onclick=()=>openTray(tray?'':tool==='build'||tool==='stamp'||tool==='copy'||tool==='cut'?'bu':PTS[tool]?'pt':LIFE[tool]?'life':tool?'tools':'mat');$('brushb').onclick=()=>openTray(tray==='brush'?'':'brush');
 $('sortby').append(...Object.entries(SORTS).map(([k,v])=>new Option(v[0],k)));$('sortby').onchange=e=>{sortBy=e.target.value;sortUp=!!SORTS[sortBy][3];palette();};$('sortup').onclick=()=>{sortUp=!sortUp;palette();};
 $('q').oninput=e=>{query=e.target.value;palette();};$('q').onkeydown=e=>{if(e.key==='Enter'){const b=$('pal').querySelector('.list button');if(b)b.click();}};

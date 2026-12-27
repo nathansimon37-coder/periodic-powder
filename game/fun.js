@@ -56,9 +56,9 @@ spec('FWST',(i,x,y)=>{if(!A[i])A[i]=SET[FWST];if(!L[i]){if(K[i]<560)return;L[i]=
   torches.push([x,y,A[i],L[i]]);if(!F[i]&&glit.length<4000)glit.push({x,y,vx:VX[i]*.25+(R()-.5)*.2,vy:VY[i]*.25+(R()-.5)*.2,l:16+R()*14,c:A[i]});});
 function glitter(){if(!glit.length)return;for(const g of glit){g.l--;g.vy+=G*.35*grav;g.vx*=.95;g.vy*=.95;g.x+=g.vx;g.y+=g.vy;}glit=glit.filter(g=>g.l>0);}
 let torchShow=[];const funStep=()=>{lifeStep();shields();glitter();torchShow=torches;torches=[];};
-const funClear=()=>{alive=[];gens=[];fields=[];glit=[];torches=[];torchShow=[];};
+const funClear=()=>{coils=[];rods=[];arcAt.clear();alive=[];gens=[];fields=[];glit=[];torches=[];torchShow=[];};
 function drawFun(c,z){if(!glit.length&&!torchShow.length)return;c.save();c.globalCompositeOperation='lighter';const s=Math.max(1,z);
   for(const g of glit){const q=(FWC[g.c]||FWC[38])[1],a=Math.min(1,g.l/18);c.fillStyle=`rgba(${q},${a*.7})`;c.fillRect((g.x+.2)*z,(g.y+.2)*z,s*.8,s*.8);}
   for(const [x,y,m] of torchShow){const q=(FWC[m]||FWC[38])[1];c.fillStyle=`rgba(${q},.10)`;c.beginPath();c.arc((x+.5)*z,(y+.5)*z,5*z,0,7);c.fill();c.fillStyle=`rgba(${q},.3)`;c.beginPath();c.arc((x+.5)*z,(y+.5)*z,2.2*z,0,7);c.fill();c.fillStyle=`rgb(${q.map(v=>v*.6+100|0)})`;c.fillRect(x*z,y*z,s,s);}c.restore();}
-const funCol=(t,a)=>t===FWST?(FWC[a]||FWC[38])[1].map(v=>v*.45+60):[[90,230,120],[90,200,240],[240,120,90],[230,200,90],[190,130,240],[240,150,190]][(a||1)-1]||M[CONW].col;
-const funName=i=>{const t=T[i],a=A[i];return t===CONW?'Life, '+(LRULES[a-1]||LRULES[0]).n.split(':')[0]:t===FWST?`Firework star, ${(FWC[a]||FWC[38])[0].toLowerCase()}${L[i]?', burning':''}`:t===VIRS?a&&M[a]?`Virus living off ${M[a].name.toLowerCase()}`:'Virus':'';};
+const funCol=(t,a)=>t>=I.QRTZ?stuffCol(t,a):t===FWST?(FWC[a]||FWC[38])[1].map(v=>v*.45+60):[[90,230,120],[90,200,240],[240,120,90],[230,200,90],[190,130,240],[240,150,190]][(a||1)-1]||M[CONW].col;
+const funName=i=>{const t=T[i],a=A[i];return t>=I.QRTZ?stuffName(i):t===CONW?'Life, '+(LRULES[a-1]||LRULES[0]).n.split(':')[0]:t===FWST?`Firework star, ${(FWC[a]||FWC[38])[0].toLowerCase()}${L[i]?', burning':''}`:t===VIRS?a&&M[a]?`Virus living off ${M[a].name.toLowerCase()}`:'Virus':'';};

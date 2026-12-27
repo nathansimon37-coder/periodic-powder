@@ -89,3 +89,9 @@ BUILDS['Firework']=[30,80,'A shell of colored stars around a bursting charge, in
   r(1,0,5,80,'STEEL',{f:1});r(25,0,29,80,'STEEL',{f:1});r(1,75,29,80,'STEEL',{f:1});r(5,70,25,75,'GUN',{f:1});r(0,72,5,74,'FUSE',{f:1});starShell(r,8,50,[38,56]);}];
 BUILDS['Shielded house']=[70,70,'A house with a shield generator under it. Throw something at it. The generator recharges by itself; how much it has left shows when you point at it.',(r)=>{
   r(0,62,70,70,'STONE',{f:1});for(let y=0;y<14;y++)r(35-y*1.4,y+20,35+y*1.4,y+21,'WOOD',{f:1});r(18,34,52,62,'WOOD',{f:1});r(20,36,50,61,0);r(18,42,20,52,'GLASS',{f:1});r(50,42,52,52,'GLASS',{f:1});r(32,58,38,62,'SHGN',{f:1,L:48});}];
+BUILDS['Tesla coil']=[110,64,'Flip the switch. The coil throws lightning at the metal ball and the ground, and the neon tubes glow without a wire. Keep wood and people away.',(r)=>{
+  r(0,60,110,64,'STONE',{f:1});r(50,22,56,60,'TESC',{f:1});r(46,16,60,22,'TESC',{f:1});r(20,48,28,56,'BATT',{f:1});r(28,51,34,53,'WIRE');r(34,48,41,56,'SWCH');r(41,51,50,53,'WIRE');
+  for(const x of [6,84]){r(x,20,x+8,44,'GLASS',{f:1});r(x+2,22,x+6,42,'Ne');}r(98,34,106,42,'Cu',{f:1});r(101,42,103,60,'Cu',{f:1});}];
+BUILDS['Arc furnace']=[84,60,'Two electrodes over a pot of iron. The arc jumps from one into the iron and melts it. Real steel works run like this.',(r)=>{
+  r(18,30,22,58,'CERA',{f:1});r(62,30,66,58,'CERA',{f:1});r(18,54,66,58,'CERA',{f:1});r(22,44,62,54,'Fe');r(28,10,34,38,'ETRD',{f:1});r(50,10,56,38,'ETRD',{f:1});
+  for(const [a,b,c,d] of [[4,12,12,28],[72,80,56,72]]){r(a,12,b,20,'BATT',{f:1});r(c,15,d,17,'WIRE');}}];

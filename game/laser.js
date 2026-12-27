@@ -11,7 +11,7 @@ const LHEAT=[0,.05,5,30,150,700],LNAME=['','pointer','burner','cutter','heavy cu
 SET[LASR]={c:1,p:3};
 const spread=w=>(1/(w*w)-1/(550*550))/(1/(405*405)-1/(550*550)),WSP=WAVES.map(spread);
 // how much slower light is in here than in empty space; 0 for what it cannot get through. The prism spreads the colors some three times wider than the best real glass, or it would not show at this size
-const dense1=(j,q)=>{const t=T[j];if(!t||PH[t]===3)return 1;const k=K[j];if(t===PRSM)return 1.62+.06*WSP[q];if(t===I.GLASS)return F[j]&&k<1500?1.52+.008*WSP[q]:0;
+const dense1=(j,q)=>{const t=T[j];if(!t||PH[t]===3)return 1;const k=K[j];if(t===FILT)return 1.0001;if(t===LCRY)return A[j]?1.0001:0;if(t===QRTZ)return F[j]?1.54+.009*WSP[q]:1.0001;if(t===PRSM)return 1.62+.06*WSP[q];if(t===I.GLASS)return F[j]&&k<1500?1.52+.008*WSP[q]:0;
   const s=stateOf(t,k,j);if(s===3)return 1;if(t===WATER)return s===1?1.31+.005*WSP[q]:1.333+.006*WSP[q];if(t===I.SALT)return F[j]?1.54+.012*WSP[q]:0;return s===2&&k<1200&&!METAL[t]&&t!==I.OIL&&t!==I.TAR?1.37+.007*WSP[q]:0;};
 // how much of it a smooth metal throws back
 const shiny=(j,q)=>{const t=T[j];if(t===MIRR)return .995;if(!METAL[t]||!F[j]&&stateOf(t,K[j],j)!==2||K[j]>1500)return 0;return t===47?.95:t===13?.9:t===80?.75:t===79?(q<4?.95:.35):t===29?(q<2?.93:.45):0;};
@@ -41,6 +41,7 @@ function ray(x,y,dx,dy,q,e,lv,warmIt,deep,med){if(rayN++>260)return;let pts=[x,y
         const c2=Math.sqrt(1-s2),rs=((med*c-v*c2)/(med*c+v*c2))**2,rp=((med*c2-v*c)/(med*c2+v*c))**2,back=(rs+rp)/2;
         if(back>.05&&e*back>.012&&deep<3)ray(x+a*.02,y+b*.02,dx+2*c*a,dy+2*c*b,q,e*back,lv,warmIt,deep+1,med);
         e*=1-back;const u=r*dx+(r*c-c2)*a,w=r*dy+(r*c-c2)*b,h=Math.hypot(u,w);dx=u/h;dy=w/h;med=v;skip=1.6;skipM=false;}
+      else if(t===FILT||t===LCRY){const f=clearTo(j,q);hot(j,e*(1-f));e*=f;}else if(t===QRTZ&&!F[j]){[dx,dy]=milky(j,dx,dy);pts.push(x,y);hot(j,e*.02);e*=.98;turns++;}
       else if(t&&v>1){const f=t===PRSM||t===I.GLASS?.0003:.0015;hot(j,e*f);e*=1-f;}
       else if(t&&(t===VAPR||t===CLOUD)){e*=.99;}}
     // on to the next cell
