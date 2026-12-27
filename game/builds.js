@@ -95,3 +95,7 @@ BUILDS['Tesla coil']=[110,64,'Flip the switch. The coil throws lightning at the 
 BUILDS['Arc furnace']=[84,60,'Two electrodes over a pot of iron. The arc jumps from one into the iron and melts it. Real steel works run like this.',(r)=>{
   r(18,30,22,58,'CERA',{f:1});r(62,30,66,58,'CERA',{f:1});r(18,54,66,58,'CERA',{f:1});r(22,44,62,54,'Fe');r(28,10,34,38,'ETRD',{f:1});r(50,10,56,38,'ETRD',{f:1});
   for(const [a,b,c,d] of [[4,12,12,28],[72,80,56,72]]){r(a,12,b,20,'BATT',{f:1});r(c,15,d,17,'WIRE');}}];
+BUILDS['Ray logic']=[120,50,'Two ray emitters whose beams cross. Where they meet the light stays, and the lamp at the end blinks each time a beam gets through to it.',(r)=>{
+  r(0,20,8,28,'BATT',{f:1});r(8,23,22,25,'WIRE');r(22,23,23,24,'RAYE',{f:1});r(100,22,110,25,'WIRE');r(110,18,118,28,'LAMP');r(56,42,64,50,'BATT',{f:1});r(59,38,61,42,'WIRE');r(59,37,60,38,'RAYE',{f:1});}];
+BUILDS['Exotic matter jar']=[50,44,'Exotic matter in a glass jar. Fire electrons into it from the particle menu, or put a live wire in it, and stand back.',(r)=>{
+  r(6,8,10,40,'GLASS',{f:1});r(40,8,44,40,'GLASS',{f:1});r(6,36,44,40,'GLASS',{f:1});r(10,16,40,36,'EXOT');}];

@@ -85,5 +85,5 @@ const clearTo=(j,q)=>T[j]===FILT?(!FWAVE[A[j]]?.9:FWAVE[A[j]].includes(q)?.995:.
 const milky=(j,dx,dy)=>{const h=(HASH[(j*13+7)&4095]-.5)*1.1,c=Math.cos(h),s=Math.sin(h);return[dx*c-dy*s,dx*s+dy*c];}; // loose quartz: light is thrown about by every grain it meets
 spec('LCRY',i=>{if(heatOut(i))return true;if(A[i]){A[i]--;wake(i);}return true;});
 const stuffStep=()=>{tesla();arcs();};
-const stuffCol=(t,a)=>t===FILT?(LASER[(a||1)-1]||LASER[0])[2].map(v=>v*.8+20):t===LCRY?(a?[120,235,255].map(v=>v*Math.min(1,.45+a*.05)):[26,34,44]):[250-a*14,250-a*7,250];
-const stuffName=i=>{const t=T[i],a=A[i];return t===FILT?`${(LASER[(a||1)-1]||LASER[0])[0]} light filter`:t===LCRY?`Display crystal, ${a?'on':'off'}`:L[i]>.9||!L[i]?'Water gel, dry':`Water gel, holds ${Math.round(1/L[i]-1)} times its size in water`;};
+const stuffCol=(t,a)=>t>=EXOT?oddCol(t,a):t===FILT?(LASER[(a||1)-1]||LASER[0])[2].map(v=>v*.8+20):t===LCRY?(a?[120,235,255].map(v=>v*Math.min(1,.45+a*.05)):[26,34,44]):[250-a*14,250-a*7,250];
+const stuffName=i=>{const t=T[i],a=A[i];return t>=EXOT?oddName(i):t===FILT?`${(LASER[(a||1)-1]||LASER[0])[0]} light filter`:t===LCRY?`Display crystal, ${a?'on':'off'}`:L[i]>.9||!L[i]?'Water gel, dry':`Water gel, holds ${Math.round(1/L[i]-1)} times its size in water`;};

@@ -37,7 +37,7 @@ function renderGL(gasOn){ // returns a canvas holding the finished picture, or n
   g.pixelStorei(g.UNPACK_ALIGNMENT,1);const up=(n,W1,H1,f,d)=>{g.activeTexture(g.TEXTURE0+n);g.bindTexture(g.TEXTURE_2D,t[n]);g.texImage2D(g.TEXTURE_2D,0,f,W1,H1,0,f,g.UNSIGNED_BYTE,d);};
   up(0,W,Hh,g.RGBA,new Uint8Array(img.data.buffer,img.data.byteOffset,img.data.length));up(1,GW,GH,g.RGBA,new Uint8Array(glow.data.buffer,glow.data.byteOffset,glow.data.length));up(2,W,Hh,g.LUMINANCE,m);if(gasOn){glx.gb=glx.gb&&glx.gb.length===SW*SH*4?glx.gb:new Uint8Array(SW*SH*4);glx.gb.fill(0);const [x0,y0,x1,y1]=gasBox;for(let y=y0;y<y1;y++)glx.gb.set(gasI.data.subarray((y*SW+x0)*4,(y*SW+x1)*4),(y*SW+x0)*4);up(4,SW,SH,g.RGBA,glx.gb);}g.uniform1f(U.gasOn,gasOn?1:0);g.uniform4f(U.cam,view.x,view.y,W/view.z,Hh/view.z);
   g.viewport(0,0,w,h);g.uniform2f(U.grid,W,Hh);g.uniform1f(U.time,calm?0:performance.now()/1000%1000);g.uniform1i(U.mode,look);
-  const hs=[...holeList].sort((a,b)=>b.h-a.h).slice(0,8),hv=new Float32Array(32);hs.forEach((q,i)=>hv.set([q.x+.5,q.y+.5,q.h+.5,0],i*4));g.uniform1i(U.nh,hs.length);g.uniform4fv(U.holes,hv);
+  const hs=holeList.filter(q=>!q.w).sort((a,b)=>b.h-a.h).slice(0,8),hv=new Float32Array(32);hs.forEach((q,i)=>hv.set([q.x+.5,q.y+.5,q.h+.5,0],i*4));g.uniform1i(U.nh,hs.length);g.uniform4fv(U.holes,hv);
   g.activeTexture(g.TEXTURE3);
   if(look===4){const a=glx.flip,b=1-a;g.bindFramebuffer(g.FRAMEBUFFER,fb[b]);g.bindTexture(g.TEXTURE_2D,pp[a]);g.uniform1i(U.pass,1);g.drawArrays(g.TRIANGLES,0,3);glx.flip=b;g.bindTexture(g.TEXTURE_2D,pp[b]);}
   else g.bindTexture(g.TEXTURE_2D,null);

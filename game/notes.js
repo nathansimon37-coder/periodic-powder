@@ -1,6 +1,7 @@
 /* ---------- patch notes ----------
    Newest first. Every release adds its own entry at the top: version, date, what is new. */
 const PATCH=[
+['2.59.0','2026-12-27',['Sci-fi: exotic matter and warp, singularity, gravity bomb, cold flame, anti-air, freeze powder, bizarre matter, glow liquid, isotope Z, ray emitters, smart snake','Black and white holes now work like in The Powder Toy: paint as much as you like, a black hole pulls and swallows for ever, a white hole pushes and only swallows anti-air']],
 ['2.58.0','2026-12-27',['New real materials: quartz, ceramic, water gel, sparkling water, frost, fog, insulation, heat pipe, sawdust, yeast, vines','New machines: Tesla coil, electrodes that draw an arc, two thermistors, light filter, display crystal','Patch notes, right here']],
 ['2.57.0','2026-12-27',['Alloys you make get properties worked out from their metals','More compounds you make will react','Falling pieces push the air ahead of them and leave a wake','Fixed: gas trapped under a falling piece no longer vanishes']],
 ['2.56.0','2026-12-27',['Game of Life, a virus, a shield generator and firework stars, with builds for each']],

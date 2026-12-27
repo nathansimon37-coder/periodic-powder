@@ -30,6 +30,8 @@ function subatom(p){
     const ox=p.x,oy=p.y;p.x+=p.vx/n;p.y+=p.vy/n;if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)return false;if(doors.length&&T[(p.y|0)*W+(p.x|0)]===PORT){if(portRay(p))continue;return false;}
     const x=p.x|0,y=p.y|0,i=y*W+x,t=T[i],solid=t&&stateOf(t,K[i],i)!==3;
     if(t===HOLE)return false;
+    if(t===EXOT&&(p.k===4||p.k===6)){if(p.k===4){L[i]+=400;p.l-=8;}else if(A[i]!==2){A[i]=2;}wake(i);if(p.l<=0)return false;continue;}
+    if(p.k===11&&t){if(t===ISOZ){if(R()<.12)zLight(i,x,y);continue;}if(t===BIZR||t===BIZRS||t===BIZRG){launch(x,y,4);return false;}if(t===GLOWL)continue;}
     if(q[0]&&tick-padAt<3)boost(p,q,sp/n);if(p.e>1.8&&t&&ramInto(p,i,x,y,t))return false;
     if(q[1]&&magnetic){const c=CI[i],h=Math.min(9,Math.hypot(HXM[c],HYM[c]));if(h>.05){const a=q[1]*h/n,co=Math.cos(a),si=Math.sin(a),u=p.vx;p.vx=u*co-p.vy*si;p.vy=u*si+p.vy*co;}}
     if(p.k===10){if(solid&&R()<2e-5){K[i]+=300;warm(i);for(let a=0;a<6;a++)shoot(x,y,3);return false;}continue;}
