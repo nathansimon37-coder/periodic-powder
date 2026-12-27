@@ -26,7 +26,7 @@ function harden(s){const st=[s],got=[],seen=new Set(st),near=new Set();let sandy
     if(bar.length<=got.length&&inn>=(inn+out)*.4){if(f===2)pieces.add(id);else steel.push(...bar);}}
   let m=0,vx=0,vy=0;const id=freshB();
   if(held2)for(const p of [...pieces]){const b=bod.get(p);if(b&&BARS[b.t[0]]){for(const g of b.draw)if(F[g]===2&&B[g]===p)F[g]=1;bod.delete(p);}pieces.delete(p);}
-  for(const p of pieces){const b=bod.get(p);if(!b)continue;for(const g of b.draw)if(F[g]===2&&B[g]===p)B[g]=id;m+=b.m;vx+=b.vx*b.m;vy+=b.vy*b.m;bod.delete(p);}
+  for(const p of pieces){const b=bod.get(p);if(!b)continue;unhide(b);for(const g of b.draw)if(F[g]===2&&B[g]===p)B[g]=id;m+=b.m;vx+=b.vx*b.m;vy+=b.vy*b.m;bod.delete(p);}
   for(const c of got){const k=K[c];put(c,to,k);F[c]=held2?1:2;B[c]=id;VX[c]=VY[c]=0;}
   if(held2)return;for(const c of steel){F[c]=2;B[c]=id;}
   const w=m+got.length*DN[to],id2=freshB(),o=build(flood(got[0],id,id2),id2);if(m){o.vx=vx/w;o.vy=vy/w;}}
@@ -74,5 +74,5 @@ function glob(){for(let q=0;q<NT;q++){if(RUN[q]!==1)continue;const x0=(q%TW)<<4,
 
 /* A blast in or by water. The hot gas drives the water away from the middle, hardest where it is nearest. That is all that is given here: the hole, the dome,
    the crown, the way the sides slam shut and the waves that run out follow from the flow. */
-let splashes=null;
+const splashes=[];
 function douse(wet,cx,cy,r){const v=Math.min(7,1.15*Math.sqrt(r)),far=r*1.25;for(const j of wet){if(!liquid(j))continue;const x=j%W+.5-cx,y=(j/W|0)+.5-cy,d=Math.hypot(x,y)||1,f=v*Math.max(.1,1-d/far)/d;VX[j]=clampV(VX[j]+x*f);VY[j]=clampV(VY[j]+y*f);wake(j);}}

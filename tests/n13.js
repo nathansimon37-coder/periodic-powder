@@ -21,7 +21,7 @@ async () => { const p = await pg(); const r = await p.evaluate(() => { const o =
   ok('a small jump does no harm', r.fall8.every(v => v === 100), r.fall8); ok('a fall of a few floors hurts', r.fall34.every(v => v < 95 && v > 10), r.fall34); ok('a fall from a tower kills', r.fall100.filter(v => v === 0).length >= 4, r.fall100); ok('water breaks a fall', r.dive.every(v => v > 60), r.dive); ok('they swim ashore', r.pond.filter(v => v[0] > 90 && v[3] <= 0 + v[3] && (v[2] < 60 || v[2] > 139)).length >= 2, r.pond); ok('locked under water they drown', r.tank[1] === 'drowning', r.tank); await p.close(); },
 async () => { const p = await pg(); const r = await p.evaluate(() => { const o = {};
   const bomb = (x, n) => { fill('TNT', x, Y - n, x + n, Y, 1, 1500); };
-  for (const wall of [0, 1]) { fresh(); if (wall) fill('CONC', 118, Y - 60, 134, Y); const l = [112, 140, 170, 210].map(x => man(x)); bomb(100, 4); run(300); o['blast' + wall] = l.map(look); }
+  for (const wall of [0, 1]) { fresh(); if (wall) fill('CONC', 118, Y - 60, 134, Y); const l = [112, 140, 170, 260].map(x => man(x)); bomb(100, 4); run(300); o['blast' + wall] = l.map(look); }
   fresh(); let a = man(100), z = man(60), c = man(160); fill('Pb', 90, Y - 60, 112, Y - 40, 2); run(12); a.fear = 0; a.dir = 0; run(150, i => { }); o.drop = [look(a), look(z)];
   // a fire: they run from it. Tied up in it, they burn
   fresh(); fill('WOOD', 100, Y - 8, 112, Y, 1, 1100); let l = [84, 92, 122, 130].map(x => man(x)); run(420); o.fire = l.map(look);

@@ -47,7 +47,7 @@ function suffer(p,cx,cy,box){
     else if(k>370)heat+=Math.min(1.2,(k-370)/900);else if(k<220&&!p.suit)cold+=.05;
     if(p.dead&&p.rag&&k>1100)p.char=(p.char||0)+.02;}
   if(heat)hurt(p,heat*.035,'heat');if(cold)hurt(p,cold*.02,'cold');
-  if(worst>3200&&heat>8&&!has(p,'tough')&&!has(p,'heat')){p.gone=2;return;}
+  if(worst>3200&&heat>8&&!has(p,'tough')&&!has(p,'heat')){p.gone=2;p.hp=0;p.dead=1;p.why='heat';return;}
   if(flame>1&&!wet&&!p.suit&&AIRM&&env.ox)p.burn=Math.max(p.burn,150);
   if(p.burn>0){p.burn=wet||!AIRM?0:p.burn-1;hurt(p,.28,'burns');if(R()<.3){const j=emptyNb(cx,cy);if(j>=0){put(j,FIRE,1200);A[j]=I.WOOD;}}if(p.dead)p.char=(p.char||0)+.12;}
   if(p.char>60)p.gone=1;

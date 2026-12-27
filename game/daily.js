@@ -65,7 +65,7 @@ function curing(i,ripe){newtOn=true;const x=i%W,y=i/W|0,n=nb(x,y);if(n>=0&&T[n]=
 // it sets as one piece with everything it touches: loose grains stay cast in it, and pieces it wets are glued to each other
 function setHard(s){const st=[s],got=[],seen=new Set(st),grains=[],ids=new Set();let fixed=false;while(st.length){const c=st.pop();got.push(c);for(const j of four(c)){if(j<0||seen.has(j)||!T[j])continue;if(T[j]===RESN){if(L[j]>.7){seen.add(j);st.push(j);}continue;}if(T[j]===SPNG||T[j]===I.GEL||PH[T[j]]===3||HARD[T[j]])continue;seen.add(j);if(F[j]===1)fixed=true;else if(F[j]===2)ids.add(B[j]);else if(stateOf(T[j],K[j],j)===1&&!SEEDY.has(T[j]))grains.push(j);}}
   for(const c of got){const k=K[c];put(c,RESS,k);STIR[c]=0;}if(got.length+grains.length<6&&!ids.size&&!fixed)return;
-  let m=0,u=0,v=0;const id=freshB();for(const p of ids){const b=bod.get(p);if(!b)continue;if(!fixed){m+=b.m;u+=b.vx*b.m;v+=b.vy*b.m;}for(const g of b.draw)if(F[g]===2&&B[g]===p){if(fixed)F[g]=1;else B[g]=id;}bod.delete(p);}
+  let m=0,u=0,v=0;const id=freshB();for(const p of ids){const b=bod.get(p);if(!b)continue;unhide(b);if(!fixed){m+=b.m;u+=b.vx*b.m;v+=b.vy*b.m;}for(const g of b.draw)if(F[g]===2&&B[g]===p){if(fixed)F[g]=1;else B[g]=id;}bod.delete(p);}
   for(const c of [...got,...grains]){F[c]=fixed?1:2;B[c]=id;VX[c]=VY[c]=0;wake(c);}if(fixed)return;const w=m+got.length*DN[RESS],id2=freshB(),o=build(flood(got[0],id,id2),id2);if(m){o.vx=u/w;o.vy=v/w;}}
 const SEEDY=new Set(['GOO','ANTI','PROTO','SEED'].map(k=>I[k]));
 /* Soap lets water stretch into thin skins, so air that is beaten into it stays, as bubbles. One grain of soapy water makes some sixteen of foam. The water in the skins runs down; where they get too thin they burst */

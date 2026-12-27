@@ -261,9 +261,21 @@ const lay=(b,...q)=>{for(const f of q)DSK[f].set(b[f]);},unlay=(b,...q)=>{for(co
 function flowOut(b,list,nx,ny,wide){if(b.net)bake(b);tell();const [u,v]=local(b,nx,ny),n=list.length;DLIST.set(list);NUM[64]=NUM[65]=0;
   for(let from=0,z=0;from>=0&&z<60&&fits(b);z++){lay(b,'tx','ty','on','G','offX','offY');from=RS.ooze(from,n,b.id,b.w,b.h,b.x,b.y,Math.cos(b.th),Math.sin(b.th),b.cx,b.cy,u,v,Math.max(1.5,wide*.3));unlay(b,'tx','ty','on','G');if(from>=0)widen(b,16);}
   if(NUM[64]){geom(b);props(b);}return NUM[65];}
+/* Where two pieces overlap for a moment, only one can be drawn, and turning a piece shows some grains twice and others not at all. When a piece is about to be made anew from what is drawn,
+   the grains that did not show come out at the nearest open spot, as hot as they were. OWED keeps count per material, so what was shown twice is taken off first. */
+const OWED=new Int32Array(N);let outOf=null,outNo=0;
+function unhide(b){pull2(b);const seen=new Uint8Array(b.n),off=new Map();for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(F[g]===2&&B[g]===b.id&&T[g]){off.set(T[g],(off.get(T[g])||0)-1);seen[b.di[q]]=1;}}
+  for(let i=0;i<b.n;i++)if(b.on[i])off.set(b.t[i],(off.get(b.t[i])||0)+1);
+  for(const [t,n] of off){OWED[t]+=n;
+    if(n<-3&&OWED[t]<-3){let out=Math.min(-n,-OWED[t]);const mine=j=>j>=0&&j<NC&&F[j]===2&&B[j]===b.id;let rim=[];const free=j=>{const x=j%W;return !(x&&mine(j-1)&&x<W-1&&mine(j+1)&&mine(j-W)&&mine(j+W));};for(const j of b.draw)if(mine(j)&&T[j]===t&&free(j))rim.push(j);
+      /* a stretched piece is drawn larger than what it is made of: it draws in from the rim */while(out>0&&rim.length){const next=[];for(const j of rim){if(out<=0)break;if(!mine(j)||T[j]!==t)continue;put(j,0,AMB[j/W|0]);F[j]=0;B[j]=0;wake(j);OWED[t]++;out--;const x=j%W;for(const o of [x?j-1:-1,x<W-1?j+1:-1,j-W,j+W])if(mine(o)&&T[o]===t)next.push(o);}rim=next;}}
+    if(OWED[t]<=0)continue;const c=Math.cos(b.th),s=Math.sin(b.th);if(!outOf||outOf.length!==NC)outOf=new Int32Array(NC);const m=++outNo,st=[],who=[];
+    for(let i=0;i<b.n;i++)if(b.on[i]&&!seen[i]&&b.t[i]===t){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,x=Math.max(0,Math.min(W-1,Math.round(b.x+c*u-s*v))),y=Math.max(0,Math.min(Hh-1,Math.round(b.y+s*u+c*v))),j=y*W+x;who.push(i);if(outOf[j]!==m){outOf[j]=m;st.push(j);}}
+    for(let q=0,z=0;q<st.length&&OWED[t]>0&&who.length;q++){const j=st[q],x=j%W;if(!T[j]){const i=who[z++%who.length];T[j]=t;A[j]=b.a[i];K[j]=b.k[i];L[j]=b.l[i];C[j]=b.c[i];F[j]=0;B[j]=0;MELT[j]=1;VX[j]=clampV(b.vx);VY[j]=clampV(b.vy);S[j]=stamp;wake(j);warm(j);setting.push(j);OWED[t]--;}
+      for(const o of [x?j-1:-1,x<W-1?j+1:-1,j-W,j+W])if(o>=0&&o<NC&&outOf[o]!==m&&!HARD[T[o]]){outOf[o]=m;st.push(o);}}}}
 // clean gold and indium have no skin of oxide: pressed together hard enough to flow, two pieces become one, cold
 const COLDW=new Set([I.Au,I.In,I.CLAY]);
-function coldWeld(b,o){const id=freshB();let at=-1;const m=b.m+o.m,vx=(b.vx*b.m+o.vx*o.m)/m,vy=(b.vy*b.m+o.vy*o.m)/m;for(const q of [b,o]){for(const g of q.draw)if(F[g]===2&&B[g]===q.id){B[g]=id;at=g;}bod.delete(q.id);}
+function coldWeld(b,o){const id=freshB();let at=-1;const m=b.m+o.m,vx=(b.vx*b.m+o.vx*o.m)/m,vy=(b.vy*b.m+o.vy*o.m)/m;for(const q of [b,o]){unhide(q);for(const g of q.draw)if(F[g]===2&&B[g]===q.id){B[g]=id;at=g;}bod.delete(q.id);}
   if(at<0)return;const cells=flood(at,id,-1&65535);if(!cells.length)return;const to=freshB();for(const g of cells)B[g]=to;const n=build(cells,to);n.vx=vx;n.vy=vy;}
 // a soft piece that has bent far takes its new shape for good: every cell gets a place of its own again, so none is hidden behind another
 function bake(b){const c=Math.cos(b.th),s=Math.sin(b.th);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<b.n;i++)if(b.on[i]){x0=Math.min(x0,b.lx[i]);x1=Math.max(x1,b.lx[i]);y0=Math.min(y0,b.ly[i]);y1=Math.max(y1,b.ly[i]);}
@@ -361,7 +373,7 @@ function splatter(b){const t=b.t[b.di[0]],v=Math.hypot(b.vx,b.vy);if(v<9||b.spla
   for(const g of gone){const x=g%W,y=g/W|0,w=-x*uy+y*ux-c0,s=(Math.abs(w)<.5?(R()<.5?-1:1):Math.sign(w))*v*(.35+.35*R()),z=-v*.12*R();F[g]=0;B[g]=0;K[g]+=hot;VX[g]=-uy*s+ux*z;VY[g]=ux*s+uy*z;m+=DN[t];wake(g);}
   const p=FLOW*h*G*wide.size;if(O){O.vx+=ux*(m*v+p)/O.m;O.vy+=uy*(m*v+p)/O.m;O.still=0;}const slow=Math.max(0,1-p/Math.max(1,b.m-m)/v);b.vx*=slow;b.vy*=slow;heard('knock',b.x,b.y,m*v*v,{id:b.id,t,u:I.STEEL,w:b.w,h:b.h,n:b.live,m});
   for(const q of reforge([b.id]))q.splashT=tick;return true;}
-function reforge(torn){const made=[];for(const id of torn){const o=bod.get(id);if(!o)continue;const all=[];for(let j=0;j<NC;j++)if(F[j]===2&&B[j]===id)all.push(j);bod.delete(id);for(const g of all){if(B[g]!==id||F[g]!==2)continue;const n=freshB(),l=flood(g,id,n);if(l.length<4){for(const c of l){F[c]=0;VX[c]=o.vx;VY[c]=o.vy;}continue;}const p=build(l,n);p.vx=o.vx-o.om*(p.y-o.y);p.vy=o.vy+o.om*(p.x-o.x);p.om=o.om;p.cool=4;made.push(p);for(const q of bod.values())if(q.into===id)q.into=p.live*2>o.live?p.id:q.into;}}return made;}
+function reforge(torn){const made=[];for(const id of torn){const o=bod.get(id);if(!o)continue;unhide(o);const all=[];for(let j=0;j<NC;j++)if(F[j]===2&&B[j]===id)all.push(j);bod.delete(id);for(const g of all){if(B[g]!==id||F[g]!==2)continue;const n=freshB(),l=flood(g,id,n);if(l.length<4){for(const c of l){F[c]=0;VX[c]=o.vx;VY[c]=o.vy;}continue;}const p=build(l,n);p.vx=o.vx-o.om*(p.y-o.y);p.vy=o.vy+o.om*(p.x-o.x);p.om=o.om;p.cool=4;made.push(p);for(const q of bod.values())if(q.into===id)q.into=p.live*2>o.live?p.id:q.into;}}return made;}
 function crater(b,l,lost,vn){if(!(lost>0))return false;let all=0,nx=0,ny=0,cx=0,cy=0;const hits=[];for(const p of l)if(p.jn>0&&p.j>=0&&STR[b.t[p.i]]){all+=p.jn;let j=p.j,x=p.gx,y=p.gy;/* rubble caught in between passes the blow on */for(let q=1;q<9&&T[j]&&!F[j]&&stateOf(T[j],K[j],j)<2;q++){x=Math.round(p.gx-p.nx*q);y=Math.round(p.gy-p.ny*q);if(x<0||y<0||x>=W||y>=Hh)break;j=y*W+x;}
     const o=F[j]===2?bod.get(B[j]):null;if((F[j]===1||o&&o!==b&&!o.sim)&&crisp1(T[j],K[j])){p.at=j;hits.push(p);nx+=p.nx*p.jn;ny+=p.ny*p.jn;cx+=x*p.jn;cy+=y*p.jn;}}
   if(!hits.length)return false;let J=0;for(const p of hits)J+=p.jn;const m=Math.hypot(nx,ny);if(m<J*.3)return false;nx/=m;ny/=m;cx/=J;cy/=J;
@@ -558,13 +570,13 @@ function fuse(){
     while(st.length){const c=st.pop();got.push(c);const x=c%W;for(const j of [x?c-1:-1,x<W-1?c+1:-1,c-W,c+W]){if(j<0||j>=NC||!same(c,j))continue;if(F[j]===1)held2=true;else if(F[j]===2)pieces.add(B[j]);else if(!done.has(j)&&fresh(j)){done.add(j);st.push(j);}}}
     if(held2&&!pieces.size){for(const c of got){F[c]=1;MELT[c]=0;if(cracked(c))A[c]=0;}continue;}
     if(!pieces.size&&got.length<7)continue;const id=freshB();let m=0,vx=0,vy=0;
-    for(const p of pieces){const b=bod.get(p);if(!b)continue;for(const g of b.draw)if(F[g]===2&&B[g]===p)B[g]=id;m+=b.m;vx+=b.vx*b.m;vy+=b.vy*b.m;bod.delete(p);}
+    for(const p of pieces){const b=bod.get(p);if(!b)continue;unhide(b);for(const g of b.draw)if(F[g]===2&&B[g]===p)B[g]=id;m+=b.m;vx+=b.vx*b.m;vy+=b.vy*b.m;bod.delete(p);}
     for(const c of got){F[c]=2;B[c]=id;MELT[c]=0;if(cracked(c))A[c]=0;VX[c]=VY[c]=0;wake(c);}const w=m+got.length*Math.min(25,DN[T[s]]),id2=freshB(),o=build(flood(got[0],id,id2),id2);o.hot=tick;if(m){o.vx=vx/w;o.vy=vy/w;}}}
 // two pieces of the same stuff that touch while both are still close to melting grow together
 function hotWeld(){
   for(const b of [...bod.values()]){if(b.hot===undefined||bod.get(b.id)!==b)continue;if(abs(tick-b.hot)>900){b.hot=undefined;continue;}
     let o=null,at=-1;for(const g of b.draw){if(F[g]!==2||B[g]!==b.id||K[g]<ML[T[g]]*.6)continue;const x=g%W;for(const j of [x?g-1:-1,x<W-1?g+1:-1,g-W,g+W])if(j>=0&&j<NC&&F[j]===2&&B[j]!==b.id&&T[j]===T[g]&&A[j]===A[g]&&K[j]>ML[T[j]]*.6&&bod.has(B[j])){o=bod.get(B[j]);at=g;break;}if(o)break;}
-    if(!o)continue;const id=freshB(),to=(bod.set(id,b),freshB());bod.delete(id);for(const q of [b,o])for(const g of q.draw)if(F[g]===2&&B[g]===q.id)B[g]=id;bod.delete(b.id);bod.delete(o.id);const n=build(flood(at,id,to),to),m=b.m+o.m;n.vx=(b.vx*b.m+o.vx*o.m)/m;n.vy=(b.vy*b.m+o.vy*o.m)/m;n.hot=b.hot;}}
+    if(!o)continue;const id=freshB(),to=(bod.set(id,b),freshB());bod.delete(id);unhide(b);unhide(o);for(const q of [b,o])for(const g of q.draw)if(F[g]===2&&B[g]===q.id)B[g]=id;bod.delete(b.id);bod.delete(o.id);const n=build(flood(at,id,to),to),m=b.m+o.m;n.vx=(b.vx*b.m+o.vx*o.m)/m;n.vy=(b.vy*b.m+o.vy*o.m)/m;n.hot=b.hot;}}
 function weld(id){ // a new stroke that touches an older chunk becomes part of it
   for(let i=0;i<NC;i++)if(F[i]===2&&B[i]===id){const x=i%W;for(const j of [x?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<NC&&F[j]===2&&B[j]!==id&&T[j]&&ELAS[T[j]]===ELAS[T[i]]){const o=B[j];bod.delete(o);for(let z=0;z<NC;z++)if(F[z]===2&&B[z]===o)B[z]=id;}}}
 // gauge pressure (atm) of the air just outside one face of a chunk cell
