@@ -3,7 +3,7 @@
    chain dies. The pieces left behind stay hot for a long time and now and then set a neutron free late, which is what makes a reactor slow enough to steer. */
 const {UOX,CROD,RODD,TURB,RADI,PUMP}=I;
 let rodIn=1,scram=false,power=0,watts=0; // how far the rods are in (1: all the way), an emergency stop, and the heat made lately
-const FISK=90,DECAY=1/4000,LATE=1.7,JOLT=6; // warmth one split gives its grain, and how fast its leftovers fade
+const FISK=90,DECAY=1/4000,LATE=4.2,JOLT=6; // warmth one split gives its grain, and how fast its leftovers fade
 // a neutron meets a grain of fuel: hot fuel swallows more of them, which holds a reactor steady
 function meetFuel(p,i,x,y){const hot=Math.sqrt(Math.max(1,K[i]/300))-1;if(p.th&&R()<.72){split(i,x,y);return false;}return R()>=(p.th?.05:.02)+.05*hot;}
 function split(i,x,y){K[i]+=FISK;L[i]+=1;power+=FISK;if(R()<.12&&A[i]<250)A[i]++;for(let q=2+(R()<.35?1:0);q--;)shoot(x,y,0);if(R()<.05)shoot(x,y,1);wake(i);warm(i);}

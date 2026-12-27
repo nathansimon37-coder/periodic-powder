@@ -1,7 +1,7 @@
 /* ---------- the creator: put elements together, find out whether that is a real compound, and pour it ----------
    A made material is a short note: {f: atoms, n: name, c: colour, k: real | est | alloy, and measured or estimated figures}. fit it into one of the places at the end of the
    material table with makeUp(), which works out everything the simulation needs. Mixtures need no place of their own: the brush pours their parts in proportion. */
-const U0=243,PV=255,UD=[],SEC=new Uint8Array(N),OXI=new Uint8Array(N),UB=[],UA=new Uint8Array(N),UL=new Uint8Array(N),SO4=200;UD[I.LIME]=[1100,[[I.ASH,20],[I.CO2]]];
+const U0=243,PV=255,isMade=t=>t>=U0&&t<=PV,UD=[],SEC=new Uint8Array(N),OXI=new Uint8Array(N),UB=[],UA=new Uint8Array(N),UL=new Uint8Array(N),SO4=200;UD[I.LIME]=[1100,[[I.ASH,20],[I.CO2]]];
 const fkey=a=>Object.keys(a).map(Number).sort((x,y)=>x-y).map(z=>a[z]>1?z+':'+a[z]:''+z).join('.'),unkey=s=>{const a={};s.split('.').forEach(q=>{const [z,n]=q.split(':');a[z]=+n||1;});return a;};
 let book=null;const BOOKN=[];
 const lookup=()=>{if(book)return book;book=new Map();for(const l of COMPOUNDS.split('\n')){const [f,n,ml,bl,d,h,ig,lo,hi]=l.split('|'),r={f,n,ml:+ml||0,bl:+bl||0,den:+(d||'').replace('~','')||0,dg:(d||'')[0]==='~'||!d,h:h===''||h===undefined?null:+h,ig:+ig||0,lo:+lo||0,hi:+hi||0};BOOKN.push(r);if(book.has(f))book.get(f).push(r);else book.set(f,[r]);}return book;};
@@ -115,14 +115,14 @@ function makeUp(t,d){
   const fall=!x||x[2]?fallsTo(a,ml,gl.bl?0:bl):null;if(fall&&!(d.n&&/hydrate/i.test(d.n))){UD[t]=fall;if(fall[1].some(s=>s[0]===8)&&!(IG[t]&&H.need>0&&n(6)))OXI[t]=1;if(!d.bl){m.breaks=fall[0];}}
   const fl=[3,11,19,37,55,20,38,56,29,5].find(n);FC[t]=fl?FC[fl]:undefined;
   // meeting other materials: a salt, oxide or acid behaves like the rest of its family
-  for(let u=0;u<256;u++)RX[t<<8|u]=RX[u<<8|t]=undefined;UA[t]=UL[t]=0;
-  if(fam&&fam.fam){UA[t]=fam.a;UL[t]=fam.l;for(let u=1;u<U0;u++){const r=RX[fam.fam<<8|u],s=RX[u<<8|fam.fam];if(r&&u!==fam.fam)RX[t<<8|u]=r;if(s&&u!==fam.fam)RX[u<<8|t]=s;}}
+  for(let u=0;u<N;u++)RX[t<<9|u]=RX[u<<9|t]=undefined;UA[t]=UL[t]=0;
+  if(fam&&fam.fam){UA[t]=fam.a;UL[t]=fam.l;for(let u=1;u<N;u++){if(isMade(u))continue;const r=RX[fam.fam<<9|u],s=RX[u<<9|fam.fam];if(r&&u!==fam.fam)RX[t<<9|u]=r;if(s&&u!==fam.fam)RX[u<<9|t]=s;}}
   const metal=zs.find(z=>METAL[z]);if(!alloyed&&metal&&n(6)&&n(8)===3*n(6)&&zs.every(z=>[1,6,8,metal].includes(z)))for(const u of [I.ACID,I.NITRIC])rx([t],[u],{p:.05,eq:(i,j)=>[u===I.NITRIC?brine(metal,7,VOX[metal]):inAcid(metal,A[j],valence(metal,17)),[I.H2O],[I.CO2]]}); // carbonates fizz in acid
   if(fall&&fall[1].some(s=>s[0]===9))rx([t],'H CH4 OIL WOOD PLANT S C P Si Li Na K Mg Al',{p:.2,fn:(i,j)=>{for(const q of [i,j]){K[q]=Math.max(K[q],1000);warm(q);wake(q);}}}); // fluorine carriers set fire to nearly anything
-  if(HYPER.has(d.f)){const o={p:.35,fn:(i,j)=>{for(const q of [i,j]){K[q]=Math.max(K[q],IG[t]+450);warm(q);wake(q);}}};rx([t],'NO2 NITRIC',o);for(let u=U0;u<256;u++)if(M[u]&&u!==t&&['1:2.8:2','7:2.8:4'].includes(M[u].def.f))rx([t],[u],o);}
-  if(['1:2.8:2','7:2.8:4'].includes(d.f))for(let u=U0;u<256;u++)if(M[u]&&u!==t&&HYPER.has(M[u].def.f))rx([t],[u],{p:.35,fn:(i,j)=>{for(const q of [i,j]){K[q]=Math.max(K[q],1000);warm(q);wake(q);}}});
+  if(HYPER.has(d.f)){const o={p:.35,fn:(i,j)=>{for(const q of [i,j]){K[q]=Math.max(K[q],IG[t]+450);warm(q);wake(q);}}};rx([t],'NO2 NITRIC',o);for(let u=U0;u<=PV;u++)if(M[u]&&u!==t&&['1:2.8:2','7:2.8:4'].includes(M[u].def.f))rx([t],[u],o);}
+  if(['1:2.8:2','7:2.8:4'].includes(d.f))for(let u=U0;u<=PV;u++)if(M[u]&&u!==t&&HYPER.has(M[u].def.f))rx([t],[u],{p:.35,fn:(i,j)=>{for(const q of [i,j]){K[q]=Math.max(K[q],1000);warm(q);wake(q);}}});
   const soft=[gl.ml&&'melting point',gl.den&&'density',gl.ig&&'heat it catches fire at',gl.lim&&'explosive limits'].filter(Boolean);m.gl=gl;m.fact=d.fact||(d.k==='est'?'Not a compound in the tables. All figures here are estimates from its formula and may be well off. ':alloyed?'An alloy. Its figures are worked out from the metals in it. ':`Real compound. Its figures are measured${soft.length?`, except the ${soft.length>1?soft.slice(0,-1).join(', ')+' and '+soft[soft.length-1]:soft[0]}, which ${soft.length>1||soft[0]==='explosive limits'?'are':'is'} estimated`:''}; those marked "about" are rules of thumb. ${gl.bl&&!m.breaks?'No boiling point is on record, so here it stays liquid. ':''}`)+(NEEDED[d.n]||(UD[t]&&OXI[t]?'Gives off oxygen when hot, which feeds fires.':UD[t]&&UD[t][1].some(s=>s[0]===9)?'Gives off fluorine, and sets fire to nearly anything it touches.':'')||(IG[t]?'Burns.':'Does not burn.'));
-  TX[t]=undefined;HX[t]=undefined;for(let q=0;q<256;q++)COLP[t<<8|q]=undefined;EQS.clear();meets.length=0;share();}
+  TX[t]=undefined;HX[t]=undefined;for(let q=0;q<N;q++)COLP[t<<9|q]=undefined;EQS.clear();meets.length=0;share();}
 function empty(t){const m=M[t];if(!m)return;delete ID[m.key];M[t]=undefined;}
 
 /* places: a made material gets one when it is used, and gives it up when nothing holds on to it */
@@ -130,15 +130,15 @@ const sameDef=(a,b)=>a.f===b.f&&a.n===b.n&&a.c===b.c&&a.k===b.k;
 const everMade=new Set(); // a number given to a new material must not come back as the old one when time runs backwards
 const claim=(t,d)=>{if(everMade.has(t)){if(tmOn)tmEnd();tmReset();undo.length=0;}everMade.add(t);makeUp(t,d);};
 function placeFor(d){for(let t=U0;t<PV;t++)if(M[t]&&sameDef(M[t].def,d))return t;for(let t=U0;t<PV;t++)if(!M[t]){claim(t,d);return t;}
-  const used=new Uint8Array(256);for(let i=0;i<NC;i++){used[T[i]]=1;used[A[i]]=1;}used[sel]=1;for(let t=U0;t<PV;t++)if(!used[t]){for(const u of undo)for(const arr of [u[2],u[7]])for(let i=0;i<arr.length;i++)if(arr[i]===t){undo.length=0;break;}claim(t,d);return t;}return 0;}
-const madeIn=()=>{const o={};for(let i=0;i<NC;i++){const t=T[i];if(t>=U0&&!o[t]&&M[t])o[t]=M[t].def;const a=A[i];if(a>=U0&&!o[a]&&M[a])o[a]=M[a].def;}return o;}; // goes into a saved world
-const mapMade=u=>{const to=new Uint8Array(256);for(let t=0;t<U0;t++)to[t]=t;if(u)for(const t in u){try{to[t]=placeFor(u[t]);}catch{to[t]=0;}}return to;};
+  const used=new Uint8Array(N);for(let i=0;i<NC;i++){used[T[i]]=1;used[A[i]]=1;}used[sel]=1;for(let t=U0;t<PV;t++)if(!used[t]){for(const u of undo)for(const arr of [u[2],u[7]])for(let i=0;i<arr.length;i++)if(arr[i]===t){undo.length=0;break;}claim(t,d);return t;}return 0;}
+const madeIn=()=>{const o={};for(let i=0;i<NC;i++){const t=T[i];if(isMade(t)&&!o[t]&&M[t])o[t]=M[t].def;const a=A[i];if(isMade(a)&&!o[a]&&M[a])o[a]=M[a].def;}return o;}; // goes into a saved world
+const mapMade=u=>{const to=new Uint16Array(N);for(let t=0;t<N;t++)to[t]=isMade(t)?0:t;if(u)for(const t in u){try{to[t]=placeFor(u[t]);}catch{to[t]=0;}}return to;};
 
 /* the shelf: my materials, kept on this PC */
 let mine=[];try{mine=JSON.parse(localStorage.getItem('pp-mine'))||[];}catch{}
 const keep=()=>{try{localStorage.setItem('pp-mine',JSON.stringify(mine));return true;}catch{return false;}};
-const mixes2=[];// mixtures the brush can pour, numbered from 256
+const mixes2=[];// mixtures the brush can pour, numbered from N
 function mixFor(d){let q=mixes2.findIndex(m=>sameDef(m.def,d));if(q<0){q=mixes2.length;const parts=d.p.map(([k,n])=>[typeof k==='object'?placeFor(k):I[k],n]).filter(p=>p[0]),tot=parts.reduce((s,p)=>s+p[1],0),c=[0,0,0];for(const [t,n] of parts)M[t].col.forEach((v,z)=>c[z]+=v*n/tot);
-    mixes2.push(M[256+q]={id:256+q,key:'mix'+q,sym:'mix',name:d.n,col:c.map(Math.round),def:d,parts,tot,tab:'my',fact:'A mixture: '+parts.map(([t,n])=>`${n} ${lower(M[t].name)}`).join(', ')+'. The brush pours the grains in these amounts, and each keeps its own nature.'});}return 256+q;}
-const partOf=t=>{if(t<256)return t;const m=M[t];let r=R()*m.tot;for(const [u,n] of m.parts)if((r-=n)<0)return u;return m.parts[0][0];};
+    mixes2.push(M[N+q]={id:N+q,key:'mix'+q,sym:'mix',name:d.n,col:c.map(Math.round),def:d,parts,tot,tab:'my',fact:'A mixture: '+parts.map(([t,n])=>`${n} ${lower(M[t].name)}`).join(', ')+'. The brush pours the grains in these amounts, and each keeps its own nature.'});}return N+q;}
+const partOf=t=>{if(t<N)return t;const m=M[t];let r=R()*m.tot;for(const [u,n] of m.parts)if((r-=n)<0)return u;return m.parts[0][0];};
 const choose=d=>{const t=d.k==='mix'?mixFor(d):placeFor(d);if(!t){say(PV-U0+' made materials are in this world already. Clear one first.');return 0;}pick(t);return t;};

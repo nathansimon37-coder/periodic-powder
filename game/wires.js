@@ -1,7 +1,7 @@
 /* ---------- wires, switches, delays, Wi-Fi, sensors, electromagnets ----------
    Current is made of pulses: a grain that carries one passes it to its neighbours and then rests for three ticks, so a pulse only runs forward.
    Insulated wire passes pulses to other parts only. Anything bare (metal, water, gas, a fuse) needs a contact at the end of the wire. */
-const {WIRE,TERM,SWCH,DELY,WIFI,HSEN,PSEN,MSEN,EMAG,LAMP}=I,PART=new Uint8Array(256),WP=new Uint8Array(256);
+const {WIRE,TERM,SWCH,DELY,WIFI,HSEN,PSEN,MSEN,EMAG,LAMP}=I,PART=new Uint8Array(N),WP=new Uint8Array(N);
 for(let t=WIRE;t<=LAMP;t++)PART[t]=WP[t]=1;WP[MAGN]=1;const FED=PART.slice();FED[MAGN]=FED[I.PUMP]=FED[I.RODD]=1;CD[I.PUMP]=CD[I.RODD]=PART[I.PUMP]=WP[I.PUMP]=WP[I.RODD]=WP[I.TURB]=1;for(const t of [WIRE,TERM,SWCH,DELY,WIFI,EMAG,LAMP])CD[t]=1;
 FERRO[EMAG]=.9;CURIE[EMAG]=1040;
 // what a freshly placed part is set to. Sensors: above when positive, below when negative

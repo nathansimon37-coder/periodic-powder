@@ -1,12 +1,12 @@
 /* Going back in time. Every few steps the world is compared with a copy of how it was, one 16 by 16 tile at a time, and only what changed is kept.
    Going back swaps those tiles with the copy, which at once turns the note into one for going forward again. */
 const TMN=4,TMMAX=260e6;let tmPast=[],tmAhead=[],tmSize=0,tmSh=null,tmNow=null,tmFull=true,tmNo=0,tmOn=false,tmHold=false;
-const tmFields=()=>[T,C,F,A,MELT,B,K,L],TMB=[1,1,1,1,1,2,4,4,2]; // bytes per grain; the last is speed, sideways and down, a byte each
+const tmFields=()=>[T,C,F,A,MELT,B,K,L],TMB=[2,1,1,2,1,2,4,4,2]; // bytes per grain; the last is speed, sideways and down, a byte each
 const tmReset=()=>{tmPast=[];tmAhead=[];tmSize=0;tmSh=null;tmFull=true;};
 // what is not a grain: air pressure and wind, flying particles, meteors, quakes, how fast each solid piece moves
 function tmMisc(){let live=0;for(let c=0;c<AP.length&&!live;c++)if(abs(AP[c])>.05||abs(AU[c])>.05||abs(AV[c])>.05)live=1;const q=(a,m)=>{const o=new Int16Array(a.length);for(let c=0;c<o.length;c++)o[c]=Math.max(-32000,Math.min(32000,a[c]*m));return o;};
   return{tick,twist:twist.map(t=>({...t})),season:wx.season,embers:emberCopy(embers),folk:folkCopy(folk),rods:[rodIn,scram],air:live?[q(AP,64),q(AU,512),q(AV,512)]:null,parts:parts.slice(-2500).map(p=>({...p})),rocks:rocks.map(m=>({...m})),quake:quake&&{...quake},vel:[...bod.values()].map(b=>[b.id,b.vx,b.vy,b.om])};}
-const tmView=()=>{const u=(k,c)=>new c(MEMO.buffer,MAP.at[k],NC);return{w:W,h:Hh,f:[u('TMT',Uint8Array),u('TMC',Uint8Array),u('TMF',Uint8Array),u('TMA',Uint8Array),u('TMM',Uint8Array),u('TMB',Uint16Array),u('TMK',Float32Array),u('TML',Float32Array)],v:new Int8Array(MEMO.buffer,MAP.at.TMV,NC*2)};};
+const tmView=()=>{const u=(k,c)=>new c(MEMO.buffer,MAP.at[k],NC);return{w:W,h:Hh,f:[u('TMT',Uint16Array),u('TMC',Uint8Array),u('TMF',Uint8Array),u('TMA',Uint16Array),u('TMM',Uint8Array),u('TMB',Uint16Array),u('TMK',Float32Array),u('TML',Float32Array)],v:new Int8Array(MEMO.buffer,MAP.at.TMV,NC*2)};};
 function tmTake(){tell();if(tmSh&&(tmSh.w!==W||tmSh.h!==Hh))tmReset();if(!tmSh){tmSh=tmView();RS.tmcopy();tmNow=tmMisc();tmFull=false;return;}
   if(tmAhead.length){for(const d of tmAhead)tmSize-=d.b.byteLength;tmAhead=[];}
   const m=RS.tmtake(tmFull||++tmNo%15===0?1:0),at=NUM[63];tmFull=false;

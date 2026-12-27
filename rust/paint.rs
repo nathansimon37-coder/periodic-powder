@@ -4,8 +4,8 @@ use crate::*;
 type Rgb = (f64, f64, f64);
 #[inline(always)] fn tri(a: F64, i: i32) -> Rgb { (a.g(i * 3), a.g(i * 3 + 1), a.g(i * 3 + 2)) }
 // kinds of tint: 0 flame, 1 gas, 2 glow under current, 3 shines by itself
-#[inline(always)] fn tint(kind: i32, t: i32) -> Option<Rgb> { let q = kind << 8 | t; if TINF.g(q) != 0 { Some(tri(TINT, q)) } else { None } }
-#[inline(always)] fn dyed(t: i32, a: i32) -> Rgb { let q = t << 8 | a; if COLF.g(q) == 0 { unsafe { dye(q); } COLF.s(q, 1); } tri(COLT, q) }
+#[inline(always)] fn tint(kind: i32, t: i32) -> Option<Rgb> { let q = kind << 9 | t; if TINF.g(q) != 0 { Some(tri(TINT, q)) } else { None } }
+#[inline(always)] fn dyed(t: i32, a: i32) -> Rgb { let q = t << 9 | a; if COLF.g(q) == 0 { unsafe { dye(q); } COLF.s(q, 1); } tri(COLT, q) }
 fn grain(i: i32, x: i32, y: i32, t: i32) -> (f64, f64) { if TXOK.g(t) == 0 { unsafe { cloth(t); } TXOK.s(t, 1); } let mut j = (y & 63) * 64 + (x & 63); if F.g(i) == 2 { let b = B.g(i); if BODF.g(b) != 0 { let v = |q: i32| BODT.g(b * 6 + q); let (dx, dy) = (x as f64 - v(0), y as f64 - v(1)); let (c, s) = (v(2), v(3)); let r = |z: f64| (z + 0.5).floor() as i32; j = (r(c * dy - s * dx + v(5)) & 63) * 64 + (r(c * dx + s * dy + v(4)) & 63); } } (TXF.g(t << 12 | j), HXF.g(t << 12 | j)) }
 #[no_mangle] pub extern "C" fn paint() { let (w, h, tw, pw) = (W(), H(), TW(), PW()); let nc = w * h; let sw = (w + 1) >> 1; let sky = vsky() != 0.0; let day = vday(); let lit = if sky { 0.35 + 0.65 * day } else { 1.0 }; let (all, fresh) = (vall() != 0.0, vfresh() != 0.0); let (a0, a1, b0_, b1_) = (vx0() as i32, vx1() as i32, vy0() as i32, vy1() as i32); let fr = vframe() as i32; let (gr, tk) = (grav(), tick());
   let (sand, soil, glass, water, fire, smok, plas, vib, magn, fuse, hole) = (vSAND() as i32, vSOIL() as i32, vGLASS() as i32, vWATER() as i32, vFIRE() as i32, vSMOK() as i32, vPLAS() as i32, vVIB() as i32, vMAGN() as i32, vFUSE() as i32, vHOLE() as i32); let (mut gx0, mut gy0, mut gx1, mut gy1) = (1i32 << 29, 1i32 << 29, 0, 0);

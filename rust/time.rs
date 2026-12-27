@@ -1,9 +1,9 @@
 // Going back in time: compares the world with a copy of how it was, tile by tile, and writes down the old contents of what changed (see time.js)
 use crate::*;
-const SIZE: [usize; 9] = [1, 1, 1, 1, 1, 2, 4, 4, 2];
+const SIZE: [usize; 9] = [2, 1, 1, 2, 1, 2, 4, 4, 2];
 #[inline(always)] unsafe fn at<T>(base: usize, i: usize) -> *mut T { (base as *mut T).add(i) }
 #[inline(always)] fn pace(v: f32) -> i8 { let q = v * 14.0; if q > 127.0 { 127 } else if q < -127.0 { -127 } else { (if q < 0.0 { q - 0.5 } else { q + 0.5 }) as i8 } }
-#[no_mangle] pub extern "C" fn tmcopy() { unsafe { let n = (W() * H()) as usize; for (a, b, z) in [(map::T.0, TMT.0, 1), (C.0, TMC.0, 1), (F.0, TMF.0, 1), (A.0, TMA.0, 1), (MELT.0, TMM.0, 1), (B.0, TMB.0, 2), (K.0, TMK.0, 4), (L.0, TML.0, 4)] { core::ptr::copy_nonoverlapping(a as *const u8, b as *mut u8, n * z); }
+#[no_mangle] pub extern "C" fn tmcopy() { unsafe { let n = (W() * H()) as usize; for (a, b, z) in [(map::T.0, TMT.0, 2), (C.0, TMC.0, 1), (F.0, TMF.0, 1), (A.0, TMA.0, 2), (MELT.0, TMM.0, 1), (B.0, TMB.0, 2), (K.0, TMK.0, 4), (L.0, TML.0, 4)] { core::ptr::copy_nonoverlapping(a as *const u8, b as *mut u8, n * z); }
   for i in 0..n { *at::<i8>(TMV.0, i * 2) = pace(*at::<f32>(VX.0, i)); *at::<i8>(TMV.0, i * 2 + 1) = pace(*at::<f32>(VY.0, i)); } } }
 // returns how many notes were written to TMREC (tile, field, place in TMBUF); the bytes used go into slot 63
 #[no_mangle] pub extern "C" fn tmtake(full: i32) -> i32 { let (w, h, tw) = (W() as usize, H() as usize, TW() as usize); let th = (h + 15) / 16; let (mut used, mut m) = (0usize, 0);

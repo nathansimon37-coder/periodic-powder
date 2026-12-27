@@ -8,7 +8,9 @@ const BEAST={};let TALL=8;const tallOf=p=>p.kind?BEAST[p.kind].tall:8,rodsOf=p=>
 const FOLKMAX=250;let folk=[],folkNo=0,gripped=null;
 const oneOf=a=>a[R()*a.length|0],folkCopy=l=>l.map(p=>({...p,rag:p.rag&&p.rag.map(q=>q.slice())}));
 const passage=i=>T[i]===I.WOOD&&(L[i]===DOORL||L[i]===LADL),rung=(x,y)=>x>=0&&y>=0&&x<W&&y<Hh&&T[y*W+x]===I.WOOD&&L[y*W+x]===LADL;
-const solidAt=(x,y)=>{if(x<0||x>=W||y>=Hh)return true;if(y<0)return false;const i=y*W+x,t=T[i];return!!t&&PH[t]!==3&&stateOf(t,K[i],i)===1&&!passage(i);};
+const solidAt=(x,y)=>{if(x<0||x>=W||y>=Hh)return true;if(y<0)return false;const i=y*W+x,t=T[i];return!!t&&PH[t]!==3&&(stateOf(t,K[i],i)===1||tread&&NEWT[t]===1&&!F[i])&&!passage(i);};
+let tread=false; // running feet jam the grains of cornstarch and water. Whoever stands still, or is in it already, sinks
+
 const wetAt=(x,y)=>{if(x<0||x>=W||y>=Hh||y<0)return false;const i=y*W+x,t=T[i];return!!t&&stateOf(t,K[i],i)===2;};
 const roomAt=(x,y,h=TALL)=>{for(let b=y-h;b<y;b++)for(let a=x-1;a<=x+1;a++)if(solidAt(a,b))return false;return true;};
 const floorAt=(x,y)=>solidAt(x,y)||solidAt(x-1,y)||solidAt(x+1,y);
@@ -94,7 +96,8 @@ function think(p,x,y){if(p.cast){p.dir=0;p.st=p.up?'fly':'idle';p.goX=p.goY=0;re
     if(o&&R()<.5){p.st=o.st='chat';p.t=o.t=160+R()*260|0;p.dir=o.dir=0;p.f=o.x>p.x?1:-1;o.f=-p.f;}
     else if(R()<.55){p.st='walk';p.dir=R()<.5?-1:1;p.t=120+R()*400|0;}else{p.st='idle';p.dir=0;p.t=60+R()*240|0;}}
   if(p.stuck>12){p.stuck=0;if(R()<.75){p.dir=-p.dir;}else{p.st='idle';p.dir=0;p.t=60;}}}
-function walkOn(p){let x=Math.round(p.x),y=Math.round(p.y);
+function walkOn(p){const x=Math.round(p.x),y=Math.round(p.y);tread=newtOn&&(abs(p.vx)>.3||p.vy>1)&&!wetAt(x,y-2);walkIt(p);tread=false;}
+function walkIt(p){let x=Math.round(p.x),y=Math.round(p.y);
   if(x<2||x>W-3){if(edges&&beyond&&beyond(x<2?-1:W,y)){p.gone=3;return;}p.x=x=Math.max(2,Math.min(W-3,x));p.dir=x<9?1:-1;}
   // whatever got in the way: loose grains are pushed aside, solid pieces push back
   let hard=0,soft=0;for(let b=y-TALL;b<y;b++)for(let a=x-1;a<=x+1;a++){if(!solidAt(a,b)||b<0)continue;const i=b*W+a;

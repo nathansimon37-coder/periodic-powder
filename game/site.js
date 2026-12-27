@@ -62,7 +62,7 @@ function drawRocks(z,ox,oy){for(const m of rocks){const r=m.q*z,X=m.x*z+ox,Y=m.y
 
 /* Mud is sticky. Grains at the edge of a lump that have few neighbours are drawn in where they have more, which rounds a lump off and gathers strays;
    grains in the air take on the speed of the ones they touch, so a thrown lump stays a lump; and mud on a wall creeps down it instead of dropping. */
-const GLOB=new Uint8Array(256);for(const k of ['HONEY','TAR','WCON'])GLOB[I[k]]=1;GLOB[I.SOIL]=2; // 2: only when wet
+const GLOB=new Uint8Array(N);for(const k of ['HONEY','TAR','WCON'])GLOB[I[k]]=1;GLOB[I.SOIL]=2; // 2: only when wet
 const MUD=I.SOIL,near8=(x,y,t)=>{let n=0;for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a>=0&&b>=0&&a<W&&b<Hh){const j=b*W+a;if(T[j]===t&&(L[j]>=1||GLOB[t]===1))n++;}}return n;};
 function glob(){for(let q=0;q<NT;q++){if(RUN[q]!==1)continue;const x0=(q%TW)<<4,y0=(q/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);
   for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++){const m=T[i],kind=GLOB[m];if(!kind||F[i]||kind===2&&L[i]<1||kind===1&&(WET[i]||stateOf(m,K[i],i)!==2||runny(m,K[i])>.3))continue;
