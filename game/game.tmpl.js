@@ -884,7 +884,7 @@ for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{if(mouse
 cv.addEventListener('pointerleave',()=>{mouse.in=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 let zHeld=false;
-cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY||e.deltaX;if(!d)return;if(zHeld){at(e);zoomAt(d<0?1.2:1/1.2,view.x+mouse.wx,view.y+mouse.wy);return;}
+cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY||e.deltaX;if(!d)return;if(zHeld){at(e);zoomAt(d<0?1.2:1/1.2,view.x+mouse.wx,view.y+mouse.wy);return;}if(tool==='stamp'&&stampNow){stampSize(Math.round((stampF+(d<0?.05:-.05))*20)/20);return;}
   const n=-Math.sign(d)*Math.max(.5,Math.round(brush*.12));if(e.shiftKey&&!e.ctrlKey)setBrush(brush,bw+n,bh);else if(e.ctrlKey&&!e.shiftKey)setBrush(brush,bw,bh+n);else setBrush(0,bw+n,bh+n);},{passive:false});
 addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false}); // the page itself never zooms
 
@@ -1069,9 +1069,10 @@ $('env').onchange=e=>{setEnv(ENVS[e.target.value]);e.target.blur();};
 function setEdges(v){edges=v;AW.fill(30);document.querySelectorAll('#sides button').forEach(b=>b.setAttribute('aria-pressed',!!(v&+b.dataset.e)));}
 document.querySelectorAll('#woes button[data-q]').forEach(b=>b.onclick=()=>{if(b.dataset.q==='m')shower=14;else startQuake(+b.dataset.q);openTray('');});
 document.querySelectorAll('#sides button').forEach(b=>b.onclick=()=>setEdges(edges^+b.dataset.e));
-function label(){const o=$('more').options;o[1].text='Gravity: '+(grav>0?'down':grav<0?'up':'off');}
+function label(){$('gravs').value=String(Math.sign(grav));}
+$('gravs').onchange=e=>{grav=+e.target.value;label();e.target.blur();if(!grav)say(pullS>0?'Gravity is off. Every particle now pulls on every other':'Gravity is off, and so is the pull between particles');};
 let msg='',msgT=0;const say=s=>{msg=s;msgT=120;};
-$('more').onchange=e=>{const v=e.target.value;if(v==='g')grav=grav>0?0:grav===0?-1:1;if(v==='save')say(save('pp-slot')?'Chamber saved':'Could not save on this device');if(v==='load'){snap();if(!load('pp-slot')){undo.pop();say('No saved chamber yet');}}label();e.target.value='';e.target.blur();};
+$('more').onchange=e=>{const v=e.target.value;if(v==='save')say(save('pp-slot')?'Chamber saved':'Could not save on this device');if(v==='load'){snap();if(!load('pp-slot')){undo.pop();say('No saved chamber yet');}}label();e.target.value='';e.target.blur();};
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='z')zHeld=false;if(k==='r')tmHold=false;rideKey(k,false);});addEventListener('blur',()=>{zHeld=tmHold=false;firing=0;for(const k in held4)delete held4[k];padSum();});
 for(const n of ['pointerdown','keydown'])addEventListener(n,hearOn,true);document.addEventListener('visibilitychange',()=>{if(au&&!au.off)document.hidden?au.ac.suspend():au.ac.resume();});
 $('vol').oninput=e=>setVol(e.target.value/100,false);$('mute').onclick=()=>setVol(vol||.7,!(mute||!vol));{let v=[.7,false];try{v=JSON.parse(localStorage.getItem('pp-vol'))||v;}catch{}setVol(+v[0],!!v[1]);}

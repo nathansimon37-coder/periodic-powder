@@ -21,7 +21,15 @@ function stampPut(s,x0,y0){const ids=new Map();
     put(i,t,s.K[j]);L[i]=s.L[j];C[i]=s.C[j];A[i]=s.A[j];F[i]=s.F[j];if(s.F[j]===2){let id=ids.get(s.B[j]);if(!id)ids.set(s.B[j],id=freshB());B[i]=id;}else B[i]=0;}
   let left=0;for(const p of folkCopy(s.folk)){if(folk.length>=FOLKMAX){left++;continue;}p.id=++folkNo;p.x+=x0;p.y+=y0;if(p.x<2||p.x>W-3||p.y<9||p.y>=Hh)continue;if(p.rag)for(const q of p.rag){q[0]+=x0;q[1]+=y0;}p.away=0;folk.push(p);}
   if(left)say(`${FOLKMAX} people is the most the game can handle`);}
-function stampHold(s){stampNow=s;tool='stamp';hover=null;stampBar();info();marks();}
+/* Another size. Each grain of the smaller one stands for a square of the big one and takes the material there is most of. Solids count for more than space and wires for more than solids,
+   just enough that a wall or a wire one grain thick stays whole. People and animals keep their size */
+function stampSized(s,f){if(f===1)return s;const w=Math.max(1,Math.round(s.w*f)),h=Math.max(1,Math.round(s.h*f)),n=w*h,o={...s,w,h,folk:folkCopy(s.folk)};for(const k of 'TKLCFAB')o[k]=new s[k].constructor(n);const gx=s.w/w,gy=s.h/h,cnt=new Map();
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){cnt.clear();const x0=x*gx+1e-6|0,y0=y*gy+1e-6|0,x1=Math.max(x0+1,Math.min(s.w,(x+1)*gx+1e-6|0)),y1=Math.max(y0+1,Math.min(s.h,(y+1)*gy+1e-6|0)),b=Math.max(x1-x0,y1-y0),mx=(x+.5)*gx-.5,my=(y+.5)*gy-.5;
+    for(let v=y0;v<y1;v++)for(let u=x0;u<x1;u++){const j=v*s.w+u,t=s.T[j],key=t*3+s.F[j],d=(u-mx)**2+(v-my)**2;let c=cnt.get(key);if(!c)cnt.set(key,c={m:0,j,d});c.m+=!t?1:PART[t]||t===FUSE||t===DCORD||t===I.WICK?b*b:s.F[j]?b*1.05:1;if(d<c.d){c.d=d;c.j=j;}}
+    let top=null;for(const c of cnt.values())if(!top||c.m>top.m)top=c;for(const k of 'TKLCFAB')o[k][y*w+x]=s[k][top.j];}
+  for(const p of o.folk){p.x*=w/s.w;p.y=(p.y+4)*h/s.h-4;p.rag=null;}return stampPic(o);}
+let stampBase=null,stampF=1;const stampSize=f=>{if(!stampBase)return;stampF=Math.max(.1,Math.min(2,f));stampNow=stampSized(stampBase,stampF);stampBar();};
+function stampHold(s){stampBase=s;stampF=1;stampNow=s;tool='stamp';hover=null;stampBar();info();marks();}
 function stampGrab(x0,y0,x1,y1){const s=stampTake(x0,y0,x1,y1,tool==='cut');if(!s){undo.pop();say('Nothing in that box');return;}if(tool==='copy')undo.pop();stampHold(s);say(`${tool==='cut'?'Cut':'Copied'}. Click to put it down`);}
 /* what is kept: squeezed like a saved world, with the recipes of the player's own materials in it */
 function stampPack(s,n){const N0=s.w*s.h,sq=f=>squeeze(f,N0),U={};for(const a of [s.T,s.A])for(const t of a)if(isMade(t)&&!U[t]&&M[t])U[t]=M[t].def;const ids=new Map([[0,0]]);
@@ -32,9 +40,9 @@ function stampSave(){if(!stampNow)return;if(stamps.length>=STAMPMAX){say(`${STAM
 function stampFile(){if(!stampNow)return;const n=$('stname').value.trim()||'Stamp',u=URL.createObjectURL(new Blob([JSON.stringify({pp:1,...stampPack(stampNow,n)})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=n.replace(/[^\w -]/g,'')+'.ppstamp';a.click();setTimeout(()=>URL.revokeObjectURL(u),9000);}
 async function stampRead(f){try{if(f.size>2e7)throw 0;const d=JSON.parse(await f.text());if(d.pp!==1)throw 0;$('stname').value=String(d.n||'').slice(0,28);openTray('');stampHold(stampOpen(d));}catch{say('That file is not a stamp');}}
 // the small bar that is there while something sticks to the mouse
-function stampBar(){const on=tool==='stamp'&&!!stampNow||tool==='copy'||tool==='cut';$('stbar').hidden=!on;$('stdo').hidden=tool!=='stamp';$('sthint').textContent=tool==='stamp'?'Click to put it down':'Drag a box around what you want';$('stair').setAttribute('aria-pressed',stampAir);}
+function stampBar(){const on=tool==='stamp'&&!!stampNow||tool==='copy'||tool==='cut';$('stbar').hidden=!on;$('stdo').hidden=tool!=='stamp';$('sthint').textContent=tool==='stamp'?'Click to put it down':'Drag a box around what you want';$('stair').setAttribute('aria-pressed',stampAir);if(stampNow){$('stsize').value=Math.round(stampF*100);$('stsizev').textContent=`${Math.round(stampF*100)}%, ${stampNow.w} by ${stampNow.h}`;}}
 const stampStop=()=>{tool='';info();marks();stampBar();};
-const stampSpin=m=>{if(stampNow){const n=stampNow;stampNow=stampTurn(n,m);}};
+const stampSpin=m=>{if(stampBase){stampBase=stampTurn(stampBase,m);stampSize(stampF);}};$('stsize').oninput=e=>stampSize(e.target.value/100);
 $('stturn').onclick=()=>stampSpin(false);$('stmir').onclick=()=>stampSpin(true);$('stair').onclick=()=>{stampAir=!stampAir;stampBar();};$('stkeep').onclick=stampSave;$('stfile').onclick=stampFile;$('stdone').onclick=stampStop;$('stname').onkeydown=e=>{if(e.key==='Enter')stampSave();};
 $('stopen').onclick=()=>$('stin').click();$('stin').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)stampRead(f);};
 const stampTool=k=>{if(goal)return;if(k==='stamp'&&!stampNow){say('Copy something first');return;}openTray('');tool=k;hover=null;info();marks();stampBar();};
