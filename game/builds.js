@@ -61,3 +61,18 @@ BUILDS['Odd charges']=[132,40,'Four made-up explosives, each in its own stone ba
   r(35,26,65,37,'H2O');r(46,29,53,35,'RIME',{f:1});
   r(68,31,98,37,'SAND');r(80,24,86,30,'VOIDT',{f:1});r(82,30,84,37,'STONE',{f:1});
   r(112,31,118,37,'STORM',{f:1});r(103,17,106,37,'Cu',{f:1});r(124,17,127,37,'Cu',{f:1});}];
+BUILDS['Diodes']=[70,26,'Two batteries, two lamps and the same two pieces of silicon, once each way round. Only the top one lights: current crosses from P (red) to N (blue).',(r)=>{
+  for(const [y,a,b] of [[2,'PSI','NSI'],[16,'NSI','PSI']]){r(0,y,5,y+6,'BATT');r(5,y+2,26,y+4,'WIRE');r(26,y,31,y+6,a,{f:1});r(31,y,36,y+6,b,{f:1});r(36,y+2,60,y+4,'WIRE');r(60,y,68,y+6,'LAMP');}}];
+BUILDS['Transistor']=[70,44,'The lamp is dark until you flip the switch. The switch feeds only the thin red strip, and that opens the way through the blue pieces.',(r)=>{
+  r(0,32,5,38,'BATT');r(5,34,28,36,'WIRE');r(28,31,33,39,'NSI',{f:1});r(33,26,35,39,'PSI',{f:1});r(35,31,40,39,'NSI',{f:1});r(40,34,60,36,'WIRE');r(60,31,68,39,'LAMP');
+  r(33,16,35,26,'WIRE');r(30,8,38,16,'SWCH');r(33,4,35,8,'WIRE');r(31,0,37,4,'BATT');}];
+BUILDS['AND gate']=[96,44,'Two transistors in a row. The lamp lights only when both switches are on, which is how a computer decides things.',(r)=>{
+  r(0,32,5,38,'BATT');r(5,34,20,36,'WIRE');for(const x of [20,52]){r(x,31,x+5,39,'NSI',{f:1});r(x+5,26,x+7,39,'PSI',{f:1});r(x+7,31,x+12,39,'NSI',{f:1});r(x+5,16,x+7,26,'WIRE');r(x+2,8,x+10,16,'SWCH');r(x+5,4,x+7,8,'WIRE');r(x+3,0,x+9,4,'BATT');}
+  r(32,34,52,36,'WIRE');r(64,34,84,36,'WIRE');r(84,31,92,39,'LAMP');}];
+BUILDS['EMP test']=[112,84,'Flip the switch at the top. The lamp in the open goes dark for good because its diode burns out. The one in the steel box carries on.',(r)=>{
+  r(20,2,34,14,'EMPG');r(34,7,42,9,'WIRE');r(42,4,50,12,'SWCH');r(50,7,56,9,'WIRE');r(56,5,62,11,'BATT');
+  r(6,50,106,53,'STEEL',{f:1});r(6,79,106,82,'STEEL',{f:1});r(6,50,9,82,'STEEL',{f:1});r(103,50,106,82,'STEEL',{f:1});
+  for(const y of [32,62]){r(16,y,21,y+6,'BATT');r(21,y+2,46,y+4,'WIRE');r(46,y,51,y+6,'PSI',{f:1});r(51,y,56,y+6,'NSI',{f:1});r(56,y+2,84,y+4,'WIRE');r(84,y,92,y+6,'LAMP');}}];
+BUILDS['Bubbling lava']=[90,52,'Lava that never sets: a heater block set to 1,900 °C keeps it hot, and cloners in the floor bubble carbon dioxide through it.',(r)=>{
+  for(let y=0;y<52;y++){const g=Math.max(0,(20-y)*.35);r(0+g,y,9,y+1,'STONE',{f:1});r(81,y,90-g,y+1,'STONE',{f:1});}r(9,48,81,52,'STONE',{f:1});r(9,45,81,48,'HBLK',{f:1,L:2173,K:2173});
+  for(const x of [20,43,66])r(x,43,x+4,45,'CLON',{f:1,A:I.CO2,L:2100});r(9,14,81,43,'STONE',{K:1900});for(const [a,b] of [[9,20],[24,43],[47,66],[70,81]])r(a,43,b,45,'STONE',{K:1900});}];

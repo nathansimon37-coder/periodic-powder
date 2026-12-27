@@ -139,7 +139,7 @@ function drain(){const go=(i,y)=>{if(!T[i]||F[i])return;T[i]=0;A[i]=0;L[i]=0;C[i
 let vesLab=null;
 function vessels(){
   const n=PW*PH2,lab=new Int32Array(n),old=RP.slice(),sum=[0],vol=[0],size=[0];let l=0;RP.fill(0);
-  for(let c=0;c<n;c++){if(BLK[c]||!SEEN[CT[c]])continue;const a=c%PW,b=c/PW|0;let v=0,s=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){v++;s+=K[i]/airK()*atm;}else if(stateOf(t,K[i],i)===3){v++;s+=BL[t]<airK()?K[i]/airK()*atm:K[i]/300*45;}}VV[c]=v;VS2[c]=s;}
+  for(let c=0;c<n;c++){if(BLK[c]||!SEEN[CT[c]])continue;const a=c%PW,b=c/PW|0;let v=0,s=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t){v++;s+=K[i]/airK()*atm;}else if(stateOf(t,K[i],i)===3){v++;s+=BL[t]<airK()&&t!==I.REFR?K[i]/airK()*atm:K[i]/300*45;}}VV[c]=v;VS2[c]=s;}
   let out=0;if(edges)for(let c=0;c<n;c++){const a=c%PW;if(!BLK[c]&&(edges&1&&c<PW||edges&4&&c>=n-PW||edges&8&&!a||edges&2&&a===PW-1)){lab[c]=1;FS2[out++]=c;}} // whatever is joined to an open side is outside air
   const led=out>0;
   for(let s=0;s<n;s++){let p=0;if(out){p=out;out=-1;s=-1;}else if(BLK[s]||lab[s])continue;l++;let sm=0,vl=0,sz=0;if(!p){FS2[p++]=s;lab[s]=l;}else out=0;

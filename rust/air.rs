@@ -5,7 +5,7 @@ pub fn field(n: i32) { let (p, r, a) = (vpumped() != 0.0, atm(), LPA()); for c i
 unsafe fn vessels(n: i32) { let (w, h, pw) = (W(), H(), PW()); let (at, ek) = (atm(), envK()); let mut l = 0i32;
   for c in 0..n { LAB.s(c, 0); RP0.s(c, RP.g(c)); RP.s(c, 0.0); }
   for c in 0..n { if BLK.g(c) != 0 || SEEN.g(CT.g(c)) == 0 { continue; } let (a, b) = (c % pw, c / pw); let (mut v, mut s) = (0.0, 0.0);
-    for y in b * 4..h.min(b * 4 + 4) { for x in a * 4..w.min(a * 4 + 4) { let i = y * w + x; let t = T.g(i); if t == 0 { v += 1.0; s += K.g(i) / ek * at; } else if stateOf(t, K.g(i), i) == 3 { v += 1.0; s += if BL.g(t) < ek { K.g(i) / ek * at } else { K.g(i) / 300.0 * 45.0 }; } } } VV.s(c, v); VS2.s(c, s); }
+    for y in b * 4..h.min(b * 4 + 4) { for x in a * 4..w.min(a * 4 + 4) { let i = y * w + x; let t = T.g(i); if t == 0 { v += 1.0; s += K.g(i) / ek * at; } else if stateOf(t, K.g(i), i) == 3 { v += 1.0; s += if BL.g(t) < ek && t != vREFR() as i32 { K.g(i) / ek * at } else { K.g(i) / 300.0 * 45.0 }; } } } VV.s(c, v); VS2.s(c, s); }
   let mut out = 0; if ajar(15) { for c in 0..n { let a = c % pw; if BLK.g(c) == 0 && (ajar(1) && c < pw || ajar(4) && c >= n - pw || ajar(8) && a == 0 || ajar(2) && a == pw - 1) { LAB.s(c, 1); FS2.s(out, c); out += 1; } } } let led = out > 0;
   for z in (if led { -1 } else { 0 })..n { let s = z; if s >= 0 && (BLK.g(s) != 0 || LAB.g(s) != 0) { continue; } l += 1; let (mut sm, mut vl, mut sz, mut p) = (0.0, 0.0, 0, 1); if s < 0 { p = out; } else { FS2.s(0, s); LAB.s(s, l); }
     while p > 0 { p -= 1; let c = FS2.g(p); let a = c % pw; sz += 1; sm += VS2.g(c); vl += VV.g(c);
