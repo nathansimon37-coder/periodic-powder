@@ -9,7 +9,7 @@ use crate::*;
   while c < nt << 8 { let t = c >> 8; if RUN.g(t) == 0 { c = (t + 1) << 8; continue; } let y = ((t / tw) << 4) + (c >> 4 & 15); if y >= h { c = (t + 1) << 8; continue; } let x0 = (t % tw) << 4; let mut q = c & 15;
     while q < 16 { let x = x0 + q; if x >= w { break; } let i = y * w + x; if F.g(i) == 2 { if T.g(i) == 0 { F.s(i, 0); } else if KNOWN.g(B.g(i)) == 0 { setv(64, ((c & !15) + q) as f64); return i; } } q += 1; } c = (c & !15) + 16; } -1 }
 // take over what heat and chemistry did to the cells since the last step
-#[no_mangle] pub extern "C" fn lift(nd: i32) { for q in 0..nd { let (g, i) = (DDRAW.g(q), DDI.g(q)); if DON.g(i) == 0 { continue; } DT.s(i, T.g(g)); DA.s(i, A.g(g)); DK.s(i, K.g(g)); DL.s(i, L.g(g)); DC.s(i, C.g(g)); } }
+#[no_mangle] pub extern "C" fn lift(nd: i32, id: i32) { for q in 0..nd { let (g, i) = (DDRAW.g(q), DDI.g(q)); if DON.g(i) == 0 || T.g(g) == 0 || F.g(g) == 2 && B.g(g) as i32 != id { continue; } /* another piece is drawn over it */ DT.s(i, T.g(g)); DA.s(i, A.g(g)); DK.s(i, K.g(g)); DL.s(i, L.g(g)); DC.s(i, C.g(g)); } }
 // where does the piece lie now? Writes the cells it takes (DNEW, DNI), those it takes from others (DCOV) and those it leaves (DVAC)
 #[no_mangle] pub extern "C" fn place(n: i32, nd: i32, id: i32, bw: i32, bh: i32, bent: i32, old: i32, x: f64, y: f64, c: f64, s: f64, cx: f64, cy: f64) {
   let (w, h) = (W(), H()); let nw = old + 1; for q in 0..nd { let g = DDRAW.g(q); if F.g(g) == 2 && B.g(g) == id { MK.s(g, old); } }

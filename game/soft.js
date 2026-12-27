@@ -124,10 +124,12 @@ function softStep(b){const o=b.net,m=b.sim,{nw,s,rest,pl,dead,ct,cc,du}=o,n=o.n,
   const long=Math.max(nw,o.nh),io={put:0,hit:0,dug:0,give:0,broke:0,rel:0},core=rust&&n<=4096&&NSH;let own=null;if(core)own=softIn(o,m,n,links,sq2);m.tears=core?NSH.o[2][1]:dead;
   // each pass hands a force on from one spring to the next, so in something long and thin it takes many passes before the far end knows of a load: most of them over the first five steps
   const tn=m.age<12?6:3+(long>30&&k0<2500?3:0),t1=m.age<6?Math.max(tn,Math.min(900,long*long*.6,1.5e6/k0)/5|0):tn;
-  for(let z=0;z<N2;z+=every){if(l.length){cj.fill(0);for(const p of l)cj[p.i]=p.jn;}l=netTouch(b);if(meets)l=l.filter(p=>!p.o||isGel(p.o));if(!gel&&top>.9&&softPunch(b,m,l,h*every))l=netTouch(b);bed(b,l);
+  let worst=[],most=0; /* the contacts at the hardest moment of the blow */
+  for(let z=0;z<N2;z+=every){if(l.length){cj.fill(0);for(const p of l)cj[p.i]=p.jn;}l=netTouch(b);if(meets)l=l.filter(p=>!p.o||isGel(p.o));if(!gel&&grind(b,l))l=netTouch(b);if(!gel&&top>.9&&softPunch(b,m,l,h*every))l=netTouch(b);bed(b,l);
     for(const p of l){if(p.w&&!met.has(p.w)){if(p.w.sim)was0.set(p.w,[p.w.vx,p.w.vy,p.w.om]);const e=kin(p.w);met.set(p.w,e);had+=e;}p.jn=Math.min(cj[p.i],p.soft?p.max*h:1e9);p.first=true;p.hx=p.hy=0;}
     const z1=Math.min(N2,z+every);if(core&&l.length<=2048)softRust(l,io,n,nw,k0,sq2.length,z,z1,m.age,t1,tn,s,N2,lim,damp,gm,bk);else softSub(o,m,l,io,n,nw,links,sq2,z,z1,m.age,t1,tn,s,N2,lim,damp,gm,bk);if(meets)meet(b,m,h,had+io.put+m.kept);
-    for(const p of l)if(p.w&&p.w.sim&&(p.hx||p.hy))p.w.sim.hits.push(p.j,p.hx,p.hy);}
+    for(const p of l)if(p.w&&p.w.sim&&(p.hx||p.hy))p.w.sim.hits.push(p.j,p.hx,p.hy);
+    if(!gel&&top>1.2){let q=0;for(const p of l)if(p.j>=0)q+=p.jn;if(q>most){most=q;worst=l.filter(p=>p.j>=0&&p.jn>0).map(p=>({...p}));}}}
   if(own)softOut(o,m,n,own);put=io.put;hit=io.hit;dug=io.dug;give=io.give;broke=!!io.broke;m.rel=io.rel;
   // material does not make energy: it can only give back what it was given, and only the part that its springs kept
   {let now=moved();for(const O of met.keys())now+=kin(O);if(meets)now+=gkin(b.guests);const may=Math.max(0,had+put)+m.kept;if(now>may&&now>1e-6){const f=Math.sqrt(may/now);if(meets)calmDown(m,b.guests,now,may);else for(let i=0;i<n;i++){vx[i]*=f;vy[i]*=f;}for(const O of met.keys()){O.vx*=f;O.vy*=f;O.om*=f;}m.kept=0;}else m.kept=gel?(m.kept+(may-m.kept-now))*((m.quiet||0)<80?.985:.9):(m.kept+(may-m.kept-now)*.25)*.85;}
@@ -135,7 +137,7 @@ function softStep(b){const o=b.net,m=b.sim,{nw,s,rest,pl,dead,ct,cc,du}=o,n=o.n,
   cj.fill(0);for(const p of l)cj[p.i]=p.jn;netPose(b);if(give>.02*Math.sqrt(b.live)&&b.live>60&&tick-(b.moan||-99)>40&&(METAL[b.t[0]]||RING[b.t[0]][1]>.3)){b.moan=tick;heard('groan',b.x,b.y,Math.sqrt(b.live)*Math.min(1.5,give));}
   if(m.rel<.05&&give<.01)m.calm++;else m.calm=0;m.quiet=m.rel<2.5&&Math.hypot(b.vx,b.vy)<.6?(m.quiet||0)+1:0;
   // has its shape changed over the last while? What only trembles under its load is done giving
-  if(m.age%20===0){let e=0,c=0,far=0;if(m.shape)for(let i=0;i<n;i++)if(o.own[i]){const x=o.x[i]-m.shape[0][i],y=o.y[i]-m.shape[1][i],d=x*x+y*y;e+=d;c++;if(d>far)far=d;}const lax=gel&&m.quiet>90?8:1;if(c&&e<c*.015*lax&&far<.36*lax)m.calm+=30;m.shape=[o.x.slice(),o.y.slice()];}m.gave=give;m.broke=broke;return{l,hit,dug};}
+  if(m.age%20===0){let e=0,c=0,far=0;if(m.shape)for(let i=0;i<n;i++)if(o.own[i]){const x=o.x[i]-m.shape[0][i],y=o.y[i]-m.shape[1][i],d=x*x+y*y;e+=d;c++;if(d>far)far=d;}const lax=gel&&m.quiet>90?8:1;if(c&&e<c*.015*lax&&far<.36*lax)m.calm+=30;m.shape=[o.x.slice(),o.y.slice()];}m.gave=give;m.broke=broke;return{l,hit,dug,worst};}
 /* Soft metal that has flowed far has no memory of the shape it came from. Its net is laid out anew over the shape it has now, moving as it moved, so it can go on flowing;
    what thins out until nothing is left between two parts comes apart there by itself. */
 const flows=t=>METALLIC[t]&&DUC[t]>=30;
