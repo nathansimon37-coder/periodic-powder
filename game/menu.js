@@ -1,6 +1,6 @@
 /* ---------- one menu for every material ---------- */
 // what each filter lets through; a material counts by how the game treats it, not by a list kept by hand
-const ROOMT=293,BYKIND={metal:m=>m.id<=NZ?'aetplcu'.includes(m.cat):METAL[m.id]||METALLIC[m.id],gas:m=>stateOf(m.id,ROOMT)===3,liquid:m=>stateOf(m.id,ROOMT)===2,boom:m=>!!EX[m.id]||!!LIM[m.id],burn:m=>!EX[m.id]&&IG[m.id]>0&&IG[m.id]<8000,radio:m=>!!RD[m.id]||!!FIS[m.id],mag:m=>!!FERRO[m.id]||m.key==='MAGN',power:m=>!!CD[m.id]&&m.tab!=='wi'};
+const ROOMT=293,BYKIND={metal:m=>m.id<=NZ?'aetplcu'.includes(m.cat):METAL[m.id]||METALLIC[m.id]&&m.key!=='CLAY',gas:m=>stateOf(m.id,ROOMT)===3,liquid:m=>stateOf(m.id,ROOMT)===2,boom:m=>!!EX[m.id]||!!LIM[m.id],burn:m=>!EX[m.id]&&IG[m.id]>0&&IG[m.id]<8000,radio:m=>!!RD[m.id]||!!FIS[m.id],mag:m=>!!FERRO[m.id]||m.key==='MAGN',power:m=>!!CD[m.id]&&m.tab!=='wi'};
 const FILTERS=[['all','Everything'],['el','Elements'],['co','Compounds'],['metal','Metals'],['gas','Gases'],['liquid','Liquids'],['boom','Explosive'],['burn','Burns'],['radio','Radioactive'],['mag','Magnetic'],['power','Conducts'],['pt','Subatomic'],['wi','Wires'],['my','Mine']];
 let filter='all',kind='all',shownFor='';
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k))||[];localStorage.setItem(k,JSON.stringify(v));}catch{}return[];};

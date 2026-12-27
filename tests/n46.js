@@ -1,0 +1,23 @@
+// clay, sponge, wax and wick, soap and foam, resin: node tests/n46.js [part]
+const {chromium}=require('playwright'),path=require('path');let bad=0;const ok=(n,c,d)=>{console.log((c?'ok   ':'FAIL ')+n,JSON.stringify(d));if(!c)bad++;};
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:900,height:620}});p.on('pageerror',e=>ok('no page error',false,e.message));
+await p.goto('file://'+path.resolve(__dirname,'..')+'/game/index.html?size=60000');await p.waitForFunction('window.game');const part=process.argv[2],on=n=>!part||part===n;
+await p.evaluate(()=>{const g=game,s=g.s;g.pause(true);g.wipe();Object.assign(window,{G:g,S:s,W:s.W,H:s.H,X:s.W>>1,I:g.I,id:60000});
+window.box=(k,x0,y0,x1,y1,o={})=>{const q=o.b?++id:0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x;g.put(i,I[k],o.K||293);S.F[i]=o.f?1:o.b?2:0;if(q)S.B[i]=q;}};
+window.run=n=>{for(let i=0;i<n;i++)g.step();};window.n=k=>{let c=0;for(let i=0;i<W*H;i++)if(S.T[i]===I[k])c++;return c;};window.held=k=>{let c=0;for(let i=0;i<W*H;i++)if(S.T[i]===I[k])c+=S.L[i];return +c.toFixed(1);};
+window.high=k=>{for(let i=0;i<W*H;i++)if(S.T[i]===I[k])return H-(i/W|0);return 0;};window.heat=(k,T)=>{for(let i=0;i<W*H;i++)if(S.T[i]===I[k])S.K[i]=T;};window.gone=k=>{for(let i=0;i<W*H;i++)if(S.T[i]===I[k])g.put(i,0,293);};window.walls=(a,b,h)=>{box('STONE',X+a-2,H-h,X+a,H,{f:1});box('STONE',X+b,H-h,X+b+2,H,{f:1});};});
+if(on('0')){const r=await p.evaluate(()=>{const o={};box('CLAY',X-20,H-30,X+20,H,{b:1});run(80);o.stands=high('CLAY');box('STEEL',X-8,H-90,X+8,H-74,{b:1});run(80);let lo=0;for(let i=0;i<W*H;i++)if(S.T[i]===I.STEEL)lo=Math.max(lo,i/W|0);o.dent=29-(H-1-lo);
+  G.wipe();box('DCLA',X-15,H-15,X+15,H,{b:1});run(2);for(let q=0;q<8;q++){heat('DCLA',1500);run(10);}o.brick=n('BRIK');
+  G.wipe();box('CLAY',X-15,H-15,X+15,H,{b:1});run(2);for(let q=0;q<8;q++){heat('CLAY',1500);run(10);}let l=0;for(let i=0;i<W*H;i++)if((S.T[i]===I.CLAY||S.T[i]===I.DCLA||S.T[i]===I.BRIK)&&!S.F[i])l++;o.burst=l;return o;});
+  ok('wet clay stands',r.stands>=28,r);ok('a dropped weight dents it and the dent stays',r.dent>=1,r);ok('dry clay fires to brick',r.brick>300,r);ok('wet clay in a kiln bursts',r.burst>40,r);}
+if(on('1')){const r=await p.evaluate(()=>{const o={};walls(-60,60,40);box('H2O',X-60,H-14,X+60,H);box('SPNG',X-20,H-40,X+20,H-20,{b:1});const w0=n('H2O')+n('VAPR');run(300);o.held=held('SPNG');o.lost=+(w0-n('H2O')-n('VAPR')-n('CLOUD')-o.held).toFixed(1);
+  G.wipe();box('SPNG',X-20,H-20,X+20,H,{b:1});run(60);const h=n('SPNG');box('STEEL',X-12,H-50,X+12,H-34,{b:1});run(150);o.flat=n('SPNG')/h;gone('STEEL');run(200);o.back=n('SPNG')/h;return o;});
+  ok('a sponge drinks',r.held>150,r);ok('no water is lost in it',Math.abs(r.lost)<25,r);ok('a weight squeezes it',r.flat<.8,r);ok('and it comes back most of the way',r.back>r.flat+.15,r);}
+if(on('2')){const r=await p.evaluate(()=>{const o={};box('WAX',X-8,H-50,X+8,H,{b:1});box('WICK',X-1,H-58,X+1,H-4,{f:1});for(let i=0;i<W*H;i++)if(S.T[i]===I.WICK){S.A[i]=I.WAX;S.L[i]=.5;}const w0=n('WAX');o.wick=n('WICK');
+  for(let q=0;q<30;q++){for(let y=H-58;y<H-52;y++)for(let x=X-1;x<X+1;x++)S.K[y*W+x]=Math.max(S.K[y*W+x],900);run(1);}o.fire=[];for(let q=0;q<6;q++){run(50);o.fire.push(n('FIRE'));}o.wick=[o.wick,n('WICK')];o.wax=[w0,n('WAX')];return o;});
+  ok('a candle keeps burning by itself',r.fire.every(v=>v>0),r);ok('it uses up wax',r.wax[1]<r.wax[0],r);ok('the wick lasts',r.wick[1]>r.wick[0]*.8,r);}
+if(on('3')){const r=await p.evaluate(()=>{const o={};walls(-50,50,60);box('H2O',X-50,H-20,X+50,H);box('SOAP',X-10,H-30,X+10,H-22,{b:1});run(300);o.soapy=n('SOPW');G.wipe();walls(-50,50,60);box('SOPW',X-50,H-14,X+50,H);for(let q=0;q<60;q++){for(let e=0;e<4;e++){const i=(H-90)*W+X-2+e;G.put(i,I.SOPW,293);S.VY[i]=3;}run(4);}o.foam=n('SFOM');return o;});
+  ok('soap dissolves',r.soapy>120,r);ok('soapy water that is poured makes foam',r.foam>60,r);}
+if(on('4')){const r=await p.evaluate(()=>{const o={};walls(-30,-10,30);box('RESN',X-30,H-20,X-10,H,{K:320});box('SAND',X-28,H-25,X-12,H-21);walls(10,30,20);box('WOOD',X+10,H-10,X+30,H,{b:1,K:320});box('RESN',X+14,H-13,X+26,H-10,{K:320});run(20);o.liquid=n('RESN');box('STEEL',X+12,H-24,X+28,H-14,{b:1,K:320});run(400);o.left=n('RESN');o.hard=n('RESS');const at=k=>{for(let i=0;i<W*H;i++)if(S.T[i]===I[k])return S.F[i]===1?-1:S.B[i];return 0;};o.glued=at('WOOD')===at('STEEL')&&at('WOOD')!==0;let c=0;for(let i=0;i<W*H;i++)if(S.T[i]===I.SAND&&S.F[i])c++;o.cast=c;return o;});
+  ok('resin stays liquid at first',r.liquid>200,r);ok('then sets hard',r.left<12&&r.hard>300,r);ok('and glues wood to steel',r.glued,r);ok('sand stays cast in it',r.cast>10,r);}
+await b.close();console.log(bad?bad+' failed':'all fine');process.exit(bad?1:0);})();

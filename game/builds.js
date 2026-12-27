@@ -32,6 +32,7 @@ BUILDS['Gel torso']=[74,82,'A chest cast in ballistics gel, seen from the side: 
   const front=y=>y<8?48+y*1.1:57+Math.sin(Math.min(1,(y-8)/46)*Math.PI)*7+Math.max(0,y-50)*.5;
   for(let y=0;y<82;y++)r(4+(y<8?(8-y)*1.2:0)-Math.max(0,y-58)*.16,y,front(y),y+1,'GEL',{c:1});
   for(let q=0;q<7;q++)r(11,7+q*10.5,21,15+q*10.5,'BONE',{c:1});for(let q=0;q<5;q++){const y=14+q*10;o(front(y)-6,y,2.6,4,'BONE',{c:1});}}];
+BUILDS['Candle']=[16,60,'Wax around a cotton wick. Hold Fire or Heat on the wick until it catches. The flame melts the wax, the wick drinks it and the vapour burns.',(r)=>{r(0,8,16,60,'WAX',{c:1});r(7,0,9,57,'WICK',{f:1,L:.5,A:I.WAX});}];
 BUILDS['Magnet crane']=[44,40,'A fixed magnet over a pile of iron filings.',(r)=>{r(6,0,38,8,'MAGN',{f:1});r(2,24,42,40,'Fe');}];
 BUILDS['Tesla tower']=[30,70,'A tall copper mast. Lightning prefers it to anything nearby.',(r)=>{for(let y=0;y<60;y++){const w=1+y*.05;r(15-w,y,15+w,y+1,'Cu',{f:1});}r(4,60,26,70,'STONE',{f:1});r(12,60,18,64,'Cu',{f:1});}];
 BUILDS['Plasma globe']=[44,44,'Krypton in glass, heated until it glows on its own.',(r,o)=>{o(22,22,22,22,'GLASS',{f:1});o(22,22,19,19,'Kr');o(22,22,8,8,'PLAS',{K:14000});}];
@@ -44,7 +45,7 @@ BUILDS['Power plant']=[150,112,'A boiling-water reactor. Raise the rods in the R
   r(71,70,73,82,'WIRE');r(73,80,84,82,'WIRE');r(84,78,92,84,'SWCH',{L:1});r(92,80,100,82,'WIRE');r(100,78,108,84,'BATT');}];
 let buildSel='';const buildCache={};
 function template(n){if(buildCache[n])return buildCache[n];const [w,h,,f]=BUILDS[n],c=new Array(w*h);
-  const set=(x,y,k,o={})=>{if(k==='KEEP'){if(c[y*w+x]&&c[y*w+x].t)return;k='H2O';}if(x>=0&&y>=0&&x<w&&y<h)c[y*w+x]=!k&&o.K?{t:0,f:0,K:o.K}:k?{t:I[k],f:o.c?2:o.f||M[I[k]].fix?1:0,K:o.K,L:o.L}:null;};
+  const set=(x,y,k,o={})=>{if(k==='KEEP'){if(c[y*w+x]&&c[y*w+x].t)return;k='H2O';}if(x>=0&&y>=0&&x<w&&y<h)c[y*w+x]=!k&&o.K?{t:0,f:0,K:o.K}:k?{t:I[k],f:o.c?2:o.f||M[I[k]].fix?1:0,K:o.K,L:o.L,A:o.A}:null;};
   f((x0,y0,x1,y1,k,o)=>{for(let y=Math.round(y0);y<Math.round(y1);y++)for(let x=Math.round(x0);x<Math.round(x1);x++)set(x,y,k,o);},
     (cx,cy,rx,ry,k,o)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2<=1)set(x,y,k,o);});
   const pv=document.createElement('canvas');pv.width=w;pv.height=h;const g=pv.getContext('2d');for(let i=0;i<w*h;i++)if(c[i]&&c[i].t){g.fillStyle=`rgb(${M[c[i].t].col})`;g.fillRect(i%w,i/w|0,1,1);}
@@ -53,7 +54,7 @@ function template(n){if(buildCache[n])return buildCache[n];const [w,h,,f]=BUILDS
 function buildBox(){const b=template(buildSel),s=Math.min(buildSel==='Power plant'||buildSel==='Door'||buildSel==='Ladder'?1:Math.max(1,.75+brush/16),W*.98/b.w,Hh*.98/b.h),w=Math.round(b.w*s),h=Math.round(b.h*s);
   return {b,s,w,h,x:Math.max(0,Math.min(W-w,mouse.x-(w>>1))),y:Math.max(0,Math.min(Hh-h,mouse.y-(h>>1)))};}
 function placeBuild(){if(buildSel==='Power plant'&&!T.includes(RODD)){rodIn=1;scram=false;rxSet();} // it is delivered shut down
-  const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,airK());if(!c)continue;if(!c.t){K[i]=c.K;continue;}put(i,c.t,c.K||airK());F[i]=c.f;if(c.L)L[i]=c.L;if(c.f===2)B[i]=id;}}
+  const {b,s,w,h,x,y}=buildBox(),id=freshB();for(let q=0;q<h;q++)for(let p=0;p<w;p++){const c=b.c[Math.min(b.h-1,q/s|0)*b.w+Math.min(b.w-1,p/s|0)];if(c===undefined)continue;const i=(y+q)*W+x+p;put(i,0,airK());if(!c)continue;if(!c.t){K[i]=c.K;continue;}put(i,c.t,c.K||airK());F[i]=c.f;if(c.L)L[i]=c.L;if(c.A)A[i]=c.A;if(c.f===2)B[i]=id;}}
 BUILDS['Odd charges']=[132,40,'Four made-up explosives, each in its own stone bay with something to try it on. Spark them one at a time: Thumpite under a steel block, Rimeburst in water, Voidite among sand and Stormite between copper posts.',(r)=>{
   r(0,37,132,40,'STONE',{f:1});for(const x of [0,32,65,98,129])r(x,8,x+3,37,'STONE',{f:1});
   r(14,31,21,37,'THUMP',{f:1});r(11,24,24,31,'STEEL',{c:1});

@@ -4,10 +4,10 @@
    A hard piece that gets into it does not touch the block as a whole: in every moment of a step it pushes aside just those points it has reached, and loses exactly what they gain.
    The hole that opens behind a bullet, how it falls shut again, how deep the bullet gets and what stays torn are whatever comes out of that. */
 const NUDGE=.1,SLOP=.5,GEL=I.GEL,GELK=8,GELC=2; // how stiff the springs are, and how much they resist being stretched fast
-const isGel=b=>b.t[b.di[0]]===GEL;
+const isGel=b=>ELAS[b.t[b.di[0]]]>0; // gel and sponge
 let gels=[];
 function gelWakes(b){ // is there any reason for a gel at rest to move?
-  if(b.poke||!b.net||b.still<9||abs(b.vx)+abs(b.vy-grav*G)+abs(b.om)*b.rad>.12)return true;for(let q=0;q<b.draw.length;q++)if(B[b.draw[q]]!==b.id)return true;
+  if(b.poke||!b.net||isSponge(b)&&(tick+b.id)%6===0&&spongeWakes(b)||b.still<9||abs(b.vx)+abs(b.vy-grav*G)+abs(b.om)*b.rad>.12)return true;for(let q=0;q<b.draw.length;q++)if(B[b.draw[q]]!==b.id)return true;
   if((tick+b.id)%6)return false;const l=touches(b);return grav?!l.some(p=>p.ny*grav<-.35):false;}
 // scraps of torn gel lie tangled in one another: what one gives another in a step is no more than the push of soft things
 function gelHits(b,gx,gy){for(let i=0;i<gx.length;i++){const v=Math.hypot(gx[i],gy[i]);if(v>.6){gx[i]*=.6/v;gy[i]*=.6/v;}}}
@@ -61,12 +61,12 @@ function stagn(O,u,v){const V2=u*u+v*v;if(V2<4||O.live<24||stiffCore(O))return;c
 // where the gel has torn it turns cloudy, so the track of a bullet stays visible
 function scar(b){const o=b.net,{s,nw,dead}=o;for(let i=0;i<b.n;i++){if(b.a[i])continue;const q=((b.ty[i]/s|0)*nw+(b.tx[i]/s|0))*4,z=nw*4;if(dead[q]+dead[q+1]+dead[q+2]+dead[q+3]+(dead[q+5]||0)+(dead[q+z]||0)>1)b.a[i]=1;}}
 // after every other piece has moved: the gels, and what is inside them
-function gelRun(){const l=gels;gels=[];gelOff=-1;NUM[120]=-1;
+function gelRun(){const l=gels;gels=[];offGel(0);
   for(const b of l){if(bod.get(b.id)!==b)continue;
     if(!b.sim){if(!gelWakes(b)){b.vx=b.vy=b.om=0;b.still++;continue;}b.poke=0;if(!gelSoft(b)){b.vx=b.vy=0;continue;}}
-    b.guests=guests(b);bind(b,b.guests);for(const g of b.guests)if(!b.ties.has(g.o.id))stagn(g.o,g.u-b.vx,g.v-b.vy);const r=softStep(b);for(const g of b.guests){const O=g.o;if(!g.push)continue;O.still=0;O.nap=false;if(O.sim)continue;if(Math.hypot(g.u-b.vx,g.v-b.vy)<.25){g.u+=(b.vx-g.u)*.12;g.v+=(b.vy-g.v)*.12;g.w*=.8;} /* gel is sticky: what hardly moves in it comes to rest */O.vx=g.u;O.vy=g.v;O.om=g.w;if(b.ties.has(O.id))O.th=g.th;O.x=g.x;O.y=g.y;gelOff=NUM[120]=GEL;redraw(O);gelOff=NUM[120]=-1;}
+    if(isSponge(b))shoulder(b);b.guests=guests(b);if(!isSponge(b))bind(b,b.guests);else if(!b.ties)b.ties=new Map();for(const g of b.guests)if(!isSponge(b)&&!b.ties.has(g.o.id))stagn(g.o,g.u-b.vx,g.v-b.vy);const r=softStep(b);for(const g of b.guests){const O=g.o;if(!g.push)continue;O.still=0;O.nap=false;if(O.sim)continue;if(Math.hypot(g.u-b.vx,g.v-b.vy)<.25){g.u+=(b.vx-g.u)*.12;g.v+=(b.vy-g.v)*.12;g.w*=.8;} /* gel is sticky: what hardly moves in it comes to rest */O.vx=g.u;O.vy=g.v;O.om=g.w;if(b.ties.has(O.id))O.th=g.th;O.x=g.x;O.y=g.y;offGel(1);redraw(O);offGel(0);}
     redraw(b);if(!bod.has(b.id))continue;
-    if(b.sim.broke){b.sim.broke=false;pull2(b);scar(b);const e0=b.sim.kept,m0=b.m,l2=separate(b);for(const q of l2)if(q.sim)q.sim.kept=e0*Math.min(1,q.m/m0);if(l2.length!==1||l2[0]!==b){heard('snap',b.x,b.y,Math.sqrt(b.live)*.5,I.PLANT);continue;}}
+    if(b.sim.broke){b.sim.broke=false;pull2(b);if(!isSponge(b))scar(b);const e0=b.sim.kept,m0=b.m,l2=separate(b);for(const q of l2)if(q.sim)q.sim.kept=e0*Math.min(1,q.m/m0);if(l2.length!==1||l2[0]!==b){heard('snap',b.x,b.y,Math.sqrt(b.live)*.5,I.PLANT);continue;}}
     const w=Math.max(r.hit,r.dug),v=w-(b.felt||0);b.felt=Math.max(w,(b.felt||0)*.97);if(v>.5&&r.l.length)shake=Math.min(6,shake+Math.sqrt(b.m)*v*.006);
     b.bed=null;if(b.sim.calm>=30&&Math.hypot(b.vx,b.vy)<.2&&(r.l.length||!grav)){b.sim=null;b.still=9;props(b);b.vx=b.vy=b.om=0;for(const g of b.guests)if(g.push&&Math.hypot(g.o.vx,g.o.vy)<.3)g.o.bed=b;}b.guests=null;}
   }

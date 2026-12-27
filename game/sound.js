@@ -8,9 +8,9 @@ const RING=[];{const r=(q,c,t)=>q.split(' ').forEach(k=>{RING[I[k]]=[c,t];});
   r('Fe STEEL STAIN Ni Co',5100,1.6);r('Ti Cr V Mo',5100,1.5);r('Al Mg',5000,1.1);r('Be',12000,1.2);r('W Re Os Ir',4700,1.8);r('Cu',3700,1.2);r('BRONZE BRASS',3500,2.4);r('Ag',2800,1.6);r('Au Pt',2300,.7);r('Zn Sn',3300,.4);r('Pb SOLDER Tl In Bi Cd AMAL',1300,.06);r('MAGN',4500,.3);
   r('GLASS',5300,.7);r('DIAM',12000,1);r('STONE WALL',4200,.07);r('WOOD',3900,.05);r('H2O',3300,.12);r('C',2400,.05);r('PLANT SOIL SAND ASH',900,.02);r('ADAM VIB MITH BESK UNOB',5600,3.2);r('FLUB',500,.12);}
 // share of the sound a surface swallows on each bounce
-const SOAK=[];{for(const m of M)if(m)SOAK[m.id]=METAL[m.id]?.03:.14;const s=(q,a)=>q.split(' ').forEach(k=>{SOAK[I[k]]=a;});s('STEEL STAIN BRONZE BRASS MAGN ADAM MITH BESK H2O',.03);s('GLASS DIAM',.04);s('STONE WALL',.05);s('WOOD',.15);s('SAND ASH',.4);s('SOIL',.5);s('PLANT',.55);s('VIB',1);}
+const SOAK=[];{for(const m of M)if(m)SOAK[m.id]=METAL[m.id]?.03:.14;const s=(q,a)=>q.split(' ').forEach(k=>{SOAK[I[k]]=a;});s('STEEL STAIN BRONZE BRASS MAGN ADAM MITH BESK H2O',.03);s('GLASS DIAM',.04);s('STONE WALL',.05);s('WOOD',.15);s('SAND ASH',.4);s('SOIL',.5);s('PLANT',.55);s('SPNG SFOM',.75);s('CLAY WAX SOAP WICK',.35);s('VIB',1);}
 const HARDN=t=>T0SOFT[t]?.12:METAL[t]||t===I.STEEL||t===I.STAIN||t===I.GLASS||HARD[t]?1:t===I.WOOD?.3:STR[t]&&STR[t][0]<900?.15:.7;
-const T0SOFT=[];for(const k of ['SAND','SOIL','ASH','PLANT','SALT','GOO','RUST'])T0SOFT[I[k]]=1;
+const T0SOFT=[];for(const k of ['SAND','SOIL','ASH','PLANT','SALT','GOO','RUST','CLAY','SPNG','SFOM','SOAP','WICK'])T0SOFT[I[k]]=1;
 
 // what happened since the last frame
 const ev=[],tl={};for(const k of ['sand','tink','water','rain','fire','steam','wind','hum','rumble'])tl[k]={v:0,x:0,y:0,n:0,g:0,ax:0,ay:0};
