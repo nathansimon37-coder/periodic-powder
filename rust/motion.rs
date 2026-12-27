@@ -67,7 +67,7 @@ static mut AHEAD: i32 = 0;
     if o == 0 { swap(i, j); } else if F.g(j) == 0 && FIX.g(o) == 0 { let us = st(j); if if us == 3 { o != t && R() < 0.5 } else { us == 2 && g == -gr && R() < 0.7 } { swap(i, j); } } return; }
   let den = DN.g(t); let light = is(t, vUNOB()); let push = 0.5f64.min(0.09 / (0.15 + den)); let mut vx = VX.g(i) + AU.g(pc) * push; let mut vy = VY.g(i) + AV.g(pc) * push + if light { -gf * G * 0.15 } else { gf * G };
   let tug = pulling(); let (mut gx, mut gy) = (0.0, 0.0); if tug { let q = felt(i, x, y); gx = q.0; gy = q.1; if light { gx *= -0.15; gy *= -0.15; } vx += gx; vy += gy; }
-  if flowing && (FXN.g(pc) != 0.0 || FYN.g(pc) != 0.0) { let c = 0.3 / (1.0 + den); let (u, v) = (FXN.g(pc), FYN.g(pc)); if u.abs() + v.abs() > 0.4 { vx += (u - vx) * c; vy += (v - vy) * c; } }
+  if flowing && (FXN.g(pc) != 0.0 || FYN.g(pc) != 0.0) { let c = 0.3 / (1.0 + den); let (u, v) = (FXN.g(pc), FYN.g(pc)); if u.abs() + v.abs() > 0.4 { if u * (u - vx) > 0.0 { vx += (u - vx) * c; } if v * (v - vy) > 0.0 { vy += (v - vy) * c; } } }
   if magnetic && FERROT.g(t) != 0.0 && k < CURIET.g(t) { vx += GXM.g(pc) * FERROT.g(t); vy += GYM.g(pc) * FERROT.g(t); }
   let thin = if AIRM() != 0.0 { if den < 0.4 { 0.06 } else { 0.004 } } else { 0.0 }; vx = clampV(vx * (1.0 - thin)); vy = clampV(vy * (1.0 - thin));
   if gr != 0 && L.g(i) >= 1.0 && L.g(i) < 2.5 && earth(t) && vx.abs() < 0.3 && VY.g(i).abs() < 0.1 && hangs(x, y, t, gr) { VX.s(i, 0.0); VY.s(i, 0.0); return; }

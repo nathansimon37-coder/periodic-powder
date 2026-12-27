@@ -3,7 +3,7 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const pg=async(size,init)=>{const p=await b.newPage({viewport:{width:1600,height:900}});p.setDefaultTimeout(60000);p.on('pageerror',e=>ok('no page error',false,e.message+e.stack.split('\n')[1]));if(init)await p.addInitScript(init);await p.goto('file://'+__dirname+'/../game/index.html'+(size?'?size='+size:''));await p.waitForFunction('window.game');await p.evaluate(()=>{game.pause(true);game.setEnv(game.ENVS[0]);game.wipe();});return p};
 const jobs=[
 async()=>{const p=await pg(400000);const r=await p.evaluate(()=>{const g=game,s=()=>g.s,o={},run=n=>{for(let i=0;i<n;i++)g.step()},c=k=>g.count()[k]||0;
-  g.rect(0,.9,1,1,'STONE',{f:1});g.rect(.1,.5,.13,.9,'STONE',{f:1});g.rect(.6,.5,.63,.9,'STONE',{f:1});g.rect(.13,.6,.6,.9,'H2O');g.rect(.8,.3,.9,.6,'SAND');const w0=c('H2O'),s0=c('SAND');run(500);o.asleep=g.awake;o.water=c('H2O')+c('VAPR')+c('CLOUD')-w0;o.sand=c('SAND')-s0;
+  g.rect(0,.9,1,1,'STONE',{f:1});g.rect(.1,.5,.13,.9,'STONE',{f:1});g.rect(.6,.5,.63,.9,'STONE',{f:1});g.rect(.13,.6,.6,.9,'H2O');g.rect(.8,.3,.9,.6,'SAND');const w0=c('H2O'),s0=c('SAND');run(500);o.asleep=g.awake;o.water=c('H2O')+c('VAPR')+c('CLOUD')-w0;o.sand=c('SAND')-s0;for(let i=0;i<g.s.T.length;i++)if(g.s.T[i]===g.I.SMOK&&g.s.A[i]===g.I.SAND)o.sand++; /* blown up as dust, it settles again */
   const t=performance.now();run(40);o.quiet=(performance.now()-t)/40;
   // knock a hole in a dam that has been asleep for a while
   const {x,y,w,h}=g.stage;for(let j=.8*h|0;j<.88*h;j++)for(let i=.58*w|0;i<.65*w;i++){const q=(y+j)*s().W+x+i;if(s().T[q]===g.I.STONE)g.put(q,0,293);}run(200);let out=0;for(let i=0;i<s().T.length;i++)if(s().T[i]===g.I.H2O&&i%s().W>x+w*.64)out++;o.out=out;

@@ -64,7 +64,7 @@ function move(i,x,y,t,k,s){
   const den=DN[t],light=t===I.UNOB,push=Math.min(.5,.09/(.15+den));
   let vx=VX[i]+AU[pc]*push,vy=VY[i]+AV[pc]*push+(light?-grav*G*.15:grav*G);
   const tug=pullOn;let gx=0,gy=0;if(tug){feltAt(i,x,y);gx=fldX;gy=fldY;if(light){gx*=-.15;gy*=-.15;}vx+=gx;vy+=gy;}
-  if(flowing&&(FXN[pc]||FYN[pc])){const c=.3/(1+den),u=FXN[pc],w=FYN[pc];if(abs(u)+abs(w)>.4){vx+=(u-vx)*c;vy+=(w-vy)*c;}}
+  if(flowing&&(FXN[pc]||FYN[pc])){const c=.3/(1+den),u=FXN[pc],w=FYN[pc];if(abs(u)+abs(w)>.4){if(u*(u-vx)>0)vx+=(u-vx)*c;if(w*(w-vy)>0)vy+=(w-vy)*c;}}
   if(magnetic&&FERRO[t]&&k<CURIE[t]){vx+=GXM[pc]*FERRO[t];vy+=GYM[pc]*FERRO[t];}
   const thin=AIRM?(den<.4?.06:.004):0;vx=clampV(vx*(1-thin));vy=clampV(vy*(1-thin));
   if(grav&&L[i]>=1&&L[i]<2.5&&(t===I.SAND||t===I.SOIL)&&abs(vx)<.3&&abs(VY[i])<.1&&hangs(i,x,y,t)){VX[i]=VY[i]=0;return;}
@@ -496,7 +496,7 @@ function crowd(b,lot){if(CRM===null||CRM.length!==NC){CRQ=new Int32Array(NC);CRP
       /* the line back to the piece. Cells of the piece itself are only passed through */
       let to=o,from=CRP[o];while(from>=0){if(!(F[from]===2&&B[from]===b.id)){if(T[from]){T[to]=T[from];K[to]=K[from];L[to]=L[from];C[to]=C[from];A[to]=A[from];MELT[to]=MELT[from];F[to]=0;B[to]=0;S[to]=stamp;VX[to]=VX[from]*.9+b.vx*.1/(1+n*.2);VY[to]=VY[from]*.9+b.vy*.1/(1+n*.2);wake(to);to=from;n++;}}from=CRP[from];}
       T[to]=p[0];K[to]=p[1];L[to]=p[2];C[to]=p[3];A[to]=p[4];MELT[to]=p[7];F[to]=0;B[to]=0;S[to]=stamp;VX[to]=VY[to]=0;wake(to);warm(to);
-      if(gas){for(const d of [1,-1,W,-W,W+1,W-1,-W+1,-W-1]){const j=o+d;if(j>=0&&j<NC&&!T[j]){T[j]=gas[0];K[j]=gas[1];L[j]=gas[2];C[j]=gas[3];A[j]=gas[4];break;}}}
+      if(gas){let j=-1;for(const d of [1,-1,W,-W,W+1,W-1,-W+1,-W-1]){const u=o+d;if(u>=0&&u<NC&&!T[u]){j=u;break;}} /* no room next to it: it is squeezed out further off, never lost */for(let z=8;j<0&&z<2000;z++){const w=2+(z>>3),x=o%W+Math.round((R()*2-1)*w),y=(o/W|0)+Math.round((R()*2-1)*w);if(x>=0&&y>=0&&x<W&&y<Hh&&!T[y*W+x])j=y*W+x;}if(j>=0){T[j]=gas[0];K[j]=gas[1];L[j]=gas[2];C[j]=gas[3];A[j]=gas[4];F[j]=0;MELT[j]=0;VX[j]=VY[j]=0;wake(j);}}
       /* the last one leaves the surface, slower the longer the line that pushed it */
       if(fast){const a=CRP[o];let nx=o%W-a%W,ny=(o/W|0)-(a/W|0);const rx=o%W-b.x,ry=(o/W|0)-b.y,r=Math.hypot(rx,ry)||1,w=sp*(.35+.5*R())/(1+n/(half+3));VX[o]=(nx*.75+rx/r*.6)*w;VY[o]=(ny*.75+ry/r*.6)*w;}
       M+=DN[p[0]];done++;}
@@ -593,7 +593,7 @@ function chunks(){tell();
     else for(const g of b.draw){const x=g%W,y=g/W|0;if(x<lo)lo=x;if(x>hi)hi=x;if(T[g]===VIB)vib=g;else if(T[g]===I.FUEL)fuel=true;let w=0;if(x&&F[g-1]!==2&&liquid(g-1))w=DN[T[g-1]];else if(x<W-1&&F[g+1]!==2&&liquid(g+1))w=DN[T[g+1]];
       let q=rows.get(y);if(!q)rows.set(y,q=[0,0,0]);q[0]++;q[2]+=x;if(w)q[1]=w;
       if(magnetic&&FERRO[T[g]]&&K[g]<CURIE[T[g]]){const c=CI[g],t=T[g],w=DN[t];let fx,fy;if(t===MAGN){const z=L[g]*w*.05;fx=HXM[c]*z;fy=HYM[c]*z;}else{fx=GXM[c]*FERRO[t]*w*.25;fy=GYM[c]*FERRO[t]*w*.25;}mu+=fx;mv+=fy;mt+=(x-b.x)*fy-(y-b.y)*fx;}
-      if(stormy){if(flowing)for(let d=0;d<4;d++){const v=windOn(x,y,d,b.id,b.vx,b.vy);if(v){const fx=-DX[d]*v,fy=-DY[d]*v;pu+=fx;pv+=fy;side+=fx;pt+=(x-b.x)*fy-(y-b.y)*fx;}}}else if(flowing){const c=CI[g],fx=FXN[c]*.09,fy=FYN[c]*.09;pu+=fx;pv+=fy;}
+      if(stormy){if(flowing)for(let d=0;d<4;d++){const v=windOn(x,y,d,b.id,b.vx,b.vy);if(v){const fx=-DX[d]*v,fy=-DY[d]*v;pu+=fx;pv+=fy;side+=fx;pt+=(x-b.x)*fy-(y-b.y)*fx;}}}else if(flowing){const c=CI[g],u=FXN[c],w=FYN[c];if(u*(u-b.vx)>0)pu+=(u-b.vx)*.09;if(w*(w-b.vy)>0)pv+=(w-b.vy)*.09;} /* moving air pushes a piece until it moves as fast; the wake it makes itself cannot drive it on */
       if(pressing){for(let d=0;d<4;d++){const v=faceP(x,y,d,b.id);if(v){const fx=-DX[d]*v,fy=-DY[d]*v;pu+=fx;pv+=fy;pt+=(x-b.x)*fy-(y-b.y)*fx;}}}
       if(heavy){const u=g-W*grav;if(u>=0&&u<NC&&T[u]&&!F[u]&&stateOf(T[u],K[u],u)===1){let s=0,j=u,n=0;while(j>=0&&j<NC&&T[j]&&!F[j]&&stateOf(T[j],K[j],j)===1&&n++<80){s+=DN[T[j]];j-=W*grav;}tops.push([x,y,s]);}}}
     b.side=side;if(heavy)b.pile=tops;b.lo=lo;b.hi=hi;let buoy=0,wetN=0,bt=0;if(core)[buoy,wetN,bt]=got.subarray(10);else for(const [,q] of rows)if(q[1]){buoy+=q[0]*q[1];wetN+=q[0];bt+=q[0]*q[1]*(q[2]/q[0]-b.x);}
@@ -640,7 +640,7 @@ function chunks(){tell();
     // what a knock does
     if(hitV>.9){const e=b.m*hitV*hitV;for(const p of l){if(p.j<0)continue;if(T[p.j]===VIB){soft=true;L[p.j]=Math.min(3000,L[p.j]+e/l.length*.5);}else if(T[p.j]&&!F[p.j]){VX[p.j]+=(R()-.5)*hitV*1.6;VY[p.j]-=hitV*R()*.4*grav;}}
       if(vib>=0&&F[vib]===2){L[vib]=Math.min(3000,L[vib]+e*.3);soft=true;}
-      shake=Math.min(6,shake+Math.sqrt(b.m)*hitV*.012);if(AIRM&&l[0]&&l[0].j>=0)AP[cell4(l[0].j)]+=Math.min(10,Math.sqrt(b.m)*hitV*.03);
+      shake=Math.min(6,shake+Math.sqrt(b.m)*hitV*.012);
       if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){heard('shatter',b.x,b.y,Math.sqrt(b.live));for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}bod.delete(b.id);continue;}}
     const rung=ripOn&&b.wave*SHOCK>150&&(tick+b.id)%2===0; // a wave is through a beam in a few steps, so look more often while one is
     if(l.length&&!b.cool&&(hitV>.9||heavy||rung)){if(b.pile)b.load.push(...b.pile);pull2(b); /* how hot it is now */stress(b,l,soft?0:Math.min(5,Math.max(0,hitV-.3)*1.1));}

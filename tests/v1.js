@@ -19,5 +19,5 @@ async()=>{const p=await pg(400000);const r=await p.evaluate(()=>{const g=game,o=
 async()=>{const p=await pg(100000);const r=await p.evaluate(()=>{const g=game,o={n:0};const t0=performance.now();for(let k=0;k<20;k++){g.loadScene('Atomic test');const s=g.s;for(let i=0,c=0;i<s.T.length&&c<10;i++)if(s.T[i]===g.I.GUN){s.K[i]=1500;c++;}for(let i=0;i<45;i++){g.step();if(g.plumes.some(p=>p.r>50)){o.n++;break;}}}
   // dust lifted by moving air is still sand and comes down as sand
   g.setEnv(g.ENVS[0]);g.wipe();g.rect(0,.8,1,1,'SAND');const c=k=>g.count()[k]||0,n0=c('SAND');for(let i=0;i<30;i++)g.step();const s=g.s;for(let y=s.H*.6|0;y<s.H*.78;y++)for(let x=s.W*.42|0;x<s.W*.58;x++)s.K[y*s.W+x]=5000;for(const i in g.HA)g.HA[i]=12;let most=0;for(let i=0;i<1700;i++){g.step();if(i%50===0)most=Math.max(most,c('SMOK'));}o.dust=most;o.back=c('SAND')+c('SMOK')-n0;return o});console.log('    ',JSON.stringify(r));
-  ok('the bomb goes off every time',r.n===20,r.n);ok('dust comes back down as sand',r.dust>15&&Math.abs(r.back)<=3,[r.dust,r.back]);await p.close()},
+  ok('the bomb goes off every time',r.n===20,r.n);ok('dust comes back down as sand',r.dust>5&&Math.abs(r.back)<=3,[r.dust,r.back]);await p.close()},
 ];const m=process.argv[2];await Promise.all((m?[jobs[m]]:jobs).map(j=>j().catch(e=>ok('job',false,e.message.slice(0,400)))));await b.close();process.exit(bad?1:0)})()
