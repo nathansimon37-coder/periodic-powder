@@ -1,0 +1,67 @@
+/* ---------- every grain pulls on every other ----------
+   The real law: a pull that grows with mass and falls with the square of the distance, made strong enough to see at this size. With the world's own gravity on it would drown in that, so then only the made-up heavy things count.
+   Mass is gathered in squares of four grains, those in squares of eight, and so on. Near squares are counted one by one, far ones as a group. The core does the same sums: see pull.rs */
+const TUG=.01;let pullLag=0,pullGap=1,pullS=1,pullOn=false,pullRow=0,pullEach=0,pullAll=false,GFX,GFY,GNX,GNY,PLM,PLX,PLY,PLW,PLV=[],fldX=0,fldY=0,heavies=false,pullFix=false;
+const NEGA=I.REPU;
+function pullLevels(){const l=[];let w=PW,h=PH2,o=0;for(;;){l.push([w,h,o]);o+=w*h;if(w<=4&&h<=4)break;w=w+1>>1;h=h+1>>1;}return l;}
+function massUp(){PLV=pullLevels();const [w0,h0]=PLV[0],last=PLV[PLV.length-1],all=last[2]+last[0]*last[1];PLM.fill(0,0,all);PLX.fill(0,0,all);PLY.fill(0,0,all);PLW.fill(0,0,all);let fix=0,n=0;
+  for(let y=0,i=0;y<Hh;y++)for(let x=0;x<W;x++,i++){const t=T[i];if(!t)continue;if(!pullAll&&t!==NEGA&&t!==I.GCOR)continue;const m=GMU[t];if(!m)continue;if(F[i]===1||FIX[t]||m<0)fix=1;
+    const two=F[i]===2,mv=pullLag&&F[i]!==1,a=(x+.5+(mv?(two?GBU[B[i]]:VX[i])*pullLag:0))/4-.5,b=(y+.5+(mv?(two?GBV[B[i]]:VY[i])*pullLag:0))/4-.5,cx=Math.floor(a),cy=Math.floor(b),p=a-cx,q=b-cy;for(let v=0;v<2;v++)for(let u=0;u<2;u++){const X=Math.max(0,Math.min(w0-1,cx+u)),Y=Math.max(0,Math.min(h0-1,cy+v)),k=m*(u?p:1-p)*(v?q:1-q),c=Y*w0+X;PLM[c]+=k;PLW[c]+=abs(k);}}
+  for(let c=0;c<w0*h0;c++)if(PLW[c]){PLX[c]=((c%w0)+.5)*4;PLY[c]=((c/w0|0)+.5)*4;n++;}
+  for(let l=1;l<PLV.length;l++){const [w,h,o]=PLV[l],[pw,ph,po]=PLV[l-1];for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const s=po+y*pw+x,k=PLW[s];if(!k)continue;const d=o+(y>>1)*w+(x>>1);PLM[d]+=PLM[s];PLW[d]+=k;PLX[d]+=PLX[s]*k;PLY[d]+=PLY[s]*k;}for(let c=o;c<o+w*h;c++)if(PLW[c]){PLX[c]/=PLW[c];PLY[c]/=PLW[c];}}
+  pullFix=!!fix;return n;}
+function pullEval(cx,cy){const X=(cx+.5)*4,Y=(cy+.5)*4;let gx=0,gy=0;for(let l=0;l<PLV.length;l++){const [w,h,o]=PLV[l],a=cx>>l,b=cy>>l,top=l===PLV.length-1;const x0=top?0:Math.max(0,((a>>1)-1)*2),x1=top?w-1:Math.min(w-1,((a>>1)+1)*2+1),y0=top?0:Math.max(0,((b>>1)-1)*2),y1=top?h-1:Math.min(h-1,((b>>1)+1)*2+1);
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(l&&x>=a-1&&x<=a+1&&y>=b-1&&y<=b+1)continue;const c=o+y*w+x;if(!PLW[c])continue;const dx=PLX[c]-X,dy=PLY[c]-Y,r=dx*dx+dy*dy+6,q=PLM[c]/(r*Math.sqrt(r));gx+=dx*q;gy+=dy*q;}}
+  fldX=gx;fldY=gy;}
+// the squares with something in or near them are worked out one by one; between them a coarser net will do
+function pullRows(y0,y1){const w=PW,h=PH2;for(let y=y0;y<y1;y++)for(let x=0;x<w;x++){let near=false;for(let b=Math.max(0,y-2);b<=Math.min(h-1,y+2)&&!near;b++)for(let a=Math.max(0,x-2);a<=Math.min(w-1,x+2);a++)if(PLW[b*w+a]){near=true;break;}const c=y*w+x;if(near){pullEval(x,y);GNX[c]=fldX;GNY[c]=fldY;}else GNX[c]=1e9;}}
+function pullEnd(k){const w=PW,h=PH2,tw=(w>>2)+2,th=(h>>2)+2,gx=new Float32Array(tw*th),gy=new Float32Array(tw*th);for(let y=0;y<th;y++)for(let x=0;x<tw;x++){pullEval(Math.min(w-1,x*4),Math.min(h-1,y*4));gx[y*tw+x]=fldX;gy[y*tw+x]=fldY;}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=y*w+x;if(GNX[c]<1e8)continue;const a=x>>2,b=y>>2,p=(x&3)/4,q=(y&3)/4,z=b*tw+a;GNX[c]=(gx[z]*(1-p)+gx[z+1]*p)*(1-q)+(gx[z+tw]*(1-p)+gx[z+tw+1]*p)*q;GNY[c]=(gy[z]*(1-p)+gy[z+1]*p)*(1-q)+(gy[z+tw]*(1-p)+gy[z+tw+1]*p)*q;}
+  // what pulls is pulled back just as hard. The groups are not quite even-handed, so what is left over is taken out again
+  let sx=0,sy=0,sm=0;if(!pullFix){for(let c=0;c<w*h;c++){const m=PLM[c];if(m){sx+=m*GNX[c];sy+=m*GNY[c];sm+=m;}}if(sm>0){sx/=sm;sy/=sm;}else sx=sy=0;}
+  for(let c=0;c<w*h;c++){let a=(GNX[c]-sx)*k,b=(GNY[c]-sy)*k;const m=Math.sqrt(a*a+b*b);if(m>.5){a*=.5/m;b*=.5/m;}const o=abs(GFX[c]-a)+abs(GFY[c]-b);GFX[c]=a;GFY[c]=b;if(o>.0005&&o>(abs(a)+abs(b))*.1){const t=CT[c];if(AW[t]<8)AW[t]=8;LQ[t]=1;}}}
+// in free fall only the difference to the pull on the whole clump is felt
+function feltAt(i,x,y){fieldAt(x,y);if(clumpOn){const c=LBL[i];if(c>=0){fldX-=CLFX[c];fldY-=CLFY[c];}}}
+// an arm of loose grains holds itself together against its own small pull, but not against the weight of the whole clump: so a grain with room beside it also gives way to the pull taken over a wider patch
+const NX8=[1,1,0,-1,-1,-1,0,1],NY8=[0,1,1,1,0,-1,-1,-1];
+function slump(i,x,y,near){if(clumpOn&&LBL[i]>=0&&CLN[LBL[i]]<500)return false; /* too small to weigh anything */ let room=0;for(let q=0;q<8;q++){const p=x+NX8[q],r=y+NY8[q];if(p>=0&&r>=0&&p<W&&r<Hh&&!T[r*W+p])room|=1<<q;}if(!room)return false;
+  let gx=0,gy=0;for(let q=1;q<8;q+=2){fieldAt(Math.min(W-1,Math.max(0,x+NX8[q]*8)),Math.min(Hh-1,Math.max(0,y+NY8[q]*8)));gx+=fldX;gy+=fldY;}gx*=.25;gy*=.25;if(clumpOn){const c=LBL[i];if(c>=0){gx-=CLFX[c];gy-=CLFY[c];}}
+  const gm=Math.sqrt(gx*gx+gy*gy);if(gm<.0004||gm<near*.5)return false; /* the weight of the whole must outdo what holds it here */ const e=Math.floor(R()*8);let k=-1,top=.35*gm;for(let z=0;z<8;z++){const q=z+e&7;if(!(room>>q&1))continue;const l=q&1?1.4142135623730951:1,m=(NX8[q]*gx+NY8[q]*gy)/l;if(m>top){top=m;k=q;}}
+  if(k<0)return false;const p=x+NX8[k],r=y+NY8[k];if(k&1&&F[y*W+p]&&F[r*W+x])return false;VX[i]=NX8[k]*.3;VY[i]=NY8[k]*.3;wake(i);swap(i,r*W+p);return true;}
+function fieldAt(x,y){const w=PW,h=PH2,a=(x+.5)/4-.5,b=(y+.5)/4-.5,cx=Math.floor(a),cy=Math.floor(b),p=a-cx,q=b-cy,x0=Math.max(0,cx),y0=Math.max(0,cy)*w,x1=Math.min(w-1,cx+1),y1=Math.min(h-1,cy+1)*w;fldX=(GFX[y0+x0]*(1-p)+GFX[y0+x1]*p)*(1-q)+(GFX[y1+x0]*(1-p)+GFX[y1+x1]*p)*q;fldY=(GFY[y0+x0]*(1-p)+GFY[y0+x1]*p)*(1-q)+(GFY[y1+x0]*(1-p)+GFY[y1+x1]*p)*q;}
+function pullStep(){if(!GFX||GFX.length!==PW*PH2){const n=PW*PH2;GFX=spot('GFX',Float32Array,n).fill(0);GFY=spot('GFY',Float32Array,n).fill(0);GNX=spot('GNX',Float32Array,n);GNY=spot('GNY',Float32Array,n);GBU=spot('GBU',Float32Array,65536);GBV=spot('GBV',Float32Array,65536);const m=2*n+64;PLM=spot('PLM',Float64Array,m);PLX=spot('PLX',Float64Array,m);PLY=spot('PLY',Float64Array,m);PLW=spot('PLW',Float64Array,m);pullRow=0;}
+  if(tick%16===0){heavies=false;if(grav)for(let i=0;i<NC;i++){const t=T[i];if(t===I.GCOR||t===NEGA){heavies=true;break;}}}
+  const on=pullS>0&&(!grav||heavies);if(!on){if(pullOn){pullOn=false;GFX.fill(0);GFY.fill(0);}pullRow=0;NUM[121]=0;return;}if(!pullOn){pullOn=true;pullRow=0;AW.fill(30);}NUM[121]=1;
+  if(pullRow===0){pullAll=!grav;pullLag=1.5*(pullGap-1);NUM[128]=pullLag;if(pullLag)for(const b of bod.values()){GBU[b.id]=b.vx;GBV[b.id]=b.vy;} /* the sums take a few steps in a full world, so they are done for where things will be by then */NUM[122]=pullAll?1:0;NUM[123]=NEGA;NUM[125]=I.GCOR;let n;if(rust){tell();RS.massUp();n=NUM[124];}else n=massUp();pullGap=n<2500?1:n<7000?2:n<20000?4:8;pullEach=Math.ceil(PH2/pullGap);}
+  const to=Math.min(PH2,pullRow+pullEach);if(rust)RS.pullRows(pullRow,to);else pullRows(pullRow,to);pullRow=to;if(to===PH2){if(rust)RS.pullEnd(TUG*pullS);else pullEnd(TUG*pullS);pullRow=0;}}
+/* which way a grain at rest wants to go: one of the eight ways, picked so that on average it is just the way of the pull */
+let wayX=0,wayY=0;function pullWay(){const a=abs(fldX),b=abs(fldY),r=R();wayX=a>=b||r*b<a?sgn(fldX):0;wayY=b>=a||r*a<b?sgn(fldY):0;}
+// the pull on a whole piece, less that on the liquid it takes the place of, and how it turns it
+function hauled(b,rho,wetN){let u=0,v=0,o=0,gx=0,gy=0;const n=b.draw.length,st=n>600?n/600|0:1;let c=0,m=0;for(let q=0;q<n;q+=st){const g=b.draw[q],x=g%W,y=g/W|0,d=DN[T[g]];if(!T[g])continue;feltAt(g,x,y);const a=fldX*d,e=fldY*d;u+=a;v+=e;gx+=fldX;gy+=fldY;m+=d;c++;o+=(x-b.x)*e-(y-b.y)*a;}if(!c)return[0,0,0];const k=b.m/m;return[u*k-gx/c*rho*wetN,v*k-gy/c*rho*wetN,o*k];}
+/* What touches moves as one: grains come to rest against each other, not against the screen. So every clump keeps the momentum it has, less what fixed things take. U is how fast it goes as a whole */
+let CLDX,CLDY,CLD,CLFX,CLFY,LBL,CLM,CLPX,CLPY,CLUX,CLUY,CLQX,CLQY,CLN,CLA,GBU,GBV,clumpN=0,clumpOn=false;
+const topOf=z=>{while(LBL[z]!==z){const q=LBL[LBL[z]];LBL[z]=q;z=q;}return z;};
+function clumps(){const solid=i=>{const t=T[i];return t&&F[i]!==1&&!FIX[t]&&stateOf(t,K[i],i)!==3;};
+  for(let i=0;i<NC;i++){if(!solid(i)){LBL[i]=-1;continue;}LBL[i]=i;const x=i%W;let r=i;const go=(ok,j)=>{if(ok&&LBL[j]>=0){const q=topOf(j);if(q<r){LBL[r]=q;r=q;}else if(q>r)LBL[q]=r;}};/* what is within three grains belongs to it as well, or it would brush along what flies beside it. What the grain to the left has been joined to need not be looked at again */const y=i/W|0,left=x>0&&LBL[i-1]>=0;if(left)go(true,i-1);for(let b=0;b<=3&&b<=y;b++)for(let a=left?3:-3,e=b?3:-1;a<=e;a++)go(x+a>=0&&x+a<W,i-b*W+a);}
+  let n=0;for(let i=0;i<NC;i++){const q=LBL[i];if(q<0)continue;if(q===i){if(n>=624000){LBL[i]=-1;continue;}LBL[i]=n;CLM[n]=CLPX[n]=CLPY[n]=CLFX[n]=CLFY[n]=0;CLN[n]=0;CLA[n]=0;n++;}else LBL[i]=LBL[q];
+    const c=LBL[i];if(c<0)continue;const x=i%W,y=i/W|0,m=DN[T[i]];fieldAt(x,y);let u=VX[i],v=VY[i];if(F[i]===2){u=GBU[B[i]];v=GBV[B[i]];}else CLN[c]++;CLM[c]+=m;CLPX[c]+=m*u;CLPY[c]+=m*v;CLFX[c]+=m*fldX;CLFY[c]+=m*fldY;const at=(ok,j)=>{if(ok&&T[j]&&(F[j]===1||FIX[T[j]]))CLA[c]=1;};at(x>0,i-1);at(x<W-1,i+1);at(i>=W,i-W);at(i+W<NC,i+W);}
+  for(let c=0;c<n;c++){const o=CLA[c]||CLN[c]<2;CLFX[c]=o?0:CLFX[c]/CLM[c];CLFY[c]=o?0:CLFY[c]/CLM[c];CLUX[c]=CLA[c]?0:CLPX[c]/CLM[c];CLUY[c]=CLA[c]?0:CLPY[c]/CLM[c];CLQX[c]=CLQY[c]=0;}return n;}
+// the whole clump goes on as one, the front first, as far as nothing is in its way. From then on its grains are looked at from the clump itself, until clumpGive
+function clumpGo(n){const ja=tick*.7548776662%1,jb=tick*.569840291%1; /* rounded so that over time it adds up to just the right way */let any=0;for(let c=0;c<n;c++){let a=0,b=0;if(CLN[c]>1&&!CLA[c]){const u=clampV(CLUX[c]+CLFX[c]),v=clampV(CLUY[c]+CLFY[c]);CLUX[c]=u;CLUY[c]=v;a=Math.trunc(u+sgn(u)*ja);b=Math.trunc(v+sgn(v)*jb);}else CLUX[c]=CLUY[c]=0;CLDX[c]=a;CLDY[c]=b;CLD[c]=Math.max(abs(a),abs(b));if(a||b)any|=1<<(b>0?2:0)+(a>0?1:0);}
+  const at=(v,q,m)=>Math.floor(v*q/m+.5),shut=j=>T[j]&&(F[j]||FIX[T[j]]||stateOf(T[j],K[j],j)!==3);
+  if(any){for(let i=0;i<NC;i++){const c=LBL[i];if(c<0)continue;const a=CLDX[c],b=CLDY[c],m=Math.max(abs(a),abs(b));if(!m)continue;const x=i%W,y=i/W|0;let q=1;while(q<=CLD[c]){const p=x+at(a,q,m),r=y+at(b,q,m);if(p<0||r<0||p>=W||r>=Hh)break;const j=r*W+p;if(LBL[j]!==c&&shut(j))break;q++;}if(q-1<CLD[c])CLD[c]=q-1;}
+    for(let c=0;c<n;c++){const a=CLDX[c],b=CLDY[c],m=Math.max(abs(a),abs(b));if(m){const q=CLD[c];CLDX[c]=at(a,q,m);CLDY[c]=at(b,q,m);}CLD[c]=(b>0?2:0)+(a>0?1:0);}
+    for(let g=0;g<4;g++){if(!(any>>g&1))continue;for(let yy=0;yy<Hh;yy++){const y=g&2?Hh-1-yy:yy;for(let xx=0;xx<W;xx++){const x=g&1?W-1-xx:xx,i=y*W+x,c=LBL[i];if(c<0||CLD[c]!==g)continue;const a=CLDX[c],b=CLDY[c];if(!a&&!b)continue;const j=(y+b)*W+x+a;if(shut(j))continue;const f=F[i]===2,e=B[i],z=B[j];swap(i,j);if(f){B[j]=e;B[i]=z;}S[i]=S[j]=0;}}}}
+  for(let i=0;i<NC;i++){const c=LBL[i];if(c<0||F[i])continue;const u=CLUX[c]-CLFX[c],v=CLUY[c]-CLFY[c];if(u||v){VX[i]-=u;VY[i]-=v;}}}
+function clumpSum(){for(let i=0;i<NC;i++){const c=LBL[i];if(c<0||F[i]||!T[i])continue;const m=DN[T[i]];CLQX[c]+=m*VX[i];CLQY[c]+=m*VY[i];}}
+// seen from the clump nothing may be left over: what is, one side has kept that the other should have got
+function clumpGive(n){for(let c=0;c<n;c++){const k=CLA[c]||CLN[c]<2?0:-1/CLM[c];CLQX[c]=Math.min(.5,Math.max(-.5,CLQX[c]*k));CLQY[c]=Math.min(.5,Math.max(-.5,CLQY[c]*k));}
+  for(let i=0;i<NC;i++){const c=LBL[i];if(c<0||F[i]||!T[i])continue;const a=CLQX[c]+CLUX[c],b=CLQY[c]+CLUY[c];if(a||b){VX[i]=clampV(VX[i]+a);VY[i]=clampV(VY[i]+b);if(abs(a)+abs(b)>.004)wake(i);}}}
+function clumpStart(){clumpOn=pullOn&&!grav;NUM[127]=clumpOn?1:0;if(!clumpOn)return;if(!LBL||LBL.length!==NC){LBL=spot('LBL',Int32Array,NC);const n=(NC>>1)+64;CLM=spot('CLM',Float64Array,n);CLPX=spot('CLPX',Float64Array,n);CLPY=spot('CLPY',Float64Array,n);CLUX=spot('CLUX',Float64Array,n);CLUY=spot('CLUY',Float64Array,n);CLQX=spot('CLQX',Float64Array,n);CLQY=spot('CLQY',Float64Array,n);CLN=spot('CLN',Int32Array,n);CLFX=spot('CLFX',Float64Array,n);CLFY=spot('CLFY',Float64Array,n);CLDX=spot('CLDX',Int32Array,n);CLDY=spot('CLDY',Int32Array,n);CLD=spot('CLD',Int32Array,n);CLA=spot('CLA',Uint8Array,n);}
+  for(const b of bod.values()){GBU[b.id]=b.vx;GBV[b.id]=b.vy;}if(rust){tell();clumpN=RS.clumps();}else clumpN=clumps();
+  for(const b of bod.values()){const g=b.draw[0];b.clump=g!==undefined&&B[g]===b.id?LBL[g]:-1;if(b.clump>=0&&CLN[b.clump]<2)b.clump=-1;}
+  if(rust)RS.clumpGo(clumpN);else clumpGo(clumpN);
+  // a piece that lies on a drifting clump drifts along with it
+  for(const b of bod.values()){const c=b.clump;if(c<0)continue;const a=CLDX[c],d=CLDY[c];b.vx-=CLUX[c]-CLFX[c];b.vy-=CLUY[c]-CLFY[c];if(a||d){b.x+=a;b.y+=d;if(b.mark){b.mark[0]+=a;b.mark[1]+=d;}for(let q=0;q<b.draw.length;q++)b.draw[q]+=d*W+a;}}}
+function clumpEnd(){if(!clumpOn)return;clumpOn=false;NUM[127]=0;for(const b of bod.values())if(b.clump>=0&&b.clump<clumpN){CLQX[b.clump]+=b.m*b.vx;CLQY[b.clump]+=b.m*b.vy;}if(rust){tell();RS.clumpSum();RS.clumpGive(clumpN);}else{clumpSum();clumpGive(clumpN);}
+  for(const b of bod.values())if(b.clump>=0){b.vx+=CLQX[b.clump]+CLUX[b.clump];b.vy+=CLQY[b.clump]+CLUY[b.clump];b.clump=-1;}}

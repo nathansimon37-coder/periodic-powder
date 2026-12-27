@@ -45,12 +45,14 @@ function hit(c,j,t,s,vx,vy,vert){ // cell c, moving at (vx,vy), runs into cell j
   if(vert&&s===1&&abs(v)>1.6&&den>1.4*DN[u]&&loose(j)){VX[j]+=(R()-.5)*abs(v)*1.3;VY[j]=-v*R()*.45;return -v*e*.5;} // a heavy grain kicks lighter ones aside
   const md=DN[u]>50?20:DN[u],f=rel*(1+e)/(den+md);V[j]+=f*den*.92;return v-f*md;
 }
+let ahead=0;
 function move(i,x,y,t,k,s){
   if(F[i])return;
   const pc=(y>>2)*PW+(x>>2);
   if(s===3){ // gas: carried by the air, otherwise buoyancy plus random wandering
     let u=AU[pc],w=AV[pc];if(blowy(pc)){const d=1.1;if(t===SMOK){u*=.15;w*=.15;}if(drift(i,x,y,u*1.5+FXN[pc]+(R()-.5)*d+(BLK[pc]?0:wind*(1.4-y/Hh)),w*1.5+FYN[pc]+(R()-.5)*d))return;}if(wind&&!BLK[pc]){u+=wind*(1.4-y/Hh);if(abs(u)+abs(w)<=.25&&R()<abs(u)){let a=x+sgn(u);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]){swap(i,j);return;}}}if(magnetic&&t===PLAS){u+=GXM[pc]*3;w+=GYM[pc]*3;}const m=abs(u)+abs(w);
     if(m>.25&&R()<m){const n=Math.min(4,1+(m*1.5|0));let c=i,a=x,b=y;for(let q=0;q<n;q++){const p=a+(R()*m<abs(u)?sgn(u):0),r=b+(R()*m<abs(w)?sgn(w):0),j=r*W+p;if(p<0||r<0||p>=W||r>=Hh||T[j])break;if(j!==c){swap(c,j);c=j;a=p;b=r;}}return;}
+    if(pullOn){fieldAt(x,y);const gx=fldX,gy=fldY,m=Math.sqrt(gx*gx+gy*gy);if(m>1e-6){const d=density(t,k,3),a=AIRM?density(0,AMB[y],3):0,q=1-a/d;if(R()<Math.min(.55,m*MS[t]/k*6*abs(q))){pullWay();const f=q<0?-1:1,p=x+wayX*f,r=y+wayY*f;if(p<0||r<0||p>=W||r>=Hh)return;const j=r*W+p,o=T[j];if(!o)swap(i,j);else if(!F[j]&&!FIX[o]){const us=stateOf(o,K[j],j);if(us===3&&o!==t&&R()<.5||us===2&&f<0&&R()<.7)swap(i,j);}return;}}}
     let g=0;if(grav&&R()<.55){const d=density(t,k,3),a=AIRM?density(0,AMB[y],3):0;g=d<a*.93?-grav:d>a*1.07?grav:0;}
     let nx=x,ny=y;if(g){ny+=g;nx+=(R()*3|0)-1;}else{nx+=(R()*3|0)-1;ny+=(R()*3|0)-1;}
     if(ny<0&&edges&1){T[i]=0;K[i]=airK();return;}
@@ -61,12 +63,13 @@ function move(i,x,y,t,k,s){
   }
   const den=DN[t],light=t===I.UNOB,push=Math.min(.5,.09/(.15+den));
   let vx=VX[i]+AU[pc]*push,vy=VY[i]+AV[pc]*push+(light?-grav*G*.15:grav*G);
+  const tug=pullOn;let gx=0,gy=0;if(tug){feltAt(i,x,y);gx=fldX;gy=fldY;if(light){gx*=-.15;gy*=-.15;}vx+=gx;vy+=gy;}
   if(flowing&&(FXN[pc]||FYN[pc])){const c=.3/(1+den),u=FXN[pc],w=FYN[pc];if(abs(u)+abs(w)>.4){vx+=(u-vx)*c;vy+=(w-vy)*c;}}
   if(magnetic&&FERRO[t]&&k<CURIE[t]){vx+=GXM[pc]*FERRO[t];vy+=GYM[pc]*FERRO[t];}
   const thin=AIRM?(den<.4?.06:.004):0;vx=clampV(vx*(1-thin));vy=clampV(vy*(1-thin));
   if(grav&&L[i]>=1&&L[i]<2.5&&(t===I.SAND||t===I.SOIL)&&abs(vx)<.3&&abs(VY[i])<.1&&hangs(i,x,y,t)){VX[i]=VY[i]=0;return;}
   if(s===2&&WET[i]){ // part of a body of liquid: the flow moves it (see fluid). Only what is lighter below it changes places with it
-    const yy=y+grav;if(grav&&yy>=0&&yy<Hh){const e=R()<.5?1:-1;for(const d of [0,e,-e]){const a=x+d;if(a<0||a>=W)continue;const j=yy*W+a,u=T[j];if(u&&u!==t&&canEnter(j,den,s)){swap(i,j);return;}}}return;}
+    const yy=y+grav;if(grav&&yy>=0&&yy<Hh){const e=R()<.5?1:-1;for(const d of [0,e,-e]){const a=x+d;if(a<0||a>=W)continue;const j=yy*W+a,u=T[j];if(u&&u!==t&&canEnter(j,den,s)){swap(i,j);return;}}}else if(tug&&abs(gx)+abs(gy)>.0004){fldX=gx;fldY=gy;pullWay();const p=x+wayX,r=y+wayY;if(p>=0&&r>=0&&p<W&&r<Hh){const j=r*W+p,u=T[j];if(u&&u!==t&&canEnter(j,den,s))swap(i,j);}}return;}
   if(grav&&s===2&&STK[t]>0&&sticks(i,x,y,t,k,vx,vy))return;
   if(grav&&!light&&abs(vx)<.6&&vy*grav<1&&vy*grav>=0){ // resting, or only just starting to fall
     const yy=y+grav,floor=yy<0||yy>=Hh,j=yy*W+x;
@@ -83,6 +86,10 @@ function move(i,x,y,t,k,s){
         for(let q=1;q<=n;q++){const a=x+d*q;if(a<0||a>=W)break;const m=y*W+a;if(T[m]&&(T[m]===t||!canEnter(m,den,s)))break;swap(c,m);c=m;}}
       return;}
   }
+  if(tug){if(!grav&&abs(gx)+abs(gy)>.0004&&vx*vx+vy*vy<1&&vx*gx+vy*gy>=0){fldX=gx;fldY=gy;pullWay();const a=wayX,b=wayY,p=x+a,r=y+b,out=p<0||r<0||p>=W||r>=Hh,o=r*W+p;
+      if(out||T[o]&&!canEnter(o,den,s)&&(F[o]||VX[o]*gx+VY[o]*gy<=(gx*gx+gy*gy)*.5)){VX[i]=0;VY[i]=0;const e=R()<.5?1:-1,gm=Math.sqrt(gx*gx+gy*gy);
+        for(const z of [e,-e]){const u=a&&b?z>0?a:0:a||z,v=a&&b?z>0?0:b:a?z:b,l=u&&v?1.4142135623730951:1;if((u*gx+v*gy)/l<.35*gm)continue;const p=x+u,r=y+v;if(p<0||r<0||p>=W||r>=Hh||!canEnter(r*W+p,den,s)||u&&v&&F[y*W+p]&&F[r*W+x])continue;VX[i]=u*.3;VY[i]=v*.3;wake(i);swap(i,r*W+p);return;}slump(i,x,y,gm);return;}}
+    if(abs(vx)+abs(vy)>.004)wake(i);S[i]=stamp;}
   const ix=Math.trunc(vx+sgn(vx)*jit),iy=Math.trunc(vy+sgn(vy)*jit),n=Math.max(abs(ix),abs(iy));
   VX[i]=vx;VY[i]=vy;if(!n)return;
   let c=i,a=x,b=y;
@@ -91,7 +98,7 @@ function move(i,x,y,t,k,s){
     if(r<0&&edges&1){T[c]=0;K[c]=airK();return;}
     if(p<0||p>=W){vx*=-(t===I.FLUB?1.02:.3);break;}
     if(r<0||r>=Hh){vy=t===I.FLUB?clampV(-vy*1.06):s===2?0:-vy*BNC[t];vx=(vx+(R()-.5)*abs(vy))*.8;break;}
-    const j=r*W+p;
+    const j=r*W+p;if(tug&&s===1&&T[j]&&!F[j]&&S[j]!==stamp&&ahead<400&&stateOf(T[j],K[j],j)===1){ahead++;S[j]=stamp;move(j,p,r,T[j],K[j],1);ahead--;} /* the one in front goes first */
     if(!passes(j,den,s)){
       // which axis is blocked?
       const jv=r*W+a,jh=b*W+p,vb=r!==b&&!passes(jv,den,s),hb=p!==a&&!passes(jh,den,s);
@@ -102,7 +109,7 @@ function move(i,x,y,t,k,s){
     const u=T[j],wet=u&&stateOf(u,K[j],j)===2;
     if(wet){const side=a>0&&liquid(c-1)||a<W-1&&liquid(c+1)||liquid(c-W*grav<0||c-W*grav>=NC?c:c-W*grav);
       if(!side&&abs(vy)>.6)impact(p,r,vy,den);
-      const f=1-Math.max(.05,.25/(.5+den/3));vx*=f;vy=vy*f-grav*G*DN[u]/den/n;if(WET[j]){const q=(1-f)/f*Math.min(6,den/DN[u]);VX[j]=clampV(VX[j]+vx*q);VY[j]=clampV(VY[j]+vy*q);}else VX[j]+=vx*.05;}
+      const f=1-Math.max(.05,.25/(.5+den/3));vx*=f;vy=vy*f-grav*G*DN[u]/den/n;if(tug){vx-=gx*DN[u]/den/n;vy-=gy*DN[u]/den/n;}if(WET[j]){const q=(1-f)/f*Math.min(6,den/DN[u]);VX[j]=clampV(VX[j]+vx*q);VY[j]=clampV(VY[j]+vy*q);}else VX[j]+=vx*.05;}
     swap(c,j);c=j;a=p;b=r;if(wet&&q>=2+abs(vy)*.5)break;
   }
   if(abs(vx)<.02)vx=0;VX[c]=vx;VY[c]=vy;
@@ -592,6 +599,7 @@ function chunks(){tell();
     b.dry=!wetN||wetN<b.draw.length*.5;b.buoy=buoy;const f=wetN/(b.draw.length||1),all=b.m+buoy*.3;
     if(mu||mv||mt){const q=Math.min(1,b.m*.22/(Math.hypot(mu,mv)+1e-6)),z=Math.min(1,b.m*G*3/(abs(mt)+1e-6));pu+=mu*q;pv+=mv*q;pt+=mt*z;b.om*=.96;}
     if(wetN&&NUM[119])[pu,pv,pt]=sucked(b,pu,pv,pt);
+    if(pullOn){const h=hauled(b,wetN?buoy/wetN:0,wetN);b.vx+=h[0]/all;b.vy+=h[1]/all;b.om+=h[2]/b.I;const m=(abs(h[0])+abs(h[1]))/b.m;if(b.gst===undefined||abs(m-b.gst)>.004+b.gst*.2){b.gst=m;b.still=0;b.quiet=false;b.mark=null;}}
     if(b.shut===tick)pu=pv=pt=0; // the push of a charge that is shut in with it has been counted already, see launchShots
     b.vy+=grav*G*(b.m-buoy)/all+pv/all;b.vx+=pu/all;b.om+=(-grav*G*bt+pt)/(b.I*(1+buoy/b.m*.3));
     const dr=Math.min(.7,.03*f*Math.min(3,buoy/b.m+.3)+(wetN?.5*syrup(b)/Math.max(3,b.rad)*Math.min(1,buoy/b.m*2):0));b.vx*=1-dr-.002;b.vy*=1-dr-(AIRM?.002:0);if(wetN&&abs(b.vy)<.06&&abs(b.m-buoy)<(hi-lo+1)*buoy/wetN)b.vy*=.8; /* in balance to within one row of grains */b.om*=1-dr*2-.003;

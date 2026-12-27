@@ -4,10 +4,11 @@ D = os.path.dirname(os.path.abspath(__file__))
 f = lambda s, t: [(k, t) for k in s.split()]
 MAXC = 1250000; MAXQ = 100000; MAXT = 1 << 14; MAXL = 1 << 14; MAXP = 4096
 GROUPS = [ # (names and types, entries each)
-    (f('ML BL DN MS SB HCV LF LV WM WB BNC FLO VSC CO IG STK VTH VTB VTR SLM VB EMI', 'F32') + f('NEWT PH FIX WETT METAL HARD NOBLE BUSY OWN', 'U8') + f('STR1 FERROT CURIET', 'F64'), 512),
+    (f('ML BL DN MS SB HCV LF LV WM WB BNC FLO VSC CO IG STK VTH VTB VTR SLM VB EMI GMU', 'F32') + f('NEWT PH FIX WETT METAL HARD NOBLE BUSY OWN', 'U8') + f('STR1 FERROT CURIET', 'F64'), 512),
     (f('RAYD', 'F64'), 128), (f('RXP', 'F64') + f('COLF', 'U8'), 262144), (f('BODF', 'U8'), 65536), (f('COLT', 'F64'), 262144 * 3), (f('BODT', 'F64'), 65536 * 6), (f('TXF HXF', 'F32'), 512 * 4096), (f('HASHT', 'F32'), 4096),
     (f('THINT', 'F64') + f('TXOK', 'U8'), 512), (f('TINT', 'F64'), 4 * 512 * 3), (f('TINF', 'U8'), 4 * 512), (f('HOTCT', 'F64'), 128 * 3), (f('ACC', 'F32'), MAXQ * 3), (f('GLOWI', 'U8'), MAXQ * 4), (f('IMG', 'U8'), MAXC * 4), (f('GA GB', 'F32') + f('GASI', 'U8'), MAXC + 32768), (f('MASK', 'U8'), MAXC),
     (f('AW RUN HA HRUN LQ HOTT SEEN', 'U8'), MAXT),
+    (f('GFX GFY GNX GNY', 'F32'), MAXQ), (f('GTX GTY', 'F32'), MAXT * 2), (f('LBL', 'I32'), MAXC), (f('CLM CLPX CLPY CLUX CLUY CLFX CLFY CLQX CLQY', 'F64') + f('CLN CLDX CLDY CLD', 'I32') + f('CLA', 'U8'), MAXC // 2 + 64), (f('GBU GBV', 'F32'), 65536), (f('PLM PLX PLY PLW', 'F64'), MAXQ * 2 + 64),
     (f('AMB IMP QCM', 'F32') + f('COLQ', 'I32'), MAXL),
     (f('RT RB RTO RFR OT OB', 'I32') + f('RDP RV RA RDM OV OA RSM RHH', 'F32'), MAXL * 4),
     (f('AP AU AV LP PT RP PMP VV VS2 FU FV FP TF F1 F2 F3 FXN FYN GXM GYM HXM HYM SOOTM RP0 EXV PKR', 'F32') + f('PKH BLK SHUT SOL HU CU', 'U8') + f('CT FS2 LAB', 'I32'), MAXQ),
