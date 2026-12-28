@@ -61,7 +61,7 @@ function netTouch(b){const m=b.sim,o=b.net,{s,nw}=o,e=b.edge,c=Math.cos(b.th),sn
     let ax=m.px[n+1]-m.px[n],ay=m.py[n+1]-m.py[n],al=Math.hypot(ax,ay)||1;ax/=al;ay/=al;const ex=e[q+1],ey=e[q+2],l=ex&&ey?.7071:1,ox=(ax*ex-ay*ey)*l,oy=(ay*ex+ax*ey)*l,gx=Math.round(px+ox*.55),gy=Math.round(py+oy*.55);if(!solidFor(gx,gy,b.id))continue;
     let nx=0,ny=0;for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)if(solidFor(gx+x,gy+y,b.id)){nx-=x;ny-=y;}let z=Math.hypot(nx,ny);if(z<1||(nx*ox+ny*oy)/z>-.2){nx=-ox;ny=-oy;z=1;}nx/=z;ny/=z;
     const j=gx>=0&&gy>=0&&gx<W&&gy<Hh?gy*W+gx:-1,O=j>=0&&F[j]===2?bod.get(B[j]):null,we=w0*w0*m.im[n]+w1*w1*m.im[n+1]+w2*w2*m.im[n+nw]+w3*w3*m.im[n+nw+1];if(!(we>0))continue;
-    const t0=b.t[i],y2=yieldOf(t0,b.k[i]);out.push({px,py,gx,gy,nx,ny,i,n,w0,w1,w2,w3,we,j,o:O,w:O&&O.still<=8?O:null,deep:solidFor(Math.round(px),Math.round(py),b.id)?.25:0,jn:0,jt:0,mu:j>=0&&!F[j]?.55:rubOf(t0,b.k[i],j),soft:false,max:1e9,y:y2});}
+    const t0=b.t[i],y2=yieldAt(b,i,nx,ny);out.push({px,py,gx,gy,nx,ny,i,n,w0,w1,w2,w3,we,j,o:O,w:O&&O.still<=8?O:null,deep:solidFor(Math.round(px),Math.round(py),b.id)?.25:0,jn:0,jt:0,mu:j>=0&&!F[j]?.55:rubOf(t0,b.k[i],j),soft:false,max:1e9,y:y2});}
   greased(b,out);b.nc=b.near=out.length;return out;}
 const netArea=(m,q,c,d,e,f)=>{const {ag,vx,vy,im}=m,j=q*6,wx=ag[j]*f,wy=ag[j+1]*f,ux=ag[j+2]*f,uy=ag[j+3]*f;vx[e]+=wy*im[e];vy[e]-=wx*im[e];vx[q]-=wy*im[q];vy[q]+=wx*im[q];vx[d]-=uy*im[d];vy[d]+=ux*im[d];vx[c]+=uy*im[c];vy[c]-=ux*im[c];};
 const netPush=(m,p,x,y,nw)=>{const n=p.n,a=p.w0*m.im[n],b=p.w1*m.im[n+1],c=p.w2*m.im[n+nw],d=p.w3*m.im[n+nw+1];m.vx[n]+=x*a;m.vy[n]+=y*a;m.vx[n+1]+=x*b;m.vy[n+1]+=y*b;m.vx[n+nw]+=x*c;m.vy[n+nw]+=y*c;m.vx[n+nw+1]+=x*d;m.vy[n+nw+1]+=y*d;};
