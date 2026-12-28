@@ -221,8 +221,8 @@ function props(b){ // mass, centre, inertia and outline
   if(had){const c=Math.cos(b.th),s=Math.sin(b.th),dx=b.cx-ox,dy=b.cy-oy,rx=c*dx-s*dy,ry=s*dx+c*dy;b.x+=rx;b.y+=ry;b.vx-=b.om*ry;b.vy+=b.om*rx;}
   let J=0,rad=1;b.edge=[];
   for(let i=0;i<b.n;i++)if(b.on[i]){const x=b.tx[i],y=b.ty[i],u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,r=u*u+v*v;J+=(Math.min(25,DN[b.t[i]])+HELD(b,i))*(r+.17);if(r>rad)rad=r;
-    const nx=(x===b.w-1||G2[y*b.w+x+1]<0?1:0)-(x===0||G2[y*b.w+x-1]<0?1:0),ny=(y===b.h-1||G2[(y+1)*b.w+x]<0?1:0)-(y===0||G2[(y-1)*b.w+x]<0?1:0);
-    if(nx||ny)b.edge.push(i,nx,ny);}
+    const r1=x===b.w-1||G2[y*b.w+x+1]<0,l1=x===0||G2[y*b.w+x-1]<0,d1=y===b.h-1||G2[(y+1)*b.w+x]<0,u1=y===0||G2[(y-1)*b.w+x]<0,nx=(r1?1:0)-(l1?1:0),ny=(d1?1:0)-(u1?1:0);
+    if(nx||ny)b.edge.push(i,nx,ny);if(u1&&d1)b.edge.push(i,0,1,i,0,-1);if(l1&&r1)b.edge.push(i,1,0,i,-1,0); /* one grain thick: it can touch on both sides */}
   b.I=Math.max(J,b.m*.3);b.rad=Math.sqrt(rad)+1;b.still=0;}
 function part(b,list){ // split some cells of b off as a new body in the same pose
   const id=freshB(),n=list.length,map=new Int32Array(b.n).fill(-1),o={...b,id,n,on:new Uint8Array(n).fill(1),draw:[],di:[],load:[],next:[],cool:4,still:0,age:0};
@@ -531,7 +531,7 @@ function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const 
     if(MK[g]!==old){if(solidFor(x,y,b.id)&&!loose(g)){b.hid++;continue;}cov.push(g);}
     MK[g]=nw;gs.push(g);is.push(i);if(x<b.lo)b.lo=x;if(x>b.hi)b.hi=x;}}}
   b.lost=b.live-gs.length;
-  if(!gs.length){for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;if(edges){T[g]=0;K[g]=AMB[g/W|0];}}bod.delete(b.id);return;}
+  if(!gs.length){if(b.x>=0&&b.x<W&&b.y>=0&&b.y<Hh)unhide(b); /* covered all over by other things, not gone from the world: its grains come out at the nearest open spot */for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;if(edges){T[g]=0;K[g]=AMB[g/W|0];}}bod.delete(b.id);return;}
   if(!core)for(const g of b.draw)if(MK[g]===old){vac.push(g);MK[g]=0;}
   for(const g of cov)if(T[g]&&F[g]!==2)fluid.push([T[g],K[g],L[g],C[g],A[g],stateOf(T[g],K[g],g)===2,loose(g)?g:-1,MELT[g]]);
   if(core)RS.stampit(gs.length,vac.length,b.id);else{for(const g of vac){T[g]=0;MELT[g]=0;F[g]=0;B[g]=0;C[g]=0;L[g]=0;VX[g]=VY[g]=0;K[g]=airK();}

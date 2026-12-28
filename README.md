@@ -18,6 +18,8 @@ A falling-sand game with all 118 elements, compounds and sci-fi materials. It ru
 
 The private key is not in this repository. New materials must go at the end of the material list, because saves store materials by number.
 
-Changes to `main.js`, `update.js` or Electron need a full download: raise `SHELL` in `app/update.js` as well, then make a new zip with `tools/package.py`.
+Changes to `main.js`, `update.js` or Electron need a full download: raise `SHELL` in `app/update.js` as well if the game cannot do without the change, then make a new zip with `tools/package.py`.
+
+From 2.63.0 the program lets the page share memory between processor cores. The game checks for that itself and runs on one core without it, so `SHELL` stayed at 1. `rust/par.rs` shares the work out; the result is the same to the last bit whoever does it (`tests/n61.js`).
 
 Fonts: Barlow and Barlow Semi Condensed, SIL Open Font License (`game/fonts/LICENSE`).

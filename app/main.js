@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, net } = require('electron');
 const path = require('path'), fs = require('fs');
 const { Updater } = require('./update');
 Menu.setApplicationMenu(null);
+app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer'); // lets the game share its memory between processor cores. The window only ever shows our own signed page, so nothing else gets at it
 const test = !app.isPackaged && process.env; // tests may point at their own server, the real program cannot
 if (test && test.PP_DATA) app.setPath('userData', test.PP_DATA);
 app.whenReady().then(() => {

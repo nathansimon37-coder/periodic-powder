@@ -12,9 +12,10 @@ macro_rules! arr { ($n:ident,$t:ty,$o:ty) => { impl $n {
   pub fn fill(self, n: i32, v: $o) { for i in 0..n { self.s(i, v) } }
 }}}
 arr!(U8, u8, i32); arr!(U16, u16, i32); arr!(F32, f32, f64); arr!(I32, i32, i32); arr!(F64, f64, f64);
-impl F32 { #[inline(always)] pub fn add(self, i: i32, v: f64) { self.s(i, self.g(i) + v) } } impl F64 { #[inline(always)] pub fn add(self, i: i32, v: f64) { self.s(i, self.g(i) + v) } }
+impl U8 { pub fn zero(self, i: i32, n: i32) { unsafe { core::ptr::write_bytes((self.0 as *mut u8).offset(i as isize), 0, n.max(0) as usize) } } }
+impl F32 { pub fn zero(self, i: i32, n: i32) { unsafe { core::ptr::write_bytes((self.0 as *mut f32).offset(i as isize), 0, n.max(0) as usize) } } #[inline(always)] pub fn add(self, i: i32, v: f64) { self.s(i, self.g(i) + v) } } impl F64 { #[inline(always)] pub fn add(self, i: i32, v: f64) { self.s(i, self.g(i) + v) } }
 mod map; pub use map::*;
-mod air; mod flow; mod motion; mod water; mod fluid; mod paint; mod bodies; mod soft; mod time; mod pull; pub use motion::*; pub use pull::{felt, slump, field, pulling, way};
+mod air; mod flow; mod motion; mod water; mod fluid; mod paint; mod bodies; mod soft; mod time; mod pull; mod par; pub use motion::*; pub use pull::{felt, slump, field, pulling, way};
 
 // single numbers both sides know
 pub const VARS: usize = 3 << 20;

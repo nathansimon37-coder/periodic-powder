@@ -6,7 +6,7 @@ const wfAlloc=()=>{const n=NC+W+2;WU=spot('WU',Float32Array,n);WV=spot('WV',Floa
 function fluid(){if(wfNew){WET.fill(0);WE.fill(0);WU.fill(0);WV.fill(0);WPR.fill(0);spot('PKS',Int32Array,NC);NUM[119]=0;wfNew=false;}
   let stir=QA!==0;for(let t=0;t<NT&&!stir;t++)if(LQ[t]&&RUN[t]===1)stir=true;if(!stir)return;
   for(const id of bgOn)BGU[id]=BGV[id]=BGO[id]=0;bgOn.length=0;for(const b of bod.values()){const q=Math.min(1,(Math.hypot(b.vx,b.vy)-.9)/.5);if(q<=0)continue;BGU[b.id]=b.vx*q;BGV[b.id]=b.vy*q;BGO[b.id]=b.om*q;BGX[b.id]=b.x;BGY[b.id]=b.y;bgOn.push(b.id);} // fast pieces push. A slow one is followed by the liquid at once, see redraw
-  wfN++;tell();NUM[110]=QA;NUM[111]=wfN;NUM[112]=wfMark;const t0=performance.now();RS.fluid();wfMs+=performance.now()-t0;wfMark=NUM[112];wfVm=NUM[113];wfHow+=NUM[114];}
+  wfN++;tell();NUM[110]=QA;NUM[111]=wfN;NUM[112]=wfMark;const t0=performance.now();together(RS.fluid);wfMs+=performance.now()-t0;wfMark=NUM[112];wfVm=NUM[113];wfHow+=NUM[114];}
 // more water than there is room for: it is pressed out by the flow
 function wfAdd(j,v,m=3){if(WK[j]<wfN-1)WE[j]=0;WK[j]=wfN;WE[j]=Math.max(-m,Math.min(m,WE[j]+v));}
 

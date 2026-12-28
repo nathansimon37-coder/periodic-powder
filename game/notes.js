@@ -1,6 +1,7 @@
 /* ---------- patch notes ----------
    Newest first. Every release adds its own entry at the top: version, date, what is new. */
 const PATCH=[
+['2.63.0','2026-12-28',['Liquids are worked out on up to four processor cores. This needs the new version of the Windows program, downloaded once; older ones keep getting updates and run on one core','The FPS readout shows how many cores are at work, and no longer hides behind the small map','Plates one square thick now touch along their whole length. Before, only their ends did, so a thin crust could sink through the floor and vanish']],
 ['2.62.0','2026-12-28',['Heat soaks through solids by their real conductivity: wood, stone, brick and glass insulate, metals carry heat','The insulation material insulates far better than before','Warm honey runs off walls instead of clinging to them','Demolition challenge: the house stands further off, as the same charge now digs a wider crater under the tower']],
  ['2.61.0','2026-12-27',['Setting lava and turning slabs of rock no longer lose stone','Blasts throw loose ground by the measured law for craters: bowl shaped holes, rims, and nothing jumps to where it lands','Bombs going off together in different places each push their own water and ground']],
 ['2.60.0','2026-12-27',['Big lava lakes run two to three times faster once a crust forms, and big bodies of liquid with trapped air are quicker too','Fixed: a tiny bubble deep in a liquid no longer jolts the whole lake']],
