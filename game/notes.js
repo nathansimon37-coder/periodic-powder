@@ -1,7 +1,8 @@
 /* ---------- patch notes ----------
    Newest first. Every release adds its own entry at the top: version, date, what is new. */
 const PATCH=[
-['2.61.0','2026-12-27',['Setting lava and turning slabs of rock no longer lose stone','Blasts throw loose ground by the measured law for craters: bowl shaped holes, rims, and nothing jumps to where it lands','Bombs going off together in different places each push their own water and ground']],
+['2.62.0','2026-12-28',['Heat soaks through solids by their real conductivity: wood, stone, brick and glass insulate, metals carry heat','The insulation material insulates far better than before','Warm honey runs off walls instead of clinging to them','Demolition challenge: the house stands further off, as the same charge now digs a wider crater under the tower']],
+ ['2.61.0','2026-12-27',['Setting lava and turning slabs of rock no longer lose stone','Blasts throw loose ground by the measured law for craters: bowl shaped holes, rims, and nothing jumps to where it lands','Bombs going off together in different places each push their own water and ground']],
 ['2.60.0','2026-12-27',['Big lava lakes run two to three times faster once a crust forms, and big bodies of liquid with trapped air are quicker too','Fixed: a tiny bubble deep in a liquid no longer jolts the whole lake']],
 ['2.59.0','2026-12-27',['Sci-fi: exotic matter and warp, singularity, gravity bomb, cold flame, anti-air, freeze powder, bizarre matter, glow liquid, isotope Z, ray emitters, smart snake','Black and white holes now work like in The Powder Toy: paint as much as you like, a black hole pulls and swallows for ever, a white hole pushes and only swallows anti-air']],
 ['2.58.0','2026-12-27',['New real materials: quartz, ceramic, water gel, sparkling water, frost, fog, insulation, heat pipe, sawdust, yeast, vines','New machines: Tesla coil, electrodes that draw an arc, two thermistors, light filter, display crystal','Patch notes, right here']],

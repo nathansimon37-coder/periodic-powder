@@ -25,10 +25,10 @@ const GOALS={
   show:o=>`Blocks on the bridge: ${o.next||0} of 3`},
  'Demolition':{about:'Bring a tower down and spare the house beside it.',mats:{TNT:5,NITRO:6,DCORD:1,FUSE:1,THERM:1},budget:500,zone:[50,-90,128,0],tools:['spark','hot'],stars:byCost(160,70),lines:[-42],
   how:'Place charges and cords, press Start, then light them with the Spark tool. Ten seconds later nothing of the tower may reach above the line, and at least nine tenths of the house must be whole.',
-  scene(o){gland();tower2(goal.x+72,goal.y,34,6);house2(goal.x+162,goal.y);o.all=0;gscan(150,-40,200,0,i=>{if(T[i])o.all++;});o.high=74;},
+  scene(o){gland();tower2(goal.x+72,goal.y,34,6);house2(goal.x+198,goal.y);o.all=0;gscan(190,-40,232,0,i=>{if(T[i])o.all++;});o.high=74;},
   start(o){o.bang=0;tool='spark';o.ex=0;gscan(...o.g.zone,i=>{if(EX[T[i]])o.ex++;});},
   tick(o){if(!o.bang&&o.t%5===0){let n=0;gscan(...o.g.zone,i=>{if(EX[T[i]])n++;});if(n<o.ex*.8)o.bang=o.t;}
-   if(o.t%30===0){o.now=0;gscan(40,-120,140,0,(i,x,y)=>{if(F[i]===2&&T[i]&&-y>o.now)o.now=-y;});let n=0;gscan(150,-44,200,1,i=>{if(F[i]===2&&(T[i]===I.WOOD||T[i]===I.GLASS))n++;});o.left=Math.min(1,n/o.all);}
+   if(o.t%30===0){o.now=0;gscan(40,-120,140,0,(i,x,y)=>{if(F[i]===2&&T[i]&&-y>o.now)o.now=-y;});let n=0;gscan(190,-44,232,1,i=>{if(F[i]===2&&(T[i]===I.WOOD||T[i]===I.GLASS))n++;});o.left=Math.min(1,n/o.all);}
    if(o.bang?o.t-o.bang>600:o.t>5400){const d=o.now<=42,h=o.left>=.9;return d&&h?[o.g.stars(o.spent),`Down, with ${Math.round(o.left*100)}% of the house intact, for ${coins(o.spent)}.`]:[0,d?`The tower is down, but only ${Math.round(o.left*100)}% of the house is left.`:`The tower still stands ${o.now} grains high.`];}},
   show:o=>`Tower: ${Math.round((o.now??o.high)/o.high*100)}% of its height. House: ${Math.round((o.left??1)*100)}% intact`},
  'Bunker':{about:'Keep glass and timber whole under a bomb.',mats:{SAND:.2,SOIL:.2,CONC:1,STEEL:3,Pb:3},budget:4200,zone:[50,-62,190,0],stars:byCost(2600,1500),

@@ -29,7 +29,7 @@ function sticks(i,x,y,t,k,vx,vy){const ru=runs(i,t,k),thick=ru<.65;if(abs(vx)>1.
   const yy=y+grav,up=y-grav;if(!thick&&(up>=0&&up<Hh&&T[up*W+x]===t||yy>=0&&yy<Hh&&T[yy*W+x]===t))return false;
   const reach=!thick?1:ru<.3?4:2;let best=99;for(let d=0;d<3;d++){const dx=d<2?d*2-1:0,dy=d<2?0:-grav;for(let q=1;q<=reach;q++){const a=x+dx*q,b=y+dy*q;if(a<0||b<0||a>=W||b>=Hh)break;const j=b*W+a,u=T[j];if(!u)break;if(F[j]||stateOf(u,K[j],j)===1){if(q<best)best=q;break;}if(u!==t)break;}}
   if(best===99)return false;VX[i]=0;VY[i]=0;const open=yy>=0&&yy<Hh&&!T[yy*W+x];
-  if(R()<1-(1-STK[t])*(best*best)){if(thick&&open&&STK[t]<.99)wake(i);return true;}if(open){swap(i,yy*W+x);return true;}return thick&&yy>=0&&yy<Hh&&!F[yy*W+x]&&T[yy*W+x]===t;}
+  const slip=ru>.1&&VTH[t]>0?1+40*(ru-.1):1;/* the warmer and so the thinner it is, the faster its coat runs off */if(R()<1-(1-STK[t])*(best*best)*slip){if(thick&&open&&STK[t]<.99)wake(i);return true;}if(open){swap(i,yy*W+x);return true;}return thick&&yy>=0&&yy<Hh&&!F[yy*W+x]&&T[yy*W+x]===t;}
 function impact(x,y,v,den){if(abs(v)>1.4)tally('water',x,y,abs(v)*Math.min(2,.3+den*.2));} // only the sound: what the water does follows from the push it gets
 function shove(b,j,v,den,vert){const f=v*den*b.m/(b.m+den),rx=j%W-b.x,ry=(j/W|0)-b.y;if(vert){b.vy+=f/b.m;b.om+=rx*f/b.I;}else{b.vx+=f/b.m;b.om-=ry*f/b.I;}if(abs(f)/b.m>.05)b.still=0;}
 function hit(c,j,t,s,vx,vy,vert){ // cell c, moving at (vx,vy), runs into cell j; returns its new velocity along the blocked axis

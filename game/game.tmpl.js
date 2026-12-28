@@ -205,6 +205,10 @@ sci('RAYE','Ray emitter','ffbb00',6,9e9,9e9,{phase:1,block:1,fix:1,sym:'»'},'Fi
 sci('RAYP','Ray point','ffe178',.01,9e9,9e9,{phase:1,fix:1,tab:'hid',sym:'·'},'A bit of a ray that has stopped in the air. Where two rays cross, the point stays for a while.');
 sci('TRON','Smart snake','a9ff00',2,9e9,9e9,{phase:1,block:1,sym:'~>'},'Made up. Runs in straight lines, looks ahead, turns before it hits a wall and grows as it goes. Shut it in and it crashes.');
 const COFL=.075;
+/* How fast heat soaks through a grain. In a solid it goes by the real conductivity, in the same proportion for all of them: copper lets through 160 times what stone does and 3,300 times what wood does.
+   Liquids and gases carry most of their heat by moving about, which is far quicker than soaking through, so they do not follow that rule. */
+const FLOWN=new Set([ID.WAX,ID.WICK,ID.UOX,ID.CROD,ID.RODD,40,ID.SAWD]); // wax soaks up a wick and runs as it melts; one grain of reactor fuel, its zirconium skin or a control rod stands for a whole bundle of thin rods with coolant in between; hot gas seeps through a heap of sawdust
+const soaks=t=>PH[t]===3||FLOWN.has(t)||!PH[t]&&ML[t]<=300?Math.max(.035,Math.min(1.3,Math.pow(TC[t]/430,.4))):Math.max(3e-5,Math.min(1.3,TC[t]/430));
 const ML=f32(),BL=f32(),DN=f32(),MS=f32(),PH=u8(),CO=f32(),CD=f32(),RD=f32(),IG=f32(),HT=f32(),BR=f32(),PR=u8(),FIX=u8(),HARD=u8(),SOFT=u8(),FIS=f32(),ABS=f32(),SUPER=u8(),METAL=u8(),NOBLE=u8(),SELF=u8();
 const EX=[],GLOW=[],FC=[],SP=[];
 const I = ID;
@@ -379,7 +383,7 @@ prop(LVJ,'FIZZ:2257 DWAT:2070 REFR:217 H2O:2257 BRINE:2257 SALT:3340 SAND:3622 G
 for(const m of M)if(m){const t=m.id,el=t<=NZ,d=Math.max(.05,Math.min(25,m.den));HCV[t]=Math.max(.35,d*CP[t]);WM[t]=Math.max(2,m.ml*.012);WB[t]=Math.max(2,m.bl*.012);
   const mw=el?m.mass:Math.max(18,m.mass||60);const f=LFJ[t]||9*m.ml/mw,v=LVJ[t]||88*m.bl/mw;
   LF[t]=m.phase||m.ml>8e9?0:Math.min(60,d*f/(2*WM[t]));LV[t]=m.phase||m.bl>8e9?0:Math.min(250,d*v/(8*WB[t]))/* boiling costs a quarter of the real energy, the same scale for everything, so pots boil in seconds */;
-  if(CO[t]>0)CO[t]=Math.max(.035,Math.min(1.3,Math.pow(TC[t]/430,.4)));if([I.H2O,I.FIZZ,I.DWAT,I.BRINE,I.ACID,I.OIL,I.LYE,I.SOPW].includes(t))CO[t]=t===I.OIL?COFL:.3;/* oil conducts a quarter as well as water; liquids also carry heat by convection */HS[t]=Math.min(2.5,2.4/HCV[t]);BNC[t]=DUC[t]?.32-.27*Math.min(1,DUC[t]/50):CD[t]||m.key==='DIAM'?.35:.1;}
+  if(CO[t]>0)CO[t]=soaks(t);if([I.H2O,I.FIZZ,I.DWAT,I.BRINE,I.ACID,I.OIL,I.LYE,I.SOPW].includes(t))CO[t]=t===I.OIL?COFL:.3;/* oil conducts a quarter as well as water; liquids also carry heat by convection */HS[t]=Math.min(2.5,2.4/HCV[t]);BNC[t]=DUC[t]?.32-.27*Math.min(1,DUC[t]/50):CD[t]||m.key==='DIAM'?.35:.1;}
 // heat a cell can take per degree, with the extra swallowed while it melts or boils
 /* dry steam is a poor carrier of heat. Boiling water is a good one, so what is no longer covered by it overheats */const coAt=(t,k,c)=>t?t===WATER&&k>374&&k>boilAt(t,LP[c])+WB[t]?.015:CO[t]:SHUT[c]?airC*.02:airC;
 const dew=(a,b,o,c,f)=>(a<b?a:b)<boilAt(WATER,LP[c])-WB[WATER]?(o<.3?o:.3)*.9:f; // but on anything cold it turns to water, and then gives up its heat readily
