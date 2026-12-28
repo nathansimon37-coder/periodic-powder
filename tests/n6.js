@@ -25,8 +25,8 @@ const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n, JSON.stringif
       const e = level(); run(200); let swing = 0; for (let q = 0; q < 10; q++) { run(60); swing += mid(level()) / 10; } /* the lake is still sloshing, so over a few waves */
       o.blast = { hole: mid(a), ring: Math.max(...out(a)), front: [crest(a), crest(e)], spray, after: +swing.toFixed(1), kept: +(count('H2O') / n0).toFixed(3) };
     } else if (part === 2) {
-      const beam = (bars, load) => { fresh(); const y = 100; box('STONE', 40, y + 8, 52, H, 1); box('STONE', 118, y + 8, 130, H, 1); box('CONC', 42, y, 128, y + 8, 2); if (bars) box('STEEL', 44, y + (bars > 1 ? 1 : 5), 126, y + (bars > 1 ? 3 : 7), 2); run(20); if (load) box('Fe', 75, y - load - 1, 95, y - 1, 2); run(170); return g.bodies() === (load ? 2 : 1); };
-      o.plain = [beam(0, 0), beam(0, 10)]; o.bars = [beam(1, 0), beam(1, 10), beam(1, 48)]; o.top = beam(2, 10);
+      const beam = (bars, load) => { fresh(); const y = 100; box('STONE', 40, y + 8, 52, H, 1); box('STONE', 118, y + 8, 130, H, 1); box('CONC', 42, y, 128, y + 8, 2); if (bars) box('STEEL', 44, y + (bars === 2 ? 1 : 5), 126, y + (bars === 2 ? 3 : bars === 3 ? 6 : 7), 2); run(20); if (load) box(load > 50 ? 'W' : 'Fe', load > 50 ? 53 : 75, y - load - 1, load > 50 ? 117 : 95, y - 1, 2); run(170); return g.bodies() === (load ? 2 : 1); };
+      o.plain = [beam(0, 0), beam(0, 10)]; o.bars = [beam(1, 0), beam(1, 10), beam(3, 98)]; o.top = beam(2, 10);
       fresh(); box('WOOD', 20, 60, 24, 120, 1); box('WOOD', 120, 60, 124, 120, 1); box('WOOD', 20, 116, 124, 120, 1); for (let y = 84; y < 100; y++) for (let x = 24; x < 120; x++) { const q = Math.random(); g.put(y * W + x, q < .25 ? I.CEMT : q < .75 ? I.SAND : I.H2O, 293); }
       run(60); o.wet = count('WCON'); run(1000); o.set = [count('WCON'), count('CONC')];
     } else {
@@ -46,7 +46,7 @@ const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n, JSON.stringif
     const q = r.blast; ok('a blast under water opens a hole and heaps a ring around it', q.hole < -25 && q.ring >= 6, q); ok('the ring runs outward', q.front[1] > q.front[0] + 1, q.front);
     ok('water is thrown up as spray', q.spray > 150, q.spray); ok('the hole fills again and little water is lost', q.after > -12 && q.kept > .9, [q.after, q.kept]);
   } else if (part === 2) {
-    ok('a plain beam carries itself but cracks under a load', r.plain[0] && !r.plain[1], r.plain); ok('steel bars let it carry that load, but not any load', r.bars[0] && r.bars[1] && !r.bars[2], r.bars); ok('bars on the wrong side do not help', !r.top, r.top);
+    ok('a plain beam carries itself but cracks under a load', r.plain[0] && !r.plain[1], r.plain); ok('steel bars let it carry that load, and thinner ones do not carry any load', r.bars[0] && r.bars[1] && !r.bars[2], r.bars); ok('bars on the wrong side do not help', !r.top, r.top);
     ok('cement, sand and water mix and set', r.wet > 200 && r.set[1] > r.set[0] * 5, [r.wet, r.set]);
   } else {
     ok('a weak earthquake topples nothing', r.quake[0][0] > 55 && r.quake[0][1] >= 14, r.quake[0]); ok('strong ones topple a thin tower sooner or later, not a low block', r.quake[1][0] < 50 && r.quake[1][1] >= 12, r.quake[1]); ok('and it ends', !r.quake.some(v => v[2]), r.quake); ok('and does not throw rubble into the sky', !r.quake.some(v => v[3] > 5), r.quake.map(v => v[3]));

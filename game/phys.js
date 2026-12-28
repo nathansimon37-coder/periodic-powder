@@ -2,7 +2,7 @@
 const G=.09, sgn=Math.sign, abs=Math.abs, clampV=v=>v>8?8:v<-8?-8:v;
 const liquid=i=>T[i]>0&&!F[i]&&stateOf(T[i],K[i],i)===2;
 // How hard a passing pressure wave bends the wall this grain is part of: the difference between its two faces against what a wall of that stuff and thickness takes. Returns the chance that it gives here
-const HOLDS=[],holdOf=t=>HOLDS[t]||(HOLDS[t]=t===I.GLASS?2.4:Math.max(1.5,STR[t][1]/170));let peak=0; // peak: the strongest pressure wave anywhere right now
+const HOLDS=[],holdOf=t=>HOLDS[t]||(HOLDS[t]=t===I.GLASS?2.4:Math.max(1.5,(WALLS[t]||0)/170));let peak=0; // peak: the strongest pressure wave anywhere right now
 const face=(x,y,d,o)=>{let n=0,a=x,b=y;while(n<14){a+=DX[d];b+=DY[d];if(a<0||b<0||a>=W||b>=Hh)return false;if(!F[b*W+a])break;n++;}if(n>=14)return false;o.n+=n;
   for(let q=0;q<6;q++){if(a<0||b<0||a>=W||b>=Hh)return false;const c=CI[b*W+a];if(!BLK[c]){o.p=AP[c];return true;}if(F[b*W+a])return false;a+=DX[d];b+=DY[d];}return false;};
 const FA={n:0,p:0};
@@ -194,7 +194,7 @@ function airJs(){
 /* ---------- chunks: rigid pieces that fall, tip, float, carry load and break ---------- */
 const FRAG=new Set(['GLASS','SALT','ICE9','S','P','I','DILI'].map(k=>I[k]));
 // strength: [compression, tension] in the same units as density x height, so a pillar's own weight counts against it
-const STR=[];{const wide=(q,a,b=a)=>q.split(' ').forEach(k=>{STR[I[k]]=[a,b];});
+const MPA=600,STR=[],WALLS=[];{const wide=(q,a,b=a)=>q.split(' ').forEach(k=>{STR[I[k]]=[a,b];});
   for(const m of M)if(m)STR[m.id]=METAL[m.id]?(EP[m.id]<-2.5?[200,200]:[2600,2600]):[1200,200];
   wide('W Re Os Ir STEEL STAIN',10000);wide('Ti Mo Ta Nb V Hf',7500);wide('Cr Ni Co U Rh Ru',5200);wide('Fe BRONZE',4600);wide('BRASS Al Cu Zr Pt Pd Mn Mg',3400);wide('Ag Zn',2200);wide('Au',1500);wide('Pb Sn Tl SOLDER Bi AMAL',850);wide('MAGN',5200);/* checked against measured hardness */wide('Be',5200);wide('Al Mg',2600);wide('Cd Ca Eu Yb',1400);wide('In Ga',300);wide('ALLOY',5000);
   wide('WOOD',1700);wide('PLANT',500);wide('GEL',60);wide('BONE',2600,1200);wide('STONE',5000,900);wide('GLASS',5000,1000);wide('H2O',700,200);wide('SAND RUST ASH',800,120);wide('C',2500,500);wide('MITH UNOB',30000);wide('ADAM VIB BESK',1e9);}
@@ -202,7 +202,7 @@ const STR=[];{const wide=(q,a,b=a)=>q.split(' ').forEach(k=>{STR[I[k]]=[a,b];});
 const softAt=x=>{const a=x*x*4,b=a*a;return 1/(1+b*b*a);},SROOM=new Float32Array(N).fill(1),METALLIC=new Uint8Array(N);for(const m of M)if(m&&m.ml>0&&m.ml<8e9&&(METAL[m.id]||CD[m.id]===1&&!NOBLE[m.id])){METALLIC[m.id]=1;SROOM[m.id]=softAt(293/m.ml);}
 // concrete falls apart in a fire long before it melts: its cement lets go of the water in it (about 45% left at 600 degrees, next to nothing at 1000)
 const hotStone=k=>k<570?1:k<870?1-(k-570)/300*.55:k<1070?.45-(k-870)/200*.3:Math.max(.03,.15-(k-1070)/200*.11);
-const strength=(t,k,q)=>{const m=ML[t];if(t===WATER)return STR[t][q];/* ice holds right up to melting */if(t===I.CONC)return STR[t][q]*hotStone(k);if(t===I.RESS)return STR[t][q]*Math.max(.03,Math.min(1,1-(k-370)/60));if(t===I.SPNG)return STR[t][q];if(t===I.GLASS)return STR[t][q]*(k<800?1:Math.max(.004,Math.exp((800-k)/40)));/* glass has no melting point: from about 530 C it turns softer and softer, like toffee */if(METALLIC[t])return STR[t][q]*Math.max(.02,Math.min(1,softAt(k/m)/SROOM[t]));return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
+const strength=(t,k,q)=>{const m=ML[t];if(t===WATER)return STR[t][q];/* ice holds right up to melting */if(t===I.CONC)return STR[t][q]*hotStone(k);if(t===I.RESS)return STR[t][q]*Math.max(.03,Math.min(1,1-(k-370)/60));if(t===I.SPNG)return STR[t][q];if(t===I.GLASS)return STR[t][q]*(k<800?1:Math.max(5e-5,Math.exp((800-k)/40)));/* glass has no melting point: from about 530 C it turns softer and softer, like toffee */if(METALLIC[t])return STR[t][q]*Math.max(.02,Math.min(1,softAt(k/m)/SROOM[t]));return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
 const ELAS=new Uint8Array(N);ELAS[I.GEL]=1;ELAS[I.SPNG]=2; // these never grow into one piece with anything else
 function flood(i,from,to){const st=[i],out=[];B[i]=to;while(st.length){const c=st.pop();out.push(c);const x=c%W;for(const j of [x?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<NC&&F[j]===2&&B[j]===from&&T[j]&&ELAS[T[j]]===ELAS[T[c]]){B[j]=to;st.push(j);}}return out;}
 const freshB=()=>{do nextB=nextB%65000+1;while(bod.has(nextB)||nextB===held);return nextB;};
@@ -313,7 +313,7 @@ function touches(b){jam=newtOn&&Math.hypot(b.vx,b.vy)>1.1;
 function punch(b,l,share){let J=0,nx=0,ny=0;const hits=[];for(const p of l)if(p.j>=0&&p.jn>0&&F[p.j]===1&&!p.soft){J+=p.jn;nx+=p.nx*p.jn;ny+=p.ny*p.jn;hits.push(p);}
   if(!J)return false;const m=Math.hypot(nx,ny);if(m>=J*.5&&plug(b,hits,nx/m,ny/m,m,m,share))return true;
   // what only catches the rim of a hole breaks the rim off the way it is going
-  const v=Math.hypot(b.vx,b.vy);if(v<1)return false;const ux=-b.vx/v,uy=-b.vy/v;return plug(b,hits,ux,uy,J,Math.max(0,nx*ux+ny*uy),share);}
+  const v=Math.hypot(b.vx,b.vy);if(v<1)return false;const ux=-b.vx/v,uy=-b.vy/v;if(nx*ux+ny*uy<=0)return false; /* it is already on its way back */return plug(b,hits,ux,uy,J,Math.max(0,nx*ux+ny*uy),share);}
 // can a plug be driven out along -n? force: how hard the push is, m: what it took from the piece along n
 function plug(b,hits,nx,ny,force,m,share){let a=1e9,z=-1;const flat=abs(nx)>abs(ny),d=flat?(nx>0?-1:1):(ny>0?-1:1),step=flat?d:d*W,at=new Map();
   for(const p of hits){const k=flat?p.gy:p.gx,g=flat?p.gx:p.gy;if(k<a)a=k;if(k>z)z=k;if(!at.has(k)||(g-at.get(k))*d<0)at.set(k,g);}
@@ -336,12 +336,26 @@ function grind(b,l){let any=false;for(const p of l){const o=p.o;if(!o||o===b||o.
 /* A hard point that is driven into metal. The metal can only push back as hard as it takes to make it flow, five times its strength, so each grain that has to move out of the way costs that much work
    and the piece goes on with the energy that is left. Metal does not vanish: it flows to the nearest open surface, which close to the way in raises a lip around the hole and, once little is left in front,
    a bulge at the back. What would have to stretch further than it can tears off. Hit at a slant, only one side of the point is pushed back, which turns the piece and leaves a gouge. */
-const VTOP=30,FLOW=5;let BQ=new Int32Array(0),BP=null,BN=0; // VTOP: the most a piece travels in a step, about 130 m/s
+const VTOP=360,FLOW=5;let BQ=new Int32Array(0),BP=null,BN=0; // VTOP: the most a piece travels in a step, about 130 m/s
 // a loose piece that is hit slowly bends and dents as a whole, see softStep; the point goes in only when it comes faster than that can follow, or is already on its way in
 const drills=(b,o,v)=>!o||v>9||b.into===o.id&&tick-(b.boreT??-99)<3;
 // a piece that slides along metal only brushes it with its outermost grains: that is friction, not a point going in
 function brushes(b,X,Y,ux,uy){if(b.brT!==tick||Math.abs(b.brU-ux)+Math.abs(b.brV-uy)>.02){b.brT=tick;b.brU=ux;b.brV=uy;const c=Math.cos(b.th),s=Math.sin(b.th),e=b.edge;let lo=1e9,hi=-1e9;for(let q=0;q<e.length;q+=3){const i=e[q];if(!b.on[i])continue;const u=b.lx[i]-b.cx,w=b.ly[i]-b.cy,v=-(b.x+c*u-s*w)*uy+(b.y+s*u+c*w)*ux;if(v<lo)lo=v;if(v>hi)hi=v;}b.brL=lo;b.brH=hi;}
   const v=-X*uy+Y*ux;return b.brH-b.brL>3&&(v>b.brH-.8||v<b.brL+.8);}
+// the grains in the way flow to the nearest open surface
+function parted(b,cells,v,torn){
+  if(b.boreT===undefined||tick-b.boreT>3)b.tube=new Set();b.boreT=tick;for(const j of cells)b.tube.add(j);
+  if(BQ.length!==NC){BQ=new Int32Array(NC);BP=new Int32Array(NC);BN=0;}const mk=++BN;let q=0,n=0;for(const j of cells){BP[j]=mk;BQ[n++]=j;}const open=[];
+  while(q<n&&open.length<cells.size&&n<90000){const g=BQ[q++],x=g%W,r=R()*4|0;for(let z=0;z<4;z++){const k=z+r&3,j=k===0?(x?g-1:-1):k===1?(x<W-1?g+1:-1):k===2?g-W:g+W;if(j<0||j>=NC||BP[j]===mk)continue;BP[j]=mk;const t=T[j];
+      if(F[j]){if(!(F[j]===2&&B[j]===b.id)&&METALLIC[t])BQ[n++]=j;}else if(!b.tube.has(j)&&(!t||PH[t]===3||stateOf(t,K[j],j)>1))open.push([j,g]);if(open.length>=cells.size)break;}}
+  /* what is taken out of a loose piece leaves its list, else it would count as hidden there and be made a second time. Where it comes to lie it is found again, see reforge */
+  {const own=new Map();for(const j of cells)if(F[j]===2){let m=own.get(B[j]);if(m===undefined){const o=bod.get(B[j]);m=null;if(o){pull2(o);m=new Map();for(let q=0;q<o.draw.length;q++)m.set(o.draw[q],o.di[q]);m.on=o.on;}own.set(B[j],m);}if(m&&m.has(j))m.on[m.get(j)]=0;}}
+  let z=0;for(const j of cells){const t=T[j],k=K[j]+FLOW*strength(t,K[j],0)*G*.0176/Math.max(.3,HCV[t]),a=A[j],fx=F[j],id=B[j],o=open[z++];if(fx===2)torn.add(id);
+    if(!o){continue;}const [to,by]=o,gt=T[to],gk=K[to],gl=L[to],gc=C[to],ga=A[to];T[to]=t;K[to]=k;L[to]=0;C[to]=0;A[to]=a;MELT[to]=0;S[to]=stamp;
+    const off=R()>stretchOf(t,k)*1.2;F[to]=off?0:fx;B[to]=off?0:id;
+    const px=to%W-by%W,py=(to/W|0)-(by/W|0),w=off?v*(.12+.3*R()):0;VX[to]=px*w+(off?(R()-.5)*w:0);VY[to]=py*w+(off?(R()-.5)*w:0);wake(to);warm(to);
+    T[j]=gt;K[j]=gk;L[j]=gl;C[j]=gc;A[j]=ga;F[j]=0;B[j]=0;MELT[j]=0;VX[j]=VY[j]=0;S[j]=stamp;wake(j);}
+}
 function bore(b,torn){if(b.sim||isGel(b)||Math.hypot(b.vx,b.vy)<.5&&!b.into)return false;const w0=b.into&&bod.get(b.into),v=Math.hypot(b.vx-(w0?w0.vx:0),b.vy-(w0?w0.vy:0));if(v<1){b.into=0;return false;}const ux=(b.vx-(w0?w0.vx:0))/v,uy=(b.vy-(w0?w0.vy:0))/v,c=Math.cos(b.th),s=Math.sin(b.th),e=b.edge,cells=new Set();let work=0,nx=0,ny=0,rx=0,ry=0,hit=0,slide=v<=9&&!(tick-(b.boreT??-99)<4);
   for(let q=0;q<e.length;q+=3){const i=e[q];if(!b.on[i])continue;const u=b.lx[i]-b.cx,w=b.ly[i]-b.cy,dx=c*e[q+1]-s*e[q+2],dy=s*e[q+1]+c*e[q+2],x=b.x+c*u-s*w,y=b.y+s*u+c*w,lead=dx*ux+dy*uy;
     for(let z=0;z<2;z++){if(z&&lead<.05)break;const X=Math.round(x+dx*z*.6),Y=Math.round(y+dy*z*.6);if(X<0||Y<0||X>=W||Y>=Hh)continue;const j=Y*W+X,t=T[j],o=F[j]===2?bod.get(B[j]):null;
@@ -352,15 +366,7 @@ function bore(b,torn){if(b.sim||isGel(b)||Math.hypot(b.vx,b.vy)<.5&&!b.into)retu
   const P=J*both;b.vx+=nx*P/b.m;b.vy+=ny*P/b.m;b.om+=(rx*ny-ry*nx)*P/b.I;if(o){o.vx-=nx*P/o.m;o.vy-=ny*P/o.m;o.om-=((b.x+rx-o.x)*ny-(b.y+ry-o.y)*nx)*P/o.I;o.still=0;}b.dent=Math.max(b.dent||0,J);
   if(stop&&a>0)return true;
   /* where the metal goes. The hole behind the point is not an open surface: the piece itself is in the way */
-  if(b.boreT===undefined||tick-b.boreT>3)b.tube=new Set();b.boreT=tick;for(const j of cells)b.tube.add(j);
-  if(BQ.length!==NC){BQ=new Int32Array(NC);BP=new Int32Array(NC);BN=0;}const mk=++BN;let q=0,n=0;for(const j of cells){BP[j]=mk;BQ[n++]=j;}const open=[];
-  while(q<n&&open.length<cells.size&&n<90000){const g=BQ[q++],x=g%W,r=R()*4|0;for(let z=0;z<4;z++){const k=z+r&3,j=k===0?(x?g-1:-1):k===1?(x<W-1?g+1:-1):k===2?g-W:g+W;if(j<0||j>=NC||BP[j]===mk)continue;BP[j]=mk;const t=T[j];
-      if(F[j]){if(!(F[j]===2&&B[j]===b.id)&&METALLIC[t])BQ[n++]=j;}else if(!b.tube.has(j)&&(!t||PH[t]===3||stateOf(t,K[j],j)>1))open.push([j,g]);if(open.length>=cells.size)break;}}
-  let z=0;for(const j of cells){const t=T[j],k=K[j]+FLOW*strength(t,K[j],0)*G*.0176/Math.max(.3,HCV[t]),a=A[j],fx=F[j],id=B[j],o=open[z++];if(fx===2)torn.add(id);
-    if(!o){continue;}const [to,by]=o,gt=T[to],gk=K[to],gl=L[to],gc=C[to],ga=A[to];T[to]=t;K[to]=k;L[to]=0;C[to]=0;A[to]=a;MELT[to]=0;S[to]=stamp;
-    const off=R()>stretchOf(t,k)*1.2;F[to]=off?0:fx;B[to]=off?0:id;
-    const px=to%W-by%W,py=(to/W|0)-(by/W|0),w=off?v*(.12+.3*R()):0;VX[to]=px*w+(off?(R()-.5)*w:0);VY[to]=py*w+(off?(R()-.5)*w:0);wake(to);warm(to);
-    T[j]=gt;K[j]=gk;L[j]=gl;C[j]=gc;A[j]=ga;F[j]=0;B[j]=0;MELT[j]=0;VX[j]=VY[j]=0;S[j]=stamp;wake(j);}
+  parted(b,cells,v,torn);
   return true;}
 // metal that the point is about to go into does not stop it like a wall: bore() works out what it costs
 function goesIn(b,l){let slide=Math.hypot(b.vx,b.vy)<=9&&!(tick-(b.boreT??-99)<4);const r=l.filter(p=>{const j=p.j,o=p.o,t=b.t[p.i];if(j<0||!F[j]||F[j]===2&&!o||!STR[t])return true;const u=T[j];if(!METALLIC[t]&&!METALLIC[u])return true;const vx=b.vx-b.om*(p.py-b.y)-(o?o.vx-o.om*(p.py-o.y):0),vy=b.vy+b.om*(p.px-b.x)-(o?o.vy+o.om*(p.px-o.x):0);
@@ -370,20 +376,30 @@ function goesIn(b,l){let slide=Math.hypot(b.vx,b.vy)<=9&&!(tick-(b.boreT??-99)<4
    (half its density times speed squared against five times its strength), and the front runs off sideways along the wall like water while the rest comes on behind it. */
 const FAST=2.5; // pure metals resist two to three times as hard when they are deformed this quickly
 function splatter(b){const t=b.t[b.di[0]],v=Math.hypot(b.vx,b.vy);if(v<9||b.splashT===tick||isGel(b)||!METALLIC[t]||!DUC[t])return false;b.splashT=tick;const h=strength(t,b.k[b.di[0]],0),vt=Math.sqrt(2*FAST*FLOW*h*G/DN[t]);if(v<=vt)return false;
-  const ux=b.vx/v,uy=b.vy/v,gone=[],wide=new Set(),R0=Math.ceil(v)+1;let O=null;
-  for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(F[g]!==2||B[g]!==b.id)continue;const x=g%W,y=g/W|0;let own=0;
-    for(let r=1;r<=R0+own&&r<60;r++){const X=Math.round(x+ux*r),Y=Math.round(y+uy*r);if(X<0||Y<0||X>=W||Y>=Hh)break;const j=Y*W+X;if(F[j]===2&&B[j]===b.id){own++;continue;}if(!F[j])continue;const o=F[j]===2?bod.get(B[j]):null,u=T[j];if(F[j]===2&&!o||!STR[u]||strength(u,K[j],0)<h*1.3||(o&&(o.sim||o.m<b.m*.5)))break;
-      let thick=0;while(thick<9){const a=Math.round(X+ux*thick),c=Math.round(Y+uy*thick);if(a<0||c<0||a>=W||c>=Hh||!F[c*W+a])break;thick++;}if(thick<9)break; /* a thin wall may give instead */
-      if(own+(r-own)<=v+1){gone.push(g);wide.add(Math.round(-x*uy+y*ux));if(o)O=o;}break;}}
-  if(!gone.length)return false;let c0=0;for(const w of wide)c0+=w;c0/=wide.size;let m=0;const hot=Math.min(400,DN[t]*v*v*.25*.0176/Math.max(.3,HCV[t]));
-  for(const g of gone){const x=g%W,y=g/W|0,w=-x*uy+y*ux-c0,s=(Math.abs(w)<.5?(R()<.5?-1:1):Math.sign(w))*v*(.35+.35*R()),z=-v*.12*R();F[g]=0;B[g]=0;K[g]+=hot;VX[g]=-uy*s+ux*z;VY[g]=ux*s+uy*z;m+=DN[t];wake(g);}
-  const p=FLOW*h*G*wide.size;if(O){O.vx+=ux*(m*v+p)/O.m;O.vy+=uy*(m*v+p)/O.m;O.still=0;}const slow=Math.max(0,1-p/Math.max(1,b.m-m)/v);b.vx*=slow;b.vy*=slow;heard('knock',b.x,b.y,m*v*v,{id:b.id,t,u:I.STEEL,w:b.w,h:b.h,n:b.live,m});
+  const ux=b.vx/v,uy=b.vy/v,cols=new Map(),R0=Math.ceil(v)+1,line=(x,y)=>Math.round(-x*uy+y*ux);let O=null,wide=0;
+  // the slug in strips along its flight, and what each strip runs into this step
+  for(const g of b.draw){if(F[g]!==2||B[g]!==b.id)continue;const x=g%W,y=g/W|0,w=line(x,y);let c=cols.get(w);if(!c)cols.set(w,c={l:[],d:1e9,u:0,x:0,y:0,o:null,thick:0});c.l.push([g,x*ux+y*uy]);}wide=cols.size;
+  for(const c of cols.values()){c.l.sort((a,z)=>z[1]-a[1]);const g=c.l[0][0],x=g%W,y=g/W|0;for(let r=1;r<=R0;r++){const X=Math.round(x+ux*r),Y=Math.round(y+uy*r);if(X<0||Y<0||X>=W||Y>=Hh)break;const j=Y*W+X;if(!F[j]||F[j]===2&&B[j]===b.id)continue;c.d=r;c.u=T[j];c.k=K[j];c.x=X;c.y=Y;c.o=F[j]===2?bod.get(B[j])||null:null;c.bad=F[j]===2&&!c.o;
+      while(c.thick<120){const a=Math.round(X+ux*c.thick),e=Math.round(Y+uy*c.thick);if(a<0||e<0||a>=W||e>=Hh||!F[e*W+a])break;c.thick++;}break;}}
+  /* Both flow when it comes fast enough. Where they meet, the pressure is the same on either side: half the density times the square of the speed at which each runs into that spot, plus what it takes to make it flow.
+     That gives the speed u at which the spot moves into the wall, while the slug wears away at v-u. Far above both strengths only the densities count. */
+  const gone=[],dead=new Set(),hitw=new Set(),cells=new Set(),memo=new Map(),inUse=(t2,k)=>{const q=t2*4096+(k>>4);let u=memo.get(q);if(u!==undefined)return u;u=0;if(METALLIC[t2]){const q=strength(t2,k,0)*G*FLOW*FAST,y=h*G*FAST,r1=DN[t]/2,r2=DN[t2]/2;let hi=v;if(r1*v*v+y>q)for(let z=0;z<24;z++){const m=(u+hi)/2;if(r1*(v-m)*(v-m)+y>r2*m*m+q)u=m;else hi=m;}}memo.set(q,u);return u;};
+  for(const [w,c] of cols){const u=c.u;if(!u||c.bad)continue;const hard=!STR[u]||FIX[u]?1e12:strength(u,c.k,0);if(hard<h*.77||c.o&&(c.o.sim||c.o.m<b.m*.5))continue;const f=hard<1e9?inUse(u,c.k):0,far=v+1-c.d;
+    if(f<=.02&&c.thick<9&&hard<1e9&&FLOW*h*wide>2*c.thick*strength(u,c.k,1)*(METALLIC[u]?.58:1))continue; /* a thin wall gives as a whole, see punch */
+    let eat=far*(v-f)/v;const deep=f>.02?c.thick*(v-f)/f:1e9;if(deep<eat)eat=deep; /* once through, the rest flies on */
+    const top=c.l[0][1];let n=0;for(const [g,at] of c.l){if(top-at>eat)break;gone.push(g);dead.add(g);n++;}if(!n)continue;hitw.add(w);if(c.o)O=c.o;
+    if(f>.02){const m=Math.min(c.thick,Math.floor(n*Math.max(Math.abs(ux),Math.abs(uy))**-1*f/(v-f)+R()));for(let z=0;z<m;z++){const j=Math.round(c.y+uy*z)*W+Math.round(c.x+ux*z);if(F[j]&&METALLIC[T[j]]&&!(F[j]===2&&B[j]===b.id))cells.add(j);}}}
+  if(!gone.length)return false;let c0=0;for(const w of hitw)c0+=w;c0/=hitw.size;let m=0;const hot=Math.min(400,DN[t]*v*v*.25*.0176/Math.max(.3,HCV[t]));
+  for(let q=0;q<b.draw.length;q++)if(dead.has(b.draw[q]))b.on[b.di[q]]=0; /* else they would count as hidden and be made a second time */
+  for(const g of gone){const x=g%W,y=g/W|0,w=line(x,y)-c0,s=(Math.abs(w)<.5?(R()<.5?-1:1):Math.sign(w))*v*(.35+.35*R()),z=-v*.12*R();F[g]=0;B[g]=0;K[g]+=hot;VX[g]=-uy*s+ux*z;VY[g]=ux*s+uy*z;m+=DN[t];wake(g);}
+  if(cells.size){const torn=new Set();parted(b,cells,v,torn);torn.delete(b.id);if(torn.size)reforge(torn);if(O&&!bod.has(O.id))O=null;}
+  const p=FLOW*h*G*hitw.size;if(O){O.vx+=ux*(m*v+p)/O.m;O.vy+=uy*(m*v+p)/O.m;O.still=0;}const slow=Math.max(0,1-p/Math.max(1,b.m-m)/v);b.vx*=slow;b.vy*=slow;heard('knock',b.x,b.y,m*v*v,{id:b.id,t,u:I.STEEL,w:b.w,h:b.h,n:b.live,m});
   for(const q of reforge([b.id]))q.splashT=tick;return true;}
 function reforge(torn){const made=[];for(const id of torn){const o=bod.get(id);if(!o)continue;unhide(o);const all=[];for(let j=0;j<NC;j++)if(F[j]===2&&B[j]===id)all.push(j);bod.delete(id);for(const g of all){if(B[g]!==id||F[g]!==2)continue;const n=freshB(),l=flood(g,id,n);if(l.length<4){for(const c of l){F[c]=0;VX[c]=o.vx;VY[c]=o.vy;}continue;}const p=build(l,n);p.vx=o.vx-o.om*(p.y-o.y);p.vy=o.vy+o.om*(p.x-o.x);p.om=o.om;p.cool=4;made.push(p);for(const q of bod.values())if(q.into===id)q.into=p.live*2>o.live?p.id:q.into;}}return made;}
 function crater(b,l,lost,vn){if(!(lost>0))return false;let all=0,nx=0,ny=0,cx=0,cy=0;const hits=[];for(const p of l)if(p.jn>0&&p.j>=0&&STR[b.t[p.i]]){all+=p.jn;let j=p.j,x=p.gx,y=p.gy;/* rubble caught in between passes the blow on */for(let q=1;q<9&&T[j]&&!F[j]&&stateOf(T[j],K[j],j)<2;q++){x=Math.round(p.gx-p.nx*q);y=Math.round(p.gy-p.ny*q);if(x<0||y<0||x>=W||y>=Hh)break;j=y*W+x;}
     const o=F[j]===2?bod.get(B[j]):null;if((F[j]===1||o&&o!==b&&!o.sim)&&crisp1(T[j],K[j])){p.at=j;hits.push(p);nx+=p.nx*p.jn;ny+=p.ny*p.jn;cx+=x*p.jn;cy+=y*p.jn;}}
   if(!hits.length)return false;let J=0;for(const p of hits)J+=p.jn;const m=Math.hypot(nx,ny);if(m<J*.3)return false;nx/=m;ny/=m;cx/=J;cy/=J;
-  const p0=hits[0],t0=T[p0.at],Y=strength(t0,K[p0.at],0),Ys=strength(b.t[p0.i],b.k[p0.i],0),den=b.m/b.live,flex=12.5*(Y/5000)**2,crush=t0===I.CONC||t0===I.CSTN?.4:1,cost=Y*crush*.113,hard=Math.max(0,(2*Ys/(Y*crush))**4-.2),/* what squashes before the rock does cannot press hard enough to crush it */E=lost*J/all*Math.max(0,1-flex/(.5*den*Math.min(81,vn*vn)))*(hard<1e9?hard/(1+hard):1)+(b.grit||0);
+  const p0=hits[0],t0=T[p0.at],Y=strength(t0,K[p0.at],0),Ys=strength(b.t[p0.i],b.k[p0.i],0),den=b.m/b.live,flex=12.5*(Y/78000)**2,crush=t0===I.CONC||t0===I.CSTN?.4:1,cost=553*Math.sqrt(Y*crush/78000),hard=Math.max(0,(2*Ys/(Y*crush))**4-.2),/* what squashes before the rock does cannot press hard enough to crush it */E=lost*J/all*Math.max(0,1-flex/(.5*den*vn*vn))*(hard<1e9?hard/(1+hard):1)+(b.grit||0);
   if(E<cost*3){b.grit=E;return false;}b.grit=0;b.crushed=tick;
   let half=1;for(const p of hits)half=Math.max(half,abs((p.at%W-cx)*-ny+((p.at/W|0)-cy)*nx));
   /* grow the hole from the contact, cheapest direction first */
@@ -424,8 +440,8 @@ function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts ap
   // what a loose grain takes from the piece it gets itself: it is knocked ahead, and holds nothing back any more unless something behind it stops it
   for(const p of l)if(p.soft&&p.jn>0){const v=(b.vx-b.om*p.ry)*p.nx+(b.vy+b.om*p.rx)*p.ny;if(v>-1)continue;const d=v-(VX[p.j]*p.nx+VY[p.j]*p.ny),t=Math.max(d,-p.jn/Math.min(25,DN[T[p.j]]));if(t<0){VX[p.j]+=p.nx*t;VY[p.j]+=p.ny*t;wake(p.j);}}
   // a piece whose net is alive feels each push where it lands, not as a whole
-  for(const p of l){const o=p.w;if(!o||!o.sim||!(p.jn||p.jt))continue;const x=p.nx*p.jn-p.ny*p.jt,y=p.ny*p.jn+p.nx*p.jt;o.vx+=x/o.m;o.vy+=y/o.m;o.om+=(p.sx*y-p.sy*x)/o.I;o.sim.hits.push(p.j,-x,-y);}
-  if(hitV>.9){let by=null;for(const p of l){const o=p.w;if(!o||o.sim||p.j<0||!(p.jn>0)||tick-(o.prop??-99)<12)continue;const q=(by||(by=new Map())).get(o)||[];q.push([p.j,-p.nx*p.jn+p.ny*p.jt,-p.ny*p.jn-p.nx*p.jt,p.px,p.py]);by.set(o,q);}if(by)for(const [o,q] of by)whip(o,q);}
+  for(const p of l){const o=p.w;if(!o||!o.sim||!(p.jn||p.jt))continue;const x=p.nx*p.jn-p.ny*p.jt,y=p.ny*p.jn+p.nx*p.jt;if(Math.hypot(x,y)>o.m*.5)owe(o,x/o.m,y/o.m,(p.sx*y-p.sy*x)/o.I);else{o.vx+=x/o.m;o.vy+=y/o.m;o.om+=(p.sx*y-p.sy*x)/o.I;}o.sim.hits.push(p.j,-x,-y);}
+  if(hitV>.9){let by=null;for(const p of l){const o=p.w;if(!o||o.sim||p.j<0||!(p.jn>0)||tick-(o.prop??-99)<12&&abs(p.nx)<.7)continue;/* what stands on something passes a blow from above on to it, one from the side it has to take itself */const q=(by||(by=new Map())).get(o)||[];q.push([p.j,-p.nx*p.jn+p.ny*p.jt,-p.ny*p.jn-p.nx*p.jt,p.px,p.py]);by.set(o,q);}if(by)for(const [o,q] of by)whip(o,q,share||1);}
   for(const p of l)if(p.y&&p.jn>p.top*.97){p.gave=true;b.gives=1;}
   return hitV;}
 
@@ -434,11 +450,13 @@ function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts ap
 const LINE=new Float64Array(4096);
 // A piece that nothing holds up is bent by a blow as well: where it is hit it moves off at once, and its ends lag behind by their own weight. A bar hit in the middle has to carry
 // an eighth of the push times its length there. When that is more than it can bear, its net takes the blow just where it landed, and it bends or breaks as it will.
-function whip(b,l){if(b.sim||b.live<24||isGel(b)||lattice(b)||stiffCore(b))return false;let J=0,X=0,Y=0,px=0,py=0;for(const [,x,y,u,v] of l){const w=Math.hypot(x,y);J+=w;X+=x;Y+=y;px+=u*w;py+=v*w;}const j=Math.hypot(X,Y);if(!J||j<J*.5||j<b.m*.05)return false;px/=J;py/=J;const nx=X/j,ny=Y/j,c=Math.cos(b.th),s=Math.sin(b.th);
+// A piece whose net is alive is told where each push landed and works out its own speed from that. Until its turn comes, what hits it still has to see it give way, or it would be like running into a cliff
+const SHOVED=new Map(),owe=(o,x,y,w)=>{const e=SHOVED.get(o);if(e){e[0]+=x;e[1]+=y;e[2]+=w;}else SHOVED.set(o,[x,y,w]);},owed=()=>{if(SHOVED.size){for(const [o,e] of SHOVED){o.vx+=e[0];o.vy+=e[1];o.om+=e[2];}SHOVED.clear();}};
+function whip(b,l,share){ /* share: how much of a step the push lasted */if(b.sim||b.live<24||isGel(b)||lattice(b)||stiffCore(b))return false;let J=0,X=0,Y=0,px=0,py=0;for(const [,x,y,u,v] of l){const w=Math.hypot(x,y);J+=w;X+=x;Y+=y;px+=u*w;py+=v*w;}const j=Math.hypot(X,Y);if(!J||j<J*.5||j<b.m*.05)return false;px/=J;py/=J;const nx=X/j,ny=Y/j,c=Math.cos(b.th),s=Math.sin(b.th);
   let a0=1e9,a1=-1e9,st=0,cnt=0;for(let i=0;i<b.n;i+=2)if(b.on[i]){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,a=-(c*u-s*v)*ny+(s*u+c*v)*nx;if(a<a0)a0=a;if(a>a1)a1=a;st+=strength(b.t[i],b.k[i],1);cnt++;}
-  const L=a1-a0+1,t=b.live/L,at=-(px-b.x)*ny+(py-b.y)*nx,near=Math.max(0,Math.min(at-a0,a1-at))/L*2;if(L<t*2.5||j*L/8*near<st/cnt*G*t*t/5||!goSoft(b))return false;
+  const L=a1-a0+1,t=b.live/L,at=-(px-b.x)*ny+(py-b.y)*nx,near=Math.max(0,Math.min(at-a0,a1-at))/L*2;if(L<t*2.5||j*L/8*near<st/cnt*G*share*t*t/5||!goSoft(b))return false;
   let Q=0;for(const [k,x,y,u,v] of l){Q+=(u-b.x)*y-(v-b.y)*x;b.sim.hits.push(k,x,y);}
-  b.vx-=X/b.m;b.vy-=Y/b.m;b.om-=Q/b.I;const m=b.sim,o=b.net;m.v0=[b.vx,b.vy,b.om];for(let i=0;i<o.n;i++){m.vx[i]=b.vx-b.om*(m.py[i]-b.y);m.vy[i]=b.vy+b.om*(m.px[i]-b.x);}return true;}
+  b.vx-=X/b.m;b.vy-=Y/b.m;b.om-=Q/b.I;const m=b.sim,o=b.net;m.v0=[b.vx,b.vy,b.om];for(let i=0;i<o.n;i++){m.vx[i]=b.vx-b.om*(m.py[i]-b.y);m.vy[i]=b.vy+b.om*(m.px[i]-b.x);}if(Math.hypot(X,Y)>b.m*.5||Math.abs(Q)*b.rad>b.I*.5){b.vx+=X/b.m;b.vy+=Y/b.m;b.om+=Q/b.I;owe(b,-X/b.m,-Y/b.m,-Q/b.I);} /* a blow, not a weight at rest on it */return true;}
 function stress(b,l,kick){
   const sup=l.filter(p=>p.ny*grav<-.35);if(!sup.length||b.live<24)return false;b.prop=tick;
   const c=Math.cos(b.th),s=Math.sin(b.th),n=b.n,X=new Int16Array(n),Y=new Int16Array(n);let x0=1e4,x1=-1e4,y0=1e4,y1=-1e4;
@@ -596,14 +614,14 @@ function chunks(){tell();
   if(MK.length!==NC){MK=spot('MK',Int32Array,NC);SV=new Float32Array(NC);mkN=0;}
   if(rust){KNOWN.fill(0);for(const id of bod.keys())KNOWN[id]=1;KNOWN[held]=held?1:0;for(let c=0;;c=NUM[64]){const i=RS.stray(c);if(i<0)break;c=NUM[64];const id=B[i],n=freshB();build(flood(i,id,n),n);KNOWN[n]=1;if(F[i]===2&&T[i]&&!KNOWN[B[i]]){KNOWN[B[i]]=1;}}}
   else{let seen=0;for(let t=0;t<NT;t++){if(!RUN[t])continue;const x0=(t%TW)<<4,y0=(t/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&(id===seen||id===held))continue;if(id&&bod.has(id)){seen=id;continue;}const n=freshB();build(flood(i,id,n),n);}}}
-  const all=[...bod.values()];for(const b of all){b.nap=b.still>24&&(tick+b.id)%6!==0&&!pressing&&!quake&&!(ripOn&&b.wave*SHOCK>600);}
+  const all=[...bod.values()];for(const b of all){b.nap=b.still>24&&(tick+b.id)%6!==0&&!pressing&&!quake&&!(ripOn&&b.wave*SHOCK>9000);}
   for(const b of all){ if(b.nap)continue; // damage: melted, burnt or blasted cells leave the piece
     let hurt=false;for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(T[g]&&F[g]===2&&B[g]===b.id){if(b.t[b.di[q]]!==T[g])b.t[b.di[q]]=T[g];}else if(b.on[b.di[q]]){b.on[b.di[q]]=0;hurt=true;}}
     if(hurt){pull2(b);if(b.on.every(v=>!v)){for(const g of b.draw)if(F[g]===2&&B[g]===b.id)F[g]=0;bod.delete(b.id);}else{for(let q=0;q<b.draw.length;q++)if(!b.on[b.di[q]]&&F[b.draw[q]]===2&&B[b.draw[q]]===b.id){T[b.draw[q]]=0;F[b.draw[q]]=0;}separate(b);}}
   }
   if(lit.size)launchShots(); // before anything moves, and after what the blast broke off is gone
   softN=0;for(const b of bod.values())if(b.sim)softN+=b.net.links.length>>2;gels=[];offGel(1);
-  for(const b of [...bod.values()]){
+  for(const b of [...bod.values()]){owed();
     if(!bod.has(b.id))continue;b.age++;if(b.nap&&b.still>24&&!b.sim)continue;b.load=[];if(b.car)for(const [k,e] of b.car)if(tick-e.t>7||!bod.has(k))b.car.delete(k);else if(b.sim&&!asleep(bod.get(k)))continue;else for(const q of e.l)b.load.push(q); /* pieces at rest are looked at every sixth step, each in its own turn */if(b.cool)b.cool--;
     // water holding it up, air pushing it, loose material piled on it
     const rows=new Map();let pu=0,pv=0,pt=0,mu=0,mv=0,mt=0,side=0,fuel=false,vib=-1,lo=W,hi=0;const heavy=(tick+b.id)%6===0,tops=heavy?[]:null;
@@ -660,8 +678,8 @@ function chunks(){tell();
       if(vib>=0&&F[vib]===2){L[vib]=Math.min(3000,L[vib]+e*.3);soft=true;}
       shake=Math.min(6,shake+Math.sqrt(b.m)*hitV*.012);
       if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){heard('shatter',b.x,b.y,Math.sqrt(b.live));for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}bod.delete(b.id);continue;}}
-    const rung=ripOn&&b.wave*SHOCK>150&&(tick+b.id)%2===0; // a wave is through a beam in a few steps, so look more often while one is
+    const rung=ripOn&&b.wave*SHOCK>2250&&(tick+b.id)%2===0; // a wave is through a beam in a few steps, so look more often while one is
     if(l.length&&!b.cool&&(hitV>.9||heavy||rung)){if(b.pile)b.load.push(...b.pile);pull2(b); /* how hot it is now */stress(b,l,soft?0:Math.min(5,Math.max(0,hitV-.3)*1.1));}
   }
-  gelRun();
+  owed();gelRun();
 }

@@ -4,7 +4,7 @@ const WILD=[];for(const [k,at,r,fn] of [['THUMP',600,11,thump],['RIME',500,11,ri
 function wild(run,t){const at=new Map(),r0=EX[t][1];for(const c of run){if(T[c]!==t)continue;const x=c%W,y=c/W|0,q=(y>>5)*4096+(x>>5),o=at.get(q)||[0,0,0,[]];o[0]++;o[1]+=x;o[2]+=y;o[3].push(c);at.set(q,o);put(c,0);}
   for(const [q,[n,x,y,l]] of at){const X=Math.round(x/n),Y=Math.round(y/n);booms=0;WILD[t](X,Y,Math.min(85,Math.max(r0*.7,r0*.42*Math.sqrt(n))),n,l,q);}}
 // all push and no fire
-function thump(x,y,r,n,l,q){const e=7*n,o=lit.get(q);if(o){o[0]+=e;o[1]+=e*x;o[2]+=e*y;}else lit.set(q,[e,e*x,e*y]);boom(y*W+x,r,0);}
+function thump(x,y,r,n,l,q){const e=7*n,o=lit.get(q);if(o){o[0]+=e;o[1]+=e*x;o[2]+=e*y;o[3]+=e;}else lit.set(q,[e,e*x,e*y,e]);boom(y*W+x,r,0);}
 // rays out from a point that do something to each cell until a wall has used them up. fn gets the cell and what is left, from 1 down to 0
 function rays(x,y,r,fn){const n=Math.ceil(r*6.5);for(let a=0;a<n;a++){const g=(a+R())/n*6.283,dx=Math.cos(g),dy=Math.sin(g);let e=r,X=x+.5,Y=y+.5;while(e>0){X+=dx;Y+=dy;if(X<0||Y<0||X>=W||Y>=Hh)break;const j=(Y|0)*W+(X|0),t=T[j];if(HARD[t]||t===VIB)break;fn(j,e/r);e-=t?F[j]?1.6:1.1:1;}}}
 // takes heat out of all it reaches. The push is weak

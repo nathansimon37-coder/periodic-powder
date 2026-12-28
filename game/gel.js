@@ -48,8 +48,8 @@ function meet(b,m,h,may){const o=b.net,{nw,n,qn}=o,{px,py,vx,vy,im,tears:dead}=m
   let e=gkin(b.guests);for(let i=0;i<n;i++)if(im[i])e+=.5*o.m[i]*(vx[i]*vx[i]+vy[i]*vy[i]);if(e>may&&e>1e-6)calmDown(m,b.guests,e,may);}
 /* Gel or liquid that runs head-on into something has to stop, and that takes a pressure of half its density times speed squared. On a slope it can slide off, so only the part that
    runs straight at the face counts; in a hollow it is shut in, and presses on every wall of it with all it has. What the walls make of that is up to how strong they are.
-   Top speed (9) counts as 400 m/s, which in gel makes 80 MPa: a fifth of what steel can bear. */
-const RAMP=STR[I.STEEL][1]*.2/81;
+   At 400 m/s that makes 80 MPa in gel: more than copper can bear, a third of what steel can. */
+const RAMP=.5*.001*4.25**2*MPA; // half the density (1 = 1,000 kg per cubic metre) times the speed squared, one square a step being 4.25 m/s
 function stagn(O,u,v){const V2=u*u+v*v;if(V2<4||O.live<24||stiffCore(O))return;const V=Math.sqrt(V2),c=Math.cos(O.th),s=Math.sin(O.th),fx=-u/V,fy=-v/V,e=O.edge,id=O.id,own=(x,y)=>{const a=Math.round(x),d=Math.round(y);return a>=0&&d>=0&&a<W&&d<Hh&&F[d*W+a]===2&&B[d*W+a]===id;}; // f: the way the gel runs, seen from the piece
   const far=Math.min(40,O.rad*2)|0,meets=(x,y,dx,dy)=>{for(let q=1;q<far;q++)if(own(x+dx*q,y+dy*q))return true;return false;},l=[];let X=0,Y=0,most=0;
   for(let q=0;q<e.length;q+=3){const i=e[q];if(!O.on[i])continue;const nx=c*e[q+1]-s*e[q+2],ny=s*e[q+1]+c*e[q+2],n=Math.hypot(nx,ny),rx=O.lx[i]-O.cx,ry=O.ly[i]-O.cy,j0=O.net?-1:0;let x,y;

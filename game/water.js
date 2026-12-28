@@ -41,7 +41,7 @@ function press(){if(rust){tell();RS.press();return;}
   // walls feel the weight of the water too: density times depth, the more the thinner the wall. Water or earth on the far side pushes back
   for(let a=0;a<n;a++){const q=B2.get(root(qB,a));if(!q.awake||q1[a]-q0[a]<3)continue;const x=qX[a],y0=q0[a],y1=q1[a],den=DN[T[id(a)]],top=q.rest>q.n*.5?q.top:y0;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1]])for(let y=dy?y1:y0;y<=y1;y++){let p=x+dx,r=y+dy;if(p<0||p>=W||r>=Hh)break;let j=Y(r)*W+p;if(!F[j])continue;const h=y-top;if(h*den<40)continue;
-      let k=0,weak=0,held=false;for(;;){const t=T[j];if(FIX[t]||HARD[t]){held=true;break;}weak+=STR[t][1];k++;p+=dx;r+=dy;if(k>16||p<0||p>=W||r>=Hh){held=true;break;}j=Y(r)*W+p;if(!F[j])break;}
+      let k=0,weak=0,held=false;for(;;){const t=T[j];if(FIX[t]||HARD[t]){held=true;break;}weak+=WALLS[t];k++;p+=dx;r+=dy;if(k>16||p<0||p>=W||r>=Hh){held=true;break;}j=Y(r)*W+p;if(!F[j])break;}
       if(held||h*den*12<weak)continue;let far=0;if(!open(j)){if(stateOf(T[j],K[j],j)===1||dy)continue;for(let b=col[p];b<col[p+1];b++)if(q0[b]<=y&&q1[b]>=y)far=(y-Math.max(0,B2.get(root(qB,b)).top))*DN[T[j]];}
       const load=(h*den-far)*12/weak;if(load<1||R()>.03*load)continue;const v=Math.min(4,Math.sqrt(2*G*h));p=x+dx;r=y+dy;{const t=T[Y(r)*W+p];heard(t===I.GLASS?'shatter':'snap',p,Y(r),2,t===I.GLASS?0:t);}
       for(;k>0;k--){const c=Y(r)*W+p;F[c]=0;wake(c);VX[c]=dx*v*(.5+R()*.5)+(R()-.5);VY[c]=grav*(dy*v*.5+R()*.5);p+=dx;r+=dy;}}}

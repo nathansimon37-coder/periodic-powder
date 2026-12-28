@@ -40,14 +40,14 @@ function alloy(a){
   if(low<1e9)ml=Math.max(ml,low*(1-.07*Math.max(0,rest.filter(z=>x[z]>.03).length-1)));ml=Math.max(ml,Math.min(...zs.map(z=>ML[z]))*.45);
   for(const z of zs){bl+=Math.min(6000,BL[z])*x[z];v+=x[z]*(METAL[z]?M[z].mass/M[z].den:z===6?3.6:z===14?9:z===5?4.2:z===15?9:z>16?M[z].mass/M[z].den:7);}
   // strength when squashed and when pulled, and how far it stretches
-  let S=STR[s][1],D=DUC[s];for(const z of rest){let k=HARD2.get(s<<9|z);const e=abs(rad(z)-rad(s))/rad(s);if(k===undefined)k=Math.min(14000,1500+45*YOUNG[s]*e+6000*Math.max(0,(METAL[z]?0:1)));S+=k*Math.sqrt(Math.min(.3,x[z]));}
+  let S=STR[s][1],D=DUC[s];for(const z of rest){let k=HARD2.get(s<<9|z);if(k!==undefined)k*=15;const e=abs(rad(z)-rad(s))/rad(s);if(k===undefined)k=15*Math.min(14000,1500+45*YOUNG[s]*e+6000*Math.max(0,(METAL[z]?0:1)));S+=k*Math.sqrt(Math.min(.3,x[z]));}
   if(rest.length&&x[s]<.55){let m=0;for(const z of zs)if(METAL[z])m+=STR[z][1]*x[z];S=Math.max(S*.55+m*.45,m);}
-  if(c&&!aus)S+=Math.min(c,.85)*6400;else if(c)S+=Math.min(c,1.2)*2500;
+  if(c&&!aus)S+=Math.min(c,.85)*96000;else if(c)S+=Math.min(c,1.2)*37500;
   D*=Math.pow(Math.min(1,STR[s][1]/S),.8);if(s===26)D=aus?Math.max(D,45*Math.exp(-.2*c)):Math.max(D,40*Math.pow(Math.min(1,STR[s][1]/S),.9));
   for(const z of rest){const lim=TAKE2.get(s<<9|z)??(nearK(s,z)?1:abs(rad(z)-rad(s))/rad(s)>.15||!METAL[z]?.04:.15),over=Math.min(x[z],1-x[z]*.5)-lim;if(over>0&&!(z===6&&s===26)&&!(ML[s]<900&&ML[z]<950&&OUTER[s]>1&&OUTER[z]>1))D*=Math.exp(-over*(s===29?60:20));}
-  if(x[22]>.45&&x[28]>.45){S=9000;D=18;} // nickel titanium: an ordered compound that bends all the same
+  if(x[22]>.45&&x[28]>.45){S=135000;D=18;} // nickel titanium: an ordered compound that bends all the same
   if(zs.every(z=>ML[z]<950))D=Math.max(D,zs.reduce((q,z)=>q+DUC[z]*x[z],0)*.5);
-  let pull=S;if(c>.85){if(!aus||c>1.6)D*=Math.exp(-(c-.85)*1.1);if(c>2.1){D=Math.min(D,.6);pull=S*Math.max(.3,1-(c-2.1)*.35);}}if(D<1.5)pull=Math.min(pull,S*Math.max(.3,D/1.5));S=Math.min(26000,S);pull=Math.min(S,pull);
+  let pull=S;if(c>.85){if(!aus||c>1.6)D*=Math.exp(-(c-.85)*1.1);if(c>2.1){D=Math.min(D,.6);pull=S*Math.max(.3,1-(c-2.1)*.35);}}if(D<1.5)pull=Math.min(pull,S*Math.max(.3,D/1.5));S=Math.min(390000,S);pull=Math.min(S,pull);
   // electricity: strangers in the lattice scatter electrons, metals of the iron family most of all
   let r=0;for(const z of zs)if(METAL[z])r+=x[z]*100/Math.max(.05,ECD[z]);for(const z of rest){const d=OUTER[s]&&OUTER[z]?Math.max(12,28*(OUTER[z]-OUTER[s])**2):200,k=SCAT.get(s<<9|z);r+=(k||Math.min(d,350)*(OUTER[s]===OUTER[z]&&OUTER[s]?.4:1))*x[z]*(1-x[z]);}
   const ec=100/r,tc=7.15*ec+5;let cp=0,y=0,yv=0;for(const z of zs){cp+=CP[z]*w[z]/100;if(METAL[z]){const q=x[z]*M[z].mass/M[z].den;y+=YOUNG[z]*q;yv+=q;}}
