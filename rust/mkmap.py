@@ -18,7 +18,7 @@ GROUPS = [ # (names and types, entries each)
     (f('LINKS', 'I32'), MAXC * 3), (f('RNS WSN', 'I32'), MAXC), (f('DT DA', 'U16') + f('DC DON', 'U8') + f('DK DL DLX DLY', 'F32') + f('DTX DTY DDRAW DDI DNEW DNI DCOV DVAC DLIST MK', 'I32'), MAXC), (f('DG', 'I32'), MAXC * 2), (f('DOX DOY RWD', 'F32') + f('RWN DROW', 'I32') + f('RWX', 'F64'), MAXL * 2), (f('DTOP', 'F64'), MAXC // 2),
     (f('ZPX ZPY ZVX ZVY ZIM ZGX ZGY ZLA', 'F64') + f('ZM', 'F32') + f('ZQN', 'U16') + f('ZSQ', 'I32'), MAXP), (f('ZAG', 'F64'), MAXP * 6),
     (f('ZLAM', 'F64') + f('ZRE ZPL ZCT ZCC ZDU ZGK', 'F32') + f('ZDE', 'U8') + f('ZLK', 'I32'), MAXP * 4), (f('ZWK', 'F64'), MAXP * 4 * 8), (f('ZWI', 'I32'), MAXP * 4 * 3), (f('KNOWN', 'U8'), 65536), (f('ZCO', 'F64'), 2048 * 24), (f('ZBO', 'F64'), 2048 * 8),
-    (f('TMC TMF TMM', 'U8') + f('TMT TMA TMB', 'U16') + f('TMK TML', 'F32') + f('TMV', 'U16'), MAXC), (f('TMD', 'U8'), MAXT), (f('TMREC', 'I32'), MAXT * 27), (f('TMBUF', 'U8'), (MAXC + 65536) * 22)]
+    (f('MPP', 'F32'), 40000 * 16), (f('MPM', 'F32'), 128 * 16), (f('MPG MPH', 'F32'), (MAXC // 4 + 8192) * 4), (f('MPS', 'U8'), MAXC // 4 + 8192), (f('MPO', 'I32'), MAXC), (f('MPI MPJ', 'I32'), 40000), (f('MPB', 'I32'), 8192), (f('TMC TMF TMM', 'U8') + f('TMT TMA TMB', 'U16') + f('TMK TML', 'F32') + f('TMV', 'U16'), MAXC), (f('TMD', 'U8'), MAXT), (f('TMREC', 'I32'), MAXT * 27), (f('TMBUF', 'U8'), (MAXC + 65536) * 22)]
 SIZE = {'U8': 1, 'U16': 2, 'F32': 4, 'I32': 4, 'F64': 8}
 at = 4 << 20; rs = []; js = []
 for names, n in GROUPS:

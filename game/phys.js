@@ -205,7 +205,7 @@ const hotStone=k=>k<570?1:k<870?1-(k-570)/300*.55:k<1070?.45-(k-870)/200*.3:Math
 const strength=(t,k,q)=>{const m=ML[t];if(t===WATER)return STR[t][q];/* ice holds right up to melting */if(t===I.CONC)return STR[t][q]*hotStone(k);if(t===I.RESS)return STR[t][q]*Math.max(.03,Math.min(1,1-(k-370)/60));if(t===I.SPNG)return STR[t][q];if(t===I.GLASS)return STR[t][q]*(k<800?1:Math.max(5e-5,Math.exp((800-k)/40)));/* glass has no melting point: from about 530 C it turns softer and softer, like toffee */if(METALLIC[t])return STR[t][q]*Math.max(.02,Math.min(1,softAt(k/m)/SROOM[t]));return STR[t][q]*(m>8e9?1:Math.max(.03,1-Math.max(0,k/m-.35)/.6));};
 const ELAS=new Uint8Array(N);ELAS[I.GEL]=1;ELAS[I.SPNG]=2; // these never grow into one piece with anything else
 function flood(i,from,to){const st=[i],out=[];B[i]=to;while(st.length){const c=st.pop();out.push(c);const x=c%W;for(const j of [x?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<NC&&F[j]===2&&B[j]===from&&T[j]&&ELAS[T[j]]===ELAS[T[c]]){B[j]=to;st.push(j);}}return out;}
-const freshB=()=>{do nextB=nextB%65000+1;while(bod.has(nextB)||nextB===held);return nextB;};
+const freshB=()=>{do nextB=nextB%65000+1;while(bod.has(nextB)||nextB===held||mpc.n&&nextB===mpc.id);return nextB;};
 let MK=new Int32Array(0),mkN=0,SV=new Float32Array(0);
 
 // a body keeps its own upright copy of its cells; the grid only shows that copy at the current position and angle
@@ -612,8 +612,8 @@ const KNOWN=spot('KNOWN',Uint8Array,65536);
 function chunks(){tell();
   pressing=!!AIRM&&(regions>0||AP.some(v=>v>.05||v<-.05));
   if(MK.length!==NC){MK=spot('MK',Int32Array,NC);SV=new Float32Array(NC);mkN=0;}
-  if(rust){KNOWN.fill(0);for(const id of bod.keys())KNOWN[id]=1;KNOWN[held]=held?1:0;for(let c=0;;c=NUM[64]){const i=RS.stray(c);if(i<0)break;c=NUM[64];const id=B[i],n=freshB();build(flood(i,id,n),n);KNOWN[n]=1;if(F[i]===2&&T[i]&&!KNOWN[B[i]]){KNOWN[B[i]]=1;}}}
-  else{let seen=0;for(let t=0;t<NT;t++){if(!RUN[t])continue;const x0=(t%TW)<<4,y0=(t/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&(id===seen||id===held))continue;if(id&&bod.has(id)){seen=id;continue;}const n=freshB();build(flood(i,id,n),n);}}}
+  if(rust){KNOWN.fill(0);for(const id of bod.keys())KNOWN[id]=1;KNOWN[held]=held?1:0;if(mpc.n)KNOWN[mpc.id]=1;for(let c=0;;c=NUM[64]){const i=RS.stray(c);if(i<0)break;c=NUM[64];const id=B[i],n=freshB();build(flood(i,id,n),n);KNOWN[n]=1;if(F[i]===2&&T[i]&&!KNOWN[B[i]]){KNOWN[B[i]]=1;}}}
+  else{let seen=0;for(let t=0;t<NT;t++){if(!RUN[t])continue;const x0=(t%TW)<<4,y0=(t/TW|0)<<4,x1=Math.min(W,x0+16),y1=Math.min(Hh,y0+16);for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++)if(F[i]===2){if(!T[i]){F[i]=0;continue;}const id=B[i];if(id&&(id===seen||id===held||mpc.n&&id===mpc.id))continue;if(id&&bod.has(id)){seen=id;continue;}const n=freshB();build(flood(i,id,n),n);}}}
   const all=[...bod.values()];for(const b of all){b.nap=b.still>24&&(tick+b.id)%6!==0&&!pressing&&!quake&&!(ripOn&&b.wave*SHOCK>9000);}
   for(const b of all){ if(b.nap)continue; // damage: melted, burnt or blasted cells leave the piece
     let hurt=false;for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(T[g]&&F[g]===2&&B[g]===b.id){if(b.t[b.di[q]]!==T[g])b.t[b.di[q]]=T[g];}else if(b.on[b.di[q]]){b.on[b.di[q]]=0;hurt=true;}}
@@ -646,7 +646,8 @@ function chunks(){tell();
     b.vx+=QA;if(abs(pu)+abs(pv)>b.m*G*.35||side&&abs(side)*b.live>b.m*G*(hi-lo+1)**2*.6||abs(QA)>G*.02){b.still=0;b.quiet=false;b.mark=null;} // a steady pull must be able to get a resting piece going
     if(isGel(b)){gels.push(b);continue;}if(b.bed&&inBed(b))continue;
     if(wetN>3)stagn(b,b.vx,b.vy);
-    if(splatter(b))continue;
+    {const q=Math.min(1,9/(Math.hypot(b.vx,b.vy)+1e-9));if(mpHit(b,b.vx*q,b.vy*q))continue;}
+    if(!mpHit(b,b.vx,b.vy,1)&&splatter(b))continue;
     if(b.sim){if(b.pile)b.load.push(...b.pile);const e0=kinE(b),r=softStep(b);{const v=Math.max(r.hit,r.dug);if(v>1.2&&r.worst.length)crater(b,r.worst,e0-kinE(b),v);}redraw(b);if(!bod.has(b.id))continue;if(b.sim.broke){b.sim.broke=false;pull2(b);const l2=separate(b);if(l2.length!==1||l2[0]!==b){heard('snap',b.x,b.y,Math.sqrt(b.live),b.t[0]);shake=Math.min(6,shake+Math.sqrt(b.m)*.02);continue;}}
       if(b.sim&&b.sim.age%8===0&&renet(b)){redraw(b);const l2=separate(b);if(l2.length!==1||l2[0]!==b||!b.sim)continue;}
       if(b.sim&&(b.sim.calm>18||b.live<40&&b.sim.age>20&&b.sim.calm>4))goStiff(b);const w=Math.max(r.hit,r.dug),v=w-(b.felt||0);b.felt=Math.max(w,(b.felt||0)*.97);if(v>.5&&r.l.length){const p=r.l.find(p=>p.jn>0)||r.l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});shake=Math.min(6,shake+Math.sqrt(b.m)*v*.01);const q=Math.min(1,.25+b.m/900)*Math.min(1,2/Math.sqrt(r.l.length));for(const p of r.l)if(p.jn>0){ripHit(p.px|0,p.py|0,v,q*.5);if(p.j>=0)ripHit(p.gx,p.gy,v,q);if(p.j>=0&&T[p.j]===VIB)L[p.j]=Math.min(3000,L[p.j]+b.m*v*v/r.l.length*.5);}}continue;}
@@ -664,7 +665,7 @@ function chunks(){tell();
     if(l.length&&sp<(b.quiet?.25:.05)&&steady)b.still=b.quiet?Math.max(9,b.still+1):b.still+1;else b.still=0;
     if(b.still>8){b.vx=b.vy=b.om=0;}
     else{const n=Math.min(12*legs,Math.ceil(sp/.8)||1),torn=new Set(),leg=Math.ceil(n/legs);
-      for(let z=0;z<n;z++){if(z&&z%leg===0){redraw(b);if(!bod.has(b.id))break;} /* a fast piece pushes aside what is in its way several times a step */b.x+=b.vx/n;b.y+=b.vy/n;b.th+=b.om/n;if(sp>1.2&&bore(b,torn)&&Math.hypot(b.vx,b.vy)<.5)hitV=Math.max(hitV,1);let c=touches(b);if(grind(b,c))c=touches(b);c=goesIn(b,c);if(!c.length)continue;l=c;
+      for(let z=0;z<n;z++){if(z&&z%leg===0){redraw(b);if(!bod.has(b.id)||mpHit(b,b.vx*leg/n,b.vy*leg/n))break;} /* a fast piece pushes aside what is in its way several times a step */b.x+=b.vx/n;b.y+=b.vy/n;b.th+=b.om/n;if(sp>1.2&&bore(b,torn)&&Math.hypot(b.vx,b.vy)<.5)hitV=Math.max(hitV,1);let c=touches(b);if(grind(b,c))c=touches(b);c=goesIn(b,c);if(!c.length)continue;l=c;
         const deep=c.filter(p=>p.deep&&(!p.y||p.y>=SOFTY||b.stuck));if(deep.length){let nx=0,ny=0;for(const p of deep){nx+=p.nx;ny+=p.ny;}const m=Math.hypot(nx,ny);if(m>.1){b.x+=nx/m*.3;b.y+=ny/m*.3;}}
         {const e0=kinE(b);b.thud=0;const h=solve(b,c,parts2),v=Math.max(h,b.thud,b.dug);hitV=Math.max(hitV,h);if((hitV>.9||v>.9)&&!punch(b,c,parts2)&&v>1.2)crater(b,c,e0-kinE(b),v);}dug=Math.max(dug,b.dug);}
       if(bod.has(b.id)){const over=b.hid>2+b.live*.002&&!b.gives&&yieldOf(b.t[heart(b)],b.k[heart(b)])<SOFTY;if(b.bent&&b.lost>4+b.live*.01&&yieldOf(b.t[heart(b)],b.k[heart(b)])<SOFTY){pull2(b);bake(b);b.draw=b.draw.filter((g,q)=>b.on[b.di[q]]);b.di=b.di.filter(i=>b.on[i]);}if(b.gives||over){pull2(b);mould(b,l);if(b.gives)b.still=0;}}if(bod.has(b.id))redraw(b);if(torn.size)reforge(torn);if(!bod.has(b.id))continue;
