@@ -31,8 +31,8 @@ const GOALS={
    if(o.t%30===0){o.now=0;gscan(40,-120,140,0,(i,x,y)=>{if(F[i]===2&&T[i]&&-y>o.now)o.now=-y;});let n=0;gscan(190,-44,232,1,i=>{if(F[i]===2&&(T[i]===I.WOOD||T[i]===I.GLASS))n++;});o.left=Math.min(1,n/o.all);}
    if(o.bang?o.t-o.bang>600:o.t>5400){const d=o.now<=42,h=o.left>=.75;return d&&h?[o.g.stars(o.spent),`Down, with ${Math.round(o.left*100)}% of the house intact, for ${coins(o.spent)}.`]:[0,d?`The tower is down, but only ${Math.round(o.left*100)}% of the house is left.`:`The tower still stands ${o.now} grains high.`];}},
   show:o=>`Tower: ${Math.round((o.now??o.high)/o.high*100)}% of its height. House: ${Math.round((o.left??1)*100)}% intact`},
- 'Bunker':{about:'Keep glass and timber whole under a bomb.',mats:{SAND:.2,SOIL:.2,CONC:1,STEEL:3,Pb:3},budget:4200,zone:[50,-62,190,0],stars:byCost(2600,1500),
-  how:'Build a shelter over the bottles and the crate. After Start a big bomb goes off right above. Four fifths of the glass and timber must stay whole.',
+ 'Bunker':{about:'Keep glass and timber whole under a bomb.',mats:{SAND:.2,SOIL:.2,CONC:1,STEEL:3,Pb:3},budget:4200,zone:[50,-62,190,0],stars:byCost(3000,2400),
+  how:'Build a shelter over the bottles and the crate. After Start a big bomb goes off right above. Four fifths of the glass and timber must stay whole. Bare concrete cracks when it is bent; steel does not.',
   scene(o){gland();for(let q=0;q<3;q++){gset(107+q*6,-9,111+q*6,0,'GLASS',2);gset(108+q*6,-9,110+q*6,-2,0);}gset(126,-8,136,0,'WOOD',2);gset(128,-6,134,-2,0);o.all=0;gscan(100,-14,142,0,i=>{if(T[i])o.all++;});
    gset(112,-104,128,-94,'TNT',1);gset(110,-106,130,-104,'STEEL',1);gset(110,-104,112,-94,'STEEL',1);gset(128,-104,130,-94,'STEEL',1);},
   start(){},
@@ -52,7 +52,7 @@ const GOALS={
   finish(o){const s=o.order.n.filter(v=>o.now>=v).length;return[s,`${o.now||0} grains of ${M[I[o.order.k]].name.toLowerCase()}.`];},
   show:o=>`Ordered: ${M[I[o.order.k]].name}. ${o.order.tip} You have ${o.now||0} grains. Stars at ${o.order.n.join(', ')}`},
  'Flood':{about:'A dam breaks. Keep the water out of the town.',mats:{SAND:.2,SOIL:.2,CONC:1,STEEL:3},dig:.2,budget:500,zone:[84,-60,160,24],stars:byCost(200,90),
-  how:'Build in the marked ground between the dam and the town, or dig: the right mouse button digs soil, at the same price as pouring it. After Start the dam breaks. The wave runs a long way up a slope, so a low heap will not stop it. Less than a twentieth of the lake may reach the town.',
+  how:'Build in the marked ground between the dam and the town, or dig: the right mouse button digs soil, at the same price as pouring it. After Start the dam breaks. The wave runs a long way up a slope, so a low heap will not stop it. A thin wall on its own tips over; a foot on the side of the water holds it down. Less than a twentieth of the lake may reach the town.',
   scene(o){gland();gset(74,0,170,28,'SOIL',1);gset(-goal.x,-54,4,0,'STONE',1);gset(4,-48,62,0,'H2O');gset(62,-54,70,0,'CONC',1);house2(goal.x+178,goal.y);house2(goal.x+210,goal.y);o.lake=58*48;o.wet=0;},
   start(){},
   tick(o){if(o.t===30)gscan(62,-40,70,0,i=>{if(T[i]===I.CONC){F[i]=0;wake(i);}});if(o.t%10===0){let n=0;gscan(172,-60,W,30,i=>{if(T[i]===WATER)n++;});o.wet=Math.max(o.wet,n/o.lake);}
