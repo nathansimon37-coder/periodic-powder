@@ -64,7 +64,7 @@ function move(i,x,y,t,k,s){
   const den=DN[t],light=t===I.UNOB,push=Math.min(.5,.09/(.15+den));
   let vx=VX[i]+AU[pc]*push,vy=VY[i]+AV[pc]*push+(light?-grav*G*.15:grav*G);
   const tug=pullOn;let gx=0,gy=0;if(tug){feltAt(i,x,y);gx=fldX;gy=fldY;if(light){gx*=-.15;gy*=-.15;}vx+=gx;vy+=gy;}
-  if(flowing&&(FXN[pc]||FYN[pc])){const c=.3/(1+den),u=FXN[pc],w=FYN[pc];if(abs(u)+abs(w)>.4){if(u*(u-vx)>0)vx+=(u-vx)*c;if(w*(w-vy)>0)vy+=(w-vy)*c;}}
+  if(flowing&&(FXN[pc]||FYN[pc])){const c=.3/(1+den),u=FXN[pc],w=FYN[pc];if(abs(u)+abs(w)>.4){const p=u-vx,q=w-vy;/* drag grows with the square of the speed */if(u*p>0)vx+=p*c*Math.min(1,abs(p)*.1);if(w*q>0)vy+=q*c*Math.min(1,abs(q)*.1);}}
   if(magnetic&&FERRO[t]&&k<CURIE[t]){vx+=GXM[pc]*FERRO[t];vy+=GYM[pc]*FERRO[t];}
   const thin=AIRM?(den<.4?.06:.004):0;vx=clampV(vx*(1-thin));vy=clampV(vy*(1-thin));
   if(grav&&L[i]>=1&&L[i]<2.5&&(t===I.SAND||t===I.SOIL)&&abs(vx)<.3&&abs(VY[i])<.1&&hangs(i,x,y,t)){VX[i]=VY[i]=0;return;}
