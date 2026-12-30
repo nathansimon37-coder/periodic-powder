@@ -624,7 +624,7 @@ const roomy=c=>{const a=c%PW;return(a&&!BLK[c-1]?1:0)+(a<PW-1&&!BLK[c+1]?1:0)+(c
 function faceP(x,y,d,id){for(let q=1;q<6;q++){const a=x+DX[d]*q,b=y+DY[d]*q;if(a<0||b<0||a>=W||b>=Hh)return 0;const j=b*W+a;if(F[j]===2&&B[j]===id)return 0;const c=CI[j];if(!BLK[c]){const v=AP[c]+RP[c];return v>.05||v<-.05?AP[c]*ATMF+RP[c]*(roomy(c)?ATMF:1):0;}if(F[j])return 0;}return 0;}
 let pressing=false;const ATMF=5.6; // one atmosphere on one face of a grain, against the weight of a grain of water: the real figure for grains of 17 cm and 25 steps a second
 const KNOWN=spot('KNOWN',Uint8Array,65536);
-function chunks(){tell();
+function chunks(){tell();for(const b of bod.values()){const v=Math.hypot(b.vx,b.vy);b.from=v>2?[b.x,b.y,v]:null;}
   pressing=!!AIRM&&(regions>0||AP.some(v=>v>.05||v<-.05));
   if(MK.length!==NC){MK=spot('MK',Int32Array,NC);SV=new Float32Array(NC);mkN=0;}
   if(rust){KNOWN.fill(0);for(const id of bod.keys())KNOWN[id]=1;KNOWN[held]=held?1:0;if(mpc.n)KNOWN[mpc.id]=1;for(let c=0;;c=NUM[64]){const i=RS.stray(c);if(i<0)break;c=NUM[64];const id=B[i],n=freshB();build(flood(i,id,n),n);KNOWN[n]=1;if(F[i]===2&&T[i]&&!KNOWN[B[i]]){KNOWN[B[i]]=1;}}}
@@ -698,4 +698,6 @@ function chunks(){tell();
     if(l.length&&!b.cool&&(hitV>.9||heavy||rung)){if(b.pile)b.load.push(...b.pile);pull2(b); /* how hot it is now */stress(b,l,soft?0:Math.min(5,Math.max(0,hitV-.3)*1.1));}
   }
   owed();gelRun();
+  // how much of the way it was headed for a piece really got: in between two steps it is drawn that much further on, and not where it would be if nothing held it back
+  for(const b of bod.values())if(b.from){b.went=Math.min(1,Math.hypot(b.x-b.from[0],b.y-b.from[1])/b.from[2]);b.from=null;}else b.went=1;
 }
