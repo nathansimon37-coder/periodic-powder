@@ -27,7 +27,7 @@ static mut RG: [Rg; RIG] = [Rg { m: 0., x: 0., y: 0., u: 0., v: 0., i: 0., l: 0.
     let z = wy[b]; u += z * ru; v += z * rv; c[0] += z * xu; c[1] += z * ru * ey; c[2] += z * xv; c[3] += z * rv * ey; }
   p.u = u; p.v = v; for z in 0..4 { p.c[z] = c[z] * 2.; } }
 #[inline(always)] fn go(p: &mut P, s: &S) { p.x = (p.x + p.u * s.dt).clamp(1.5, s.w - 1.5); p.y = (p.y + p.v * s.dt).clamp(1.5, s.h - 1.5); }
-#[inline(always)] fn strain(p: &mut P, m: &M, dt: f32) { let c = p.c; let tr = c[0] + c[3]; let torn = p.d >= 1.; p.j = (p.j * (1. + tr * dt)).clamp(0.4, if torn { 50. } else { 1.6 }); let r = 0.85 + p.r as f32 * 0.0011765;
+#[inline(always)] fn strain(p: &mut P, m: &M, dt: f32) { let c = p.c; let tr = c[0] + c[3]; let torn = p.d >= 1.; p.j = (p.j * (1. + tr * dt)).clamp(0.4, if torn { 50. } else { 1.6 }); let r = if m.hard > 0. { 0.85 + p.r as f32 * 0.0011765 } else if p.r >= 200 { 5. } else { 0.85 + p.r as f32 * 0.0015 };
   let (kk, gg) = (m.kk, m.gg); let wz = 0.5 * (c[2] - c[1]) * dt; let (a, b, s) = (p.s[0], p.s[1], p.s[2]); let k2 = 2. * gg * dt; let e3 = tr / 3.; let q = 1. - 0.3 * dt; /* what rings on dies away: metal is not a bell for long */
   let s = [q * (a - 2. * wz * s + k2 * (c[0] - e3)), q * (b + 2. * wz * s + k2 * (c[3] - e3)), q * (s + wz * (a - b) + k2 * 0.5 * (c[1] + c[2]))]; p.s = s;
   let sz = s[0] + s[1]; let pr = kk * (p.j - 1.); let e2 = 1.5 * (s[0] * s[0] + s[1] * s[1] + sz * sz + 2. * s[2] * s[2]); let soft = (1. - (p.t - 293.).max(0.) / (m.tm - 293.).max(1.)).clamp(0.02, 1.);

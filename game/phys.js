@@ -213,7 +213,7 @@ function build(cells,id){let a=W,b=Hh,c=0,d=0;for(const g of cells){const x=g%W,
   const n=cells.length,o={id,w:c-a+1,h:d-b+1,n,tx:new Int32Array(n),ty:new Int32Array(n),t:new Uint16Array(n),a:new Uint16Array(n),k:new Float32Array(n),l:new Float32Array(n),c:new Uint8Array(n),on:new Uint8Array(n).fill(1),offX:new Float32Array(d-b+1),offY:new Float32Array(c-a+1),sX:new Float32Array(d-b+1),sY:new Float32Array(c-a+1),bent:false,lx:null,ly:null,draw:Int32Array.from(cells),di:Int32Array.from(cells,(_,i)=>i),x:0,y:0,th:0,vx:0,vy:0,om:0,m:0,I:0,cx:0,cy:0,load:[],next:[],cool:0,still:0,age:0};
   cells.forEach((g,i)=>{o.tx[i]=g%W-a;o.ty[i]=(g/W|0)-b;});pull2(o);geom(o);props(o);o.x=a+o.cx;o.y=b+o.cy;bod.set(id,o);return o;}
 function geom(b){const n=b.n;b.lx=new Float32Array(n);b.ly=new Float32Array(n);if(b.net){netGeom(b);return;}for(let i=0;i<n;i++){b.lx[i]=b.tx[i]+b.offX[b.ty[i]];b.ly[i]=b.ty[i]+b.offY[b.tx[i]];}}
-function pull2(b){for(let q=0;q<b.draw.length;q++){const g=b.draw[q],i=b.di[q];if(!b.on[i]||!T[g]||B[g]!==b.id&&(ELAS[b.t[i]]||F[g]===2&&bod.has(B[g])))continue;/* another piece is drawn over it: that is not what it is made of */b.t[i]=T[g];b.a[i]=A[g];b.k[i]=K[g];b.l[i]=L[g];b.c[i]=C[g];}}
+function pull2(b){for(let q=0;q<b.draw.length;q++){const g=b.draw[q],i=b.di[q];if(!b.on[i]||!T[g]||B[g]!==b.id&&(ELAS[b.t[i]]||F[g]===2))continue;/* another piece is drawn over it: that is not what it is made of */b.t[i]=T[g];b.a[i]=A[g];b.k[i]=K[g];b.l[i]=L[g];b.c[i]=C[g];}}
 function props(b){ // mass, centre, inertia and outline
   const G2=new Int32Array(b.w*b.h).fill(-1);let m=0,sx=0,sy=0,n=0;
   for(let i=0;i<b.n;i++)if(b.on[i]){const w=Math.min(25,DN[b.t[i]])+HELD(b,i);G2[b.ty[i]*b.w+b.tx[i]]=i;m+=w;sx+=w*b.lx[i];sy+=w*b.ly[i];n++;}
@@ -230,7 +230,9 @@ function part(b,list){ // split some cells of b off as a new body in the same po
   list.forEach((i,q)=>{map[i]=q;for(const f of ['tx','ty','t','a','k','l','c'])o[f][q]=b[f][i];});
   for(let q=0;q<b.draw.length;q++){const z=map[b.di[q]];if(z>=0){o.draw.push(b.draw[q]);o.di.push(z);B[b.draw[q]]=id;}}
   o.draw=Int32Array.from(o.draw);o.di=Int32Array.from(o.di);bod.set(id,o);if(b.net)netPart(b,o);geom(o);props(o);if(o.net)netFit(o);if(o.sim){for(let i=0;i<o.net.n;i++)o.sim.im[i]=o.net.m[i]>0?1/Math.max(.4,o.net.m[i]):0;netPose(o);}return o;}
-function crumble(b){const seen=new Set();for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(F[g]!==2||B[g]!==b.id)continue;if(seen.has(b.di[q])){F[g]=0;T[g]=0;continue;}/* a stretched cell is drawn twice but is one grain */seen.add(b.di[q]);const rx=g%W-b.x,ry=(g/W|0)-b.y;F[g]=0;VX[g]=b.vx-b.om*ry+(R()-.5)*.6;VY[g]=b.vy+b.om*rx;}bod.delete(b.id);}
+function crumble(b){if(!b.net&&!shed(b))return;const seen=new Uint8Array(b.n),mine=[],twice=[];for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(F[g]!==2||B[g]!==b.id)continue;if(seen[b.di[q]])twice.push(g);else{seen[b.di[q]]=1;mine.push(g);}}
+  for(let i=0;i<b.n;i++)if(b.on[i]&&!seen[i]){if(twice.length){const g=twice.pop();T[g]=b.t[i];A[g]=b.a[i];K[g]=b.k[i];L[g]=b.l[i];C[g]=b.c[i];mine.push(g);}else if(embers.length<6000){const c=Math.cos(b.th),s=Math.sin(b.th),u=b.lx[i]-b.cx,v=b.ly[i]-b.cy;embers.push({x:Math.max(.5,Math.min(W-.5,b.x+.5+c*u-s*v)),y:Math.min(Hh-.5,b.y+.5+s*u+c*v),vx:b.vx,vy:b.vy,t:b.t[i],a:b.a[i],w:b.l[i],k:b.k[i],l:900});}else OWED[b.t[i]]++;} /* a stretched cell is drawn twice but is one grain, and a squeezed one not at all: those get the spare places */
+  for(const g of twice){F[g]=0;T[g]=0;}for(const g of mine){const rx=g%W-b.x,ry=(g/W|0)-b.y;F[g]=0;VX[g]=b.vx-b.om*ry+(R()-.5)*.6;VY[g]=b.vy+b.om*rx;}bod.delete(b.id);}
 function separate(b,side){ // regroup what is still joined; side (optional) marks which half of a crack each cell is on
   const seen=new Uint8Array(b.n),out=[];
   for(let s=0;s<b.n;s++){if(!b.on[s]||seen[s])continue;const st=[s],l=[];seen[s]=1;
@@ -270,7 +272,7 @@ function flowOut(b,list,nx,ny,wide){if(b.net)bake(b);tell();const [u,v]=local(b,
 /* Where two pieces overlap for a moment, only one can be drawn, and turning a piece shows some grains twice and others not at all. When a piece is about to be made anew from what is drawn,
    the grains that did not show come out at the nearest open spot, as hot as they were. OWED keeps count per material, so what was shown twice is taken off first. */
 const OWED=new Int32Array(N);let outOf=null,outNo=0;
-function unhide(b){pull2(b);const seen=new Uint8Array(b.n),off=new Map();for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(F[g]===2&&B[g]===b.id&&T[g]){off.set(T[g],(off.get(T[g])||0)-1);seen[b.di[q]]=1;}}
+function unhide(b){if(!b.net&&!shed(b))return;pull2(b);const seen=new Uint8Array(b.n),off=new Map();for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(F[g]===2&&B[g]===b.id&&T[g]){off.set(T[g],(off.get(T[g])||0)-1);seen[b.di[q]]=1;}}
   for(let i=0;i<b.n;i++)if(b.on[i])off.set(b.t[i],(off.get(b.t[i])||0)+1);
   for(const [t,n] of off){OWED[t]+=n;
     if(n<-3&&OWED[t]<-3){let out=Math.min(-n,-OWED[t]);const mine=j=>j>=0&&j<NC&&F[j]===2&&B[j]===b.id;let rim=[];const free=j=>{const x=j%W;return !(x&&mine(j-1)&&x<W-1&&mine(j+1)&&mine(j-W)&&mine(j+W));};for(const j of b.draw)if(mine(j)&&T[j]===t&&free(j))rim.push(j);
@@ -300,7 +302,7 @@ function mould(b,l){
 function touches(b){jam=newtOn&&Math.hypot(b.vx,b.vy)>1.1;
   const c=Math.cos(b.th),s=Math.sin(b.th),e=b.edge,out=[];
   for(let q=0;q<e.length;q+=3){const u=b.lx[e[q]]-b.cx,v=b.ly[e[q]]-b.cy,px=b.x+c*u-s*v,py=b.y+s*u+c*v,l=e[q+1]&&e[q+2]?.7071:1,ox=(c*e[q+1]-s*e[q+2])*l,oy=(s*e[q+1]+c*e[q+2])*l;
-    const gx=Math.round(px+ox*.55),gy=Math.round(py+oy*.55);if(solidFor(gx,gy,b.id))out.push({px,py,ox,oy,gx,gy,i:e[q]});}
+    const gx=Math.round(px+ox*.55),gy=Math.round(py+oy*.55);if(solidFor(gx,gy,b.id)&&!mpShove(b,gx,gy,ox,oy))out.push({px,py,ox,oy,gx,gy,i:e[q]});}
   b.nc=out.length;b.near=b.nc;if(out.length&&yieldAt(b,out[out.length>>1].i,-out[out.length>>1].ox,-out[out.length>>1].oy)<SOFTY){let n=0;for(let q=0;q<e.length;q+=3){const u=b.lx[e[q]]-b.cx,v=b.ly[e[q]]-b.cy,l=e[q+1]&&e[q+2]?1.2:1.7;if(solidFor(Math.round(b.x+c*u-s*v+(c*e[q+1]-s*e[q+2])*l),Math.round(b.y+s*u+c*v+(s*e[q+1]+c*e[q+2])*l),b.id))n++;}b.near=Math.max(n,b.nc);}
   let l=out;if(out.length>30){l=[];const st=out.length/28;let a=out[0],z=out[0],t=out[0],w=out[0];for(const p of out){if(p.px<a.px)a=p;if(p.px>z.px)z=p;if(p.py<t.py)t=p;if(p.py>w.py)w=p;}for(let q=0;q<28;q++)l.push(out[q*st|0]);l.push(a,z,t,w);l=[...new Set(l)];}
   for(const p of l){let nx=0,ny=0;for(let dy=-2;dy<3;dy++)for(let dx=-2;dx<3;dx++)if(solidFor(p.gx+dx,p.gy+dy,b.id)){nx-=dx;ny-=dy;}
@@ -494,7 +496,8 @@ function stress(b,l,kick){
   const side=new Uint8Array(n),rag=[];let z=0;for(let i=0;i<500;i++){z=Math.max(-2,Math.min(2,z+(R()*3|0)-1));rag.push(z);}
   let up=0,down=0;for(let i=0;i<n;i++)if(b.on[i]){const p=axis?X[i]:Y[i],e=axis?Y[i]-y0:X[i]-x0;side[i]=p>at+rag[e%500]?1:0;side[i]?up++:down++;}
   if(!up||!down)for(let i=0;i<n;i++)side[i]=(axis?X[i]:Y[i])>at?1:0;
-  for(let k=0;k<b.draw.length;k++){const i=b.di[k];if(!b.on[i])continue;const p=axis?X[i]:Y[i];if(abs(p-at)<=1&&R()<.22){const j=b.draw[k];b.on[i]=0;F[j]=0;VX[j]=b.vx+(R()-.5)*2.4;VY[j]=b.vy-R()*grav;}}
+  for(let k=0;k<b.draw.length;k++){const i=b.di[k];if(!b.on[i])continue;const p=axis?X[i]:Y[i];if(abs(p-at)<=1&&R()<.22){const j=b.draw[k];if(F[j]!==2||B[j]!==b.id)continue;b.on[i]=0;F[j]=0;VX[j]=b.vx+(R()-.5)*2.4;VY[j]=b.vy-R()*grav;}}
+  for(let k=0;k<b.draw.length;k++){const j=b.draw[k];if(!b.on[b.di[k]]&&F[j]===2&&B[j]===b.id){T[j]=0;F[j]=0;wake(j);}} /* it may have been shown twice */
   heard('snap',b.x,b.y,Math.sqrt(b.live),b.t[0]);shake=Math.min(6,shake+Math.sqrt(b.m)*.02);separate(b,side);return true;}
 
 // air shut in between a piece and a liquid presses on the piece as well, and a vacuum there holds it back
@@ -540,7 +543,10 @@ function crowd(b,lot){if(CRM===null||CRM.length!==NC){CRQ=new Int32Array(NC);CRP
   /* what it sets moving it has to push: the momentum comes out of the piece */
   if(fast&&M){const q=1/(1+1.1*M/b.m);b.vx*=q;b.vy*=q;}
   return done;}
-function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const old=mkN,nw=mkN+1,core=rust&&fits(b)&&!b.net;let gs=[],is=[],cov=[],vac=[];const fluid=[];
+// a grain that was knocked out of a piece, burnt or taken since it was last drawn is no longer part of it: drawing it again would make it twice
+function shed(b){let k=-1;const d=b.draw;for(let q=0;q<d.length;q++)if(F[d[q]]!==2||!T[d[q]]||B[d[q]]!==b.id){k=q;break;}if(k<0)return true;const has=new Uint8Array(b.n),keep=[],di=[],out=[];for(let q=0;q<d.length;q++){const g=d[q];if(F[g]===2&&T[g]&&B[g]===b.id){has[b.di[q]]=1;keep.push(g);di.push(b.di[q]);}else out.push(b.di[q]);}
+  let n=0;for(const i of out)if(b.on[i]&&!has[i]){b.on[i]=0;n++;}b.draw=Int32Array.from(keep);b.di=Int32Array.from(di);if(n){if(n>=b.live){bod.delete(b.id);return false;}pull2(b);props(b);}return true;}
+function redraw(b){if(!b.net&&!shed(b))return;b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const old=mkN,nw=mkN+1,core=rust&&fits(b)&&!b.net;let gs=[],is=[],cov=[],vac=[];const fluid=[];
   if(core){tell();lay(b,'t','a','k','l','c','on','draw','di','G');RS.lift(b.draw.length,b.id);unlay(b,'t','a','k','l','c');RS.place(b.n,b.draw.length,b.id,b.w,b.h,0,old,b.x,b.y,c,s,b.cx,b.cy);
     gs=DNEW.slice(0,NUM[64]);is=DNI.slice(0,NUM[64]);cov=DCOV.slice(0,NUM[65]);vac=DVAC.slice(0,NUM[66]);b.hid=NUM[67];b.lo=NUM[68];b.hi=NUM[69];}
   else{pull2(b);for(const g of b.draw)if(F[g]===2&&B[g]===b.id)MK[g]=old;
@@ -555,7 +561,7 @@ function redraw(b){b.hid=0;const c=Math.cos(b.th),s=Math.sin(b.th);mkN+=2;const 
     if(MK[g]!==old){if(solidFor(x,y,b.id)&&!loose(g)){b.hid++;continue;}cov.push(g);}
     MK[g]=nw;gs.push(g);is.push(i);if(x<b.lo)b.lo=x;if(x>b.hi)b.hi=x;}}}
   b.lost=b.live-gs.length;
-  if(!gs.length){if(b.x>=0&&b.x<W&&b.y>=0&&b.y<Hh)unhide(b); /* covered all over by other things, not gone from the world: its grains come out at the nearest open spot */for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;if(edges){T[g]=0;K[g]=AMB[g/W|0];}}bod.delete(b.id);return;}
+  if(!gs.length){if(b.y<0&&b.live<600&&!(edges&1)){pull2(b);for(const g of b.draw)if(F[g]===2&&B[g]===b.id){put(g,0,AMB[g/W|0]);F[g]=0;B[g]=0;wake(g);}for(let i=0;i<b.n;i++)if(b.on[i])embers.push({x:Math.max(.5,Math.min(W-.5,b.x+c*(b.lx[i]-b.cx)-s*(b.ly[i]-b.cy))),y:b.y+s*(b.lx[i]-b.cx)+c*(b.ly[i]-b.cy),vx:b.vx,vy:b.vy,t:b.t[i],a:b.a[i],w:b.l[i],k:b.k[i],l:900});bod.delete(b.id);return;} /* over the top of the map: it comes down again, as crumbs do */if(b.x>=0&&b.x<W&&b.y>=0&&b.y<Hh)unhide(b); /* covered all over by other things, not gone from the world: its grains come out at the nearest open spot */for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;if(edges){T[g]=0;K[g]=AMB[g/W|0];}}bod.delete(b.id);return;}
   if(!core)for(const g of b.draw)if(MK[g]===old){vac.push(g);MK[g]=0;}
   for(const g of cov)if(T[g]&&F[g]!==2)fluid.push([T[g],K[g],L[g],C[g],A[g],stateOf(T[g],K[g],g)===2,loose(g)?g:-1,MELT[g]]);
   if(core)RS.stampit(gs.length,vac.length,b.id);else{for(const g of vac){T[g]=0;MELT[g]=0;F[g]=0;B[g]=0;C[g]=0;L[g]=0;VX[g]=VY[g]=0;K[g]=airK();}
@@ -668,7 +674,7 @@ function chunks(){tell();
       for(let z=0;z<n;z++){if(z&&z%leg===0){redraw(b);if(!bod.has(b.id)||mpHit(b,b.vx*leg/n,b.vy*leg/n))break;} /* a fast piece pushes aside what is in its way several times a step */b.x+=b.vx/n;b.y+=b.vy/n;b.th+=b.om/n;if(sp>1.2&&bore(b,torn)&&Math.hypot(b.vx,b.vy)<.5)hitV=Math.max(hitV,1);let c=touches(b);if(grind(b,c))c=touches(b);c=goesIn(b,c);if(!c.length)continue;l=c;
         const deep=c.filter(p=>p.deep&&(!p.y||p.y>=SOFTY||b.stuck));if(deep.length){let nx=0,ny=0;for(const p of deep){nx+=p.nx;ny+=p.ny;}const m=Math.hypot(nx,ny);if(m>.1){b.x+=nx/m*.3;b.y+=ny/m*.3;}}
         {const e0=kinE(b);b.thud=0;const h=solve(b,c,parts2),v=Math.max(h,b.thud,b.dug);hitV=Math.max(hitV,h);if((hitV>.9||v>.9)&&!punch(b,c,parts2)&&v>1.2)crater(b,c,e0-kinE(b),v);}dug=Math.max(dug,b.dug);}
-      if(bod.has(b.id)){const over=b.hid>2+b.live*.002&&!b.gives&&yieldOf(b.t[heart(b)],b.k[heart(b)])<SOFTY;if(b.bent&&b.lost>4+b.live*.01&&yieldOf(b.t[heart(b)],b.k[heart(b)])<SOFTY){pull2(b);bake(b);b.draw=b.draw.filter((g,q)=>b.on[b.di[q]]);b.di=b.di.filter(i=>b.on[i]);}if(b.gives||over){pull2(b);mould(b,l);if(b.gives)b.still=0;}}if(bod.has(b.id))redraw(b);if(torn.size)reforge(torn);if(!bod.has(b.id))continue;
+      if(bod.has(b.id)){const over=l.length&&b.hid>2+b.live*.002&&!b.gives&&yieldOf(b.t[heart(b)],b.k[heart(b)])<SOFTY;if(b.bent&&b.lost>4+b.live*.01&&yieldOf(b.t[heart(b)],b.k[heart(b)])<SOFTY){pull2(b);bake(b);b.draw=b.draw.filter((g,q)=>b.on[b.di[q]]);b.di=b.di.filter(i=>b.on[i]);}if(b.gives||over){pull2(b);mould(b,l);if(b.gives)b.still=0;}}if(bod.has(b.id))redraw(b);if(torn.size)reforge(torn);if(!bod.has(b.id))continue;
       if(b.gives){const p=l.find(p=>p.gave&&p.o&&bod.get(p.o.id)===p.o&&p.j>=0&&T[p.j]===b.t[p.i]&&COLDW.has(T[p.j]));if(p){coldWeld(b,p.o);continue;}}}
     {const v=Math.max(hitV,dug*.8,b.thud*.7);b.hush=(b.hush||0)*.97;if(v>.35+b.hush&&b.live>5&&l.length){b.hush=v;const p=l.find(p=>!!p.soft===(dug*.8>hitV))||l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});}
       if(dug>1.2&&hitV<=.9)shake=Math.min(6,shake+Math.sqrt(b.m)*dug*.008);}
@@ -678,7 +684,7 @@ function chunks(){tell();
     if(hitV>.9){const e=b.m*hitV*hitV;for(const p of l){if(p.j<0)continue;if(T[p.j]===VIB){soft=true;L[p.j]=Math.min(3000,L[p.j]+e/l.length*.5);}else if(T[p.j]&&!F[p.j]){VX[p.j]+=(R()-.5)*hitV*1.6;VY[p.j]-=hitV*R()*.4*grav;}}
       if(vib>=0&&F[vib]===2){L[vib]=Math.min(3000,L[vib]+e*.3);soft=true;}
       shake=Math.min(6,shake+Math.sqrt(b.m)*hitV*.012);
-      if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){heard('shatter',b.x,b.y,Math.sqrt(b.live));for(const g of b.draw)if(F[g]===2&&B[g]===b.id){F[g]=0;VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}bod.delete(b.id);continue;}}
+      if(hitV>2.6&&!soft&&FRAG.has(b.t[b.on.indexOf(1)])){heard('shatter',b.x,b.y,Math.sqrt(b.live));const own=[...b.draw].filter(g=>F[g]===2&&B[g]===b.id);crumble(b);for(const g of own)if(T[g]&&!F[g]){VX[g]=b.vx+(R()-.5)*hitV;VY[g]=-hitV*R()*.4*grav;}continue;}}
     const rung=ripOn&&b.wave*SHOCK>2250&&(tick+b.id)%2===0; // a wave is through a beam in a few steps, so look more often while one is
     if(l.length&&!b.cool&&(hitV>.9||heavy||rung)){if(b.pile)b.load.push(...b.pile);pull2(b); /* how hot it is now */stress(b,l,soft?0:Math.min(5,Math.max(0,hitV-.3)*1.1));}
   }
