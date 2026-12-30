@@ -63,8 +63,8 @@ function settle(p,x,y){x|=0;y|=0;
   return false;}
 // matter and antimatter turn into pure energy; two rays back to back so that nothing is left over in any direction
 function vanish(p,i,x,y){const a=R()*6.283;launch(x,y,1,a);launch(x,y,1,a+Math.PI);warm(i);wake(i);
-  if(p.one){launch(x,y,9);K[i]=Math.min(12000,K[i]+(T[i]?300:60));return false;} /* one from a beam is a single particle: it heats what it hits, but takes no whole grain with it */
-  if(p.k===8){launch(x,y,9);launch(x,y,9);K[i]=Math.min(12000,K[i]+2500);if(T[i]&&T[i]!==WALL&&R()<.5)put(i,FIRE,2600);for(let q=0;q<4;q++)shoot(x,y,3);}else K[i]+=60;return false;}
+  if(p.one){launch(x,y,9);K[i]=Math.min(KTOP,K[i]+(T[i]?300:60));return false;} /* one from a beam is a single particle: it heats what it hits, but takes no whole grain with it */
+  if(p.k===8){launch(x,y,9);launch(x,y,9);K[i]=Math.min(KTOP,K[i]+2500);if(T[i]&&T[i]!==WALL&&R()<.5)put(i,FIRE,2600);for(let q=0;q<4;q++)shoot(x,y,3);}else K[i]+=60;return false;}
 // a graviton passes through everything and pulls what is loose
 function tug(p){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.y<0||p.x>=W||p.y>=Hh)return false;const X=p.x|0,Y=p.y|0,hit=new Set(),r=5;
   for(let b=Math.max(0,Y-r);b<=Math.min(Hh-1,Y+r);b++)for(let a=Math.max(0,X-r);a<=Math.min(W-1,X+r);a++){const i=b*W+a,t=T[i];if(!t||F[i]===1)continue;const dx=p.x-a-.5,dy=p.y-b-.5,d=Math.hypot(dx,dy);if(d>r)continue;const f=.22/(1+d*.4);

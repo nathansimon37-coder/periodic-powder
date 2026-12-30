@@ -83,7 +83,7 @@ fn repress() { let n = PW() * PH2(); let calm = tick() < NUMV(133); let (w, h, p
       if k <= bo.min(bn) - z || k >= bo.max(bn) + z { continue; } let mut r;
       if bo - bn > 3.0 && k <= bo - z { let part = q * (k - bn + z) / ((q + v) * 2.0 * z); r = if R() < part { bn + z } else { bn - z }; }
       else { let e = q * k + v * (k - bo + z).max(0.0).min(2.0 * z); let e0 = q * (bn - z); let e1 = e0 + (q + v) * 2.0 * z; r = if e <= e0 { e / q } else if e >= e1 { (e - v * 2.0 * z) / q } else { bn - z + (e - e0) / (q + v) }; }
-      if r > 15000.0 { r = 15000.0; } if r < 1.0 { r = 1.0; } K.s(i, r); wake(i); warm(i); } } } }
+      if r > 1e7 { r = 1e7; } if r < 1.0 { r = 1.0; } K.s(i, r); wake(i); warm(i); } } } }
 #[no_mangle] pub extern "C" fn heat() { repress(); let airC = if AIRM() != 0.0 { 0.045 } else { 0.0 }; let AQ = 0.25; let (w, h, tw) = (W(), H(), TW()); let flowing = vflowing() != 0.0; let FIRE = vFIRE() as i32; let (gr, tk) = (grav(), tick() as i32);
   for y in 0..h { let row = (y >> 4) * tw; let up = y > 15 && (y & 15) == 0; for a in 0..tw { let t0 = row + a; if !(HRUN.g(t0) != 0 || a > 0 && HRUN.g(t0 - 1) != 0 || up && HRUN.g(t0 - tw) != 0) { continue; }
     let e = w.min((a << 4) + 16) + y * w; for i in y * w + (a << 4)..e { let t = T.g(i); QH.s(i, if t != 0 { capAt(t, K.g(i), CI.g(i)) } else { AQ }); let (lo, hi) = between(t, K.g(i), CI.g(i)); QLO.s(i, lo); QHI.s(i, hi); } } }
@@ -94,7 +94,7 @@ fn repress() { let n = PW() * PH2(); let calm = tick() < NUMV(133); let (w, h, p
       if t != 0 && !last && gr != 0.0 && (x + y + tk) & 1 != 0 && T.g(i + w) == t { let j = i + w; let d = (K.g(j) as f64 - k) * gr; if d > 0.5 && stateOf(t, k, i) == 2 && stateOf(t, K.g(j), j) == 2 && runny(t, k) > 0.5 { let v = K.g(j); K.s(j, k); k = v; } }
       if t == 0 && !last && gr != 0.0 && (x + y + tk) & 1 != 0 && T.g(i + w) == 0 && SHUT.g(CI.g(i)) != 0 { let j = i + w; if (K.g(j) as f64 - k) * gr > 1.0 { let v = K.g(j); K.s(j, k); k = v; } }
       if t == 0 { if SHUT.g(CI.g(i)) == 0 { k += (amb + (if flowing { TF.g(CI.g(i)) } else { 0.0 }) - k) * 0.06; } } else if flowing && PH.g(t) == 3 && t != FIRE { let h = TF.g(CI.g(i)); if h > 2.0 || h < -2.0 { k += (amb + h - k) * 0.05; } }
-      let g = k - k0; if g > m { m = g; } else if -g > m { m = -g; } K.s(i, if k > 15000.0 { 15000.0 } else if k < 1.0 { 1.0 } else { k }); }
+      let g = k - k0; if g > m { m = g; } else if -g > m { m = -g; } K.s(i, if k > 1e7 { 1e7 } else if k < 1.0 { 1.0 } else { k }); }
     if m > 0.04 { HA.s(tl, 10); } } } }
 
 // heat as light, see radiate in the page

@@ -27,7 +27,7 @@ spec('SING',(i,x,y)=>{if(!L[i])L[i]=60+(R()*50|0);let left=L[i]%1024,ate=L[i]/10
   if(AIRM){const a=x>>2,b=y>>2,to=-Math.min(.95,left/110);for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const p=a+u,q=b+v;if(p<0||q<0||p>=PW||q>=PH2)continue;const c=q*PW+p;if(!BLK[c]&&AP[c]>to)AP[c]+=.1*(to-AP[c]);}}
   for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a,t=T[n];if(!t||unmoved(t)||R()>1/3)continue;
     if(t===SING&&L[n]%1024>10){const o=L[n]%1024;if(left+o>255)continue;left+=o;ate+=L[n]/1024|0;}else if(left+3>255){if(t!==SING&&R()<.001){put(n,SING,K[n]);L[n]=60+(R()*50|0);}continue;}else{left+=3;ate++;}
-    K[i]=Math.min(15000,K[i]+K[n]);T[n]=0;F[n]=0;L[n]=0;A[n]=0;C[n]=0;wake(n);}
+    K[i]=Math.min(KTOP,K[i]+K[n]);T[n]=0;F[n]=0;L[n]=0;A[n]=0;C[n]=0;wake(n);}
   L[i]=left+1024*Math.min(16000,ate);});
 function singEnd(i,x,y,ate){const k=Math.min(7500,K[i]);T[i]=0;L[i]=0;const c=CI[i];if(AIRM)for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const p=(x>>2)+u,q=(y>>2)+v;if(p>=0&&q>=0&&p<PW&&q<PH2&&!BLK[q*PW+p])AP[q*PW+p]=Math.min(240,AP[q*PW+p]+ate);}
   const n=Math.min(700,ate>255?700:Math.ceil((ate/8)**2*Math.PI));for(let z=0;z<n;z++)launch(x,y,[11,0,4][R()*3|0]);const r=Math.min(6,Math.sqrt(ate)/3|0);for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)if(a*a+b*b<=r*r&&x+a>=0&&y+b>=0&&x+a<W&&y+b<Hh){const j=(y+b)*W+x+a;if(!T[j]){put(j,PLAS,Math.max(4000,k));wake(j);}}

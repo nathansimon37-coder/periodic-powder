@@ -574,7 +574,7 @@ const pull=(x,y,rad,rays,grip,eat)=>{for(let q=0;q<rays;q++){const a=R()*6.283,d
 // a hole's mass sets its horizon; it swallows whatever is inside, grows on what it eats and slowly evaporates
 /* Black and white holes behave as in The Powder Toy. Every cell of a black hole has a pull of its own, so a bigger one pulls harder. What moves into it is gone, and half of its heat stays behind. It never dies. A white hole pushes just as hard, and the only thing it swallows is anti-air. */
 const swallow=(i,x,y,only)=>{wake(i);for(let d=0;d<8;d++){const a=x+DX[d],b=y+DY[d];if(a<0||b<0||a>=W||b>=Hh)continue;const n=b*W+a,t=T[n];if(!t||F[n]===1||FIX[t]||t===HOLE||t===WALL||only&&t!==only)continue;
-    K[i]=only?Math.max(0,K[i]-Math.max(0,15000-K[n])/2):Math.min(15000,K[i]+K[n]/2);T[n]=0;F[n]=0;C[n]=0;L[n]=0;A[n]=0;K[n]=airK();VX[n]=VY[n]=0;wake(n);}holeCells.push(i);return true;};
+    K[i]=only?Math.max(0,K[i]-Math.max(0,15000-K[n])/2):Math.min(KTOP,K[i]+K[n]/2);T[n]=0;F[n]=0;C[n]=0;L[n]=0;A[n]=0;K[n]=airK();VX[n]=VY[n]=0;wake(n);}holeCells.push(i);return true;};
 let holeCells=[],holeKey=-1,holeGone=[];
 spec('HOLE',(i,x,y)=>swallow(i,x,y,0));spec('WHITE',(i,x,y)=>swallow(i,x,y,I.ANAR));
 // for the picture and for light passing by: the cells that hang together are one hole, a long one is a row of round ones
@@ -728,7 +728,7 @@ function repress(){const calm=tick<calmTill;for(let c=0;c<LP.length;c++){const o
   for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(!t||t===I.REFR||PH[t]||!LV[t])continue;const v=LV[t],k=K[i],z=WB[t],q=HCV[t],ql=SB[t]*Math.min(o,p);if((k+z)*(1-(ql>.41?.41:ql))<=BL[t])continue;const bo=boilAt(t,o),bn=boilAt(t,p);if(k<=Math.min(bo,bn)-z||k>=Math.max(bo,bn)+z)continue;let r;
     if(bo-bn>3&&k<=bo-z){const part=q*(k-bn+z)/((q+v)*2*z);r=R()<part?bn+z:bn-z;}
     else{const e=q*k+v*Math.min(2*z,Math.max(0,k-bo+z)),e0=q*(bn-z),e1=e0+(q+v)*2*z;r=e<=e0?e/q:e>=e1?(e-v*2*z)/q:bn-z+(e-e0)/(q+v);}
-    K[i]=Math.max(1,Math.min(15000,r));wake(i);warm(i);}}}
+    K[i]=Math.max(1,Math.min(KTOP,r));wake(i);warm(i);}}}
 function heat(){NUM[133]=calmTill;if(rust){tell();RS.heat();return;} // energy flows with conductivity; each cell's temperature moves by energy / heat capacity
   repress();airC=AIRM?.045:0;const AQ=.25;/* outdoor air is always stirred a little; shut in, it insulates, and what it carries by moving is worked out below */const Q=heatCap;
   for(let y=0;y<Hh;y++){const row=(y>>4)*TW,up=y>15&&!(y&15);for(let a=0;a<TW;a++){const t0=row+a,on=HRUN[t0]||a&&HRUN[t0-1]||up&&HRUN[t0-TW];if(!on)continue;const e=Math.min(W,(a<<4)+16)+y*W;for(let i=y*W+(a<<4);i<e;i++){const t=T[i];Q[i]=t?capAt(t,K[i],CI[i]):AQ;between(i);}}}
@@ -740,13 +740,13 @@ function heat(){NUM[133]=calmTill;if(rust){tell();RS.heat();return;} // energy f
       if(t&&!last&&grav&&(x+y+tick)&1&&T[i+W]===t){const j=i+W,d=(K[j]-k)*grav;if(d>.5&&stateOf(t,k,i)===2&&stateOf(t,K[j],j)===2&&runny(t,k)>.5){const v=K[j];K[j]=k;k=v;}}
       if(!t&&!last&&grav&&(x+y+tick)&1&&!T[i+W]&&SHUT[CI[i]]){const j=i+W;if((K[j]-k)*grav>1){const v=K[j];K[j]=k;k=v;}} // so does hot air in a closed space
       if(!t){if(!SHUT[CI[i]])k+=(amb+(flowing?TF[CI[i]]:0)-k)*.06;}/* air shut in by walls can only lose its heat through them */else if(flowing&&PH[t]===3&&t!==FIRE){const h=TF[CI[i]];if(h>2||h<-2)k+=(amb+h-k)*.05;}const g=k-k0;if(g>m)m=g;else if(-g>m)m=-g;
-      K[i]=k>15000?15000:k<1?1:k;}
+      K[i]=k>KTOP?KTOP:k<1?1:k;}
     if(m>.04)HA[tl0]=10;}}
 }
 /* Heat also travels as light. Everything hot sends it out in straight lines, with the fourth power of its temperature, and it crosses air, gas and empty space until something takes it in. What the hot grain loses
    the other one gets, to the last bit. Each step one surface grain in two, picked at random, sends out two steps' worth in one direction. Bare metal sends out and takes in less than half of what
    soot or stone does; what it does not take in bounces off. Window glass lets the light of something white-hot through, but stops the warmth of what only glows red. */
-const EMI=new Float32Array(N),SOOTY=new Float32Array(N)/* flames of oil and wax are full of glowing soot and send out far more heat than a clean gas flame */,RADK=3.5e-11,seeThru=j=>T[j]===0||stateOf(T[j],K[j],j)===3;
+const KTOP=1e7;/* only a guard for the arithmetic: what holds heat down is glow, see glowDown */const EMI=new Float32Array(N),SOOTY=new Float32Array(N)/* flames of oil and wax are full of glowing soot and send out far more heat than a clean gas flame */,RADK=3.5e-11,seeThru=j=>T[j]===0||stateOf(T[j],K[j],j)===3;
 function emits(){for(const m of M)if(m){const t=m.id;EMI[t]=t===I.HSW?0:t===I.MIRR||t===I.BESK?.02:t===47||t===79?.04:t===13?.08:t===29?.1:t===FIRE?.12:t===PLAS?.05:METAL[t]?.45:.92;DOUS[t]=[WATER,I.BRINE,I.FIZZ,I.DWAT,I.SOPW].includes(t)?2:t===VAPR||t===CLOUD?4:IG[t]&&!METAL[t]&&!EX[t]&&t!==FIRE&&PH[t]!==3?1:0;SOOTY[t]=t===I.OIL?.45:VB[t]&&!/thanol/i.test(m.name||'')||METAL[t]&&IG[t]?.3:0;/* burning metal glows with white-hot oxide */}const d=new Float64Array(MEMO.buffer,MAP.at.RAYD,128);for(let q=0;q<64;q++){const a=(q+.5)/64*6.283185307179586;d[q*2]=Math.cos(a);d[q*2+1]=Math.sin(a);}}
 function radiate(){if(rust){RS.radiate(RADK);return;}const D=new Float64Array(MEMO.buffer,MAP.at.RAYD,128);
   for(let y=0;y<Hh;y++){const row=(y>>4)*TW;for(let a=0;a<TW;a++){const tl=row+a;if(!HRUN[tl])continue;const x1=Math.min(W,(a<<4)+16);for(let x=a<<4,i=y*W+x;x<x1;x++,i++){const k=K[i];if(k<480)continue;const t=T[i];if(!t||!(EMI[t]>0))continue;
@@ -952,7 +952,7 @@ const eachPen=f=>{for(let b=-Math.floor(bh);b<=Math.ceil(bh);b++)for(let a=-Math
 const pen=()=>{const k=shape+bw+','+bh;if(k!==penKey){penKey=k;penPath=[];const x0=-Math.floor(bw),x1=Math.ceil(bw),y0=-Math.floor(bh),y1=Math.ceil(bh),on=(a,b)=>a>=x0&&a<=x1&&b>=y0&&b<=y1&&inBrush(a,b);eachPen((a,b)=>{if(!on(a-1,b))penPath.push(a,b,a,b+1);if(!on(a+1,b))penPath.push(a+1,b,a+1,b+1);if(!on(a,b-1))penPath.push(a,b,a+1,b);if(!on(a,b+1))penPath.push(a,b+1,a+1,b+1);});}return penPath;};
 function paint(i,x,y,erase,thin){if(goal&&!goalLets(i,x,y,erase))return;const t=partOf(sel); // one cell
   if(erase||tool==='erase'){put(i,0,airK());return;}
-  if(tool==='hot'){const q=T[i]?Math.min(2.5,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.min(12000,K[i]+(K[i]*.03+25)*q);return;}
+  if(tool==='hot'){const q=T[i]?Math.min(2.5,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.min(KTOP,K[i]+(K[i]*.03+25)*q);return;}
   if(tool==='cold'){const q=T[i]?Math.min(2,2.4/capAt(T[i],K[i],CI[i])):1;K[i]=Math.max(1,K[i]-(K[i]*.04+6)*q);return;}
   if(tool==='gin'||tool==='gout')return;
   if(tool==='blow'||tool==='suck'){pump(i,tool==='blow'?1:-1);return;}

@@ -25,7 +25,7 @@ function slopeAt(j,dx,dy,same){let n=slopes.get(j);if(n===undefined){const x=j%W
 let las=[],lasNow=[],lines=[],spots=[],lasSee=new Map(),lasBody=null,rayN=0,lasWhite=false;
 // one color of one ray. e: how much of the beam is left in it
 function ray(x,y,dx,dy,q,e,lv,warmIt,deep,med){if(rayN++>260)return;let pts=[x,y],skip=0,skipM=false,far=0;const done=()=>{if(pts.length>3)lines.push({p:pts,q,e,lv,w:lasWhite});},heat=LHEAT[lv];
-  const hot=(j,f)=>{if(!warmIt||HARD[T[j]]&&T[j]!==I.VIB)return;if(T[j]===I.VIB){L[j]=Math.min(3000,L[j]+heat*f*.1);return;}const c=capAt(T[j],K[j],CI[j]),g=heat*f*Math.min(2.5*c,2.4);if(g<.002*c)return;K[j]=Math.min(9000,gain(T[j],K[j],g,CI[j]));warm(j);wake(j);};
+  const hot=(j,f)=>{if(!warmIt||HARD[T[j]]&&T[j]!==I.VIB)return;if(T[j]===I.VIB){L[j]=Math.min(3000,L[j]+heat*f*.1);return;}const c=capAt(T[j],K[j],CI[j]),g=heat*f*Math.min(2.5*c,2.4);if(g<.002*c)return;K[j]=Math.min(KTOP,gain(T[j],K[j],g,CI[j]));warm(j);wake(j);};
   let lx=-99,ly=0,creep=0;const turn=()=>{creep=Math.hypot(x-lx,y-ly)<5?creep+1:0;lx=x;ly=y;return creep>5;}; // a ray that skims a slanting face would climb down its steps cell by cell: it is spent there
   for(let n=0,turns=0;n<W+Hh<<2&&turns<60;n++){
     const cx=Math.floor(x+dx*1e-4),cy=Math.floor(y+dy*1e-4);if(cx<0||cy<0||cx>=W||cy>=Hh){pts.push(x,y);return done();}
