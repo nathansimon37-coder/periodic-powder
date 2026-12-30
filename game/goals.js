@@ -44,7 +44,7 @@ const GOALS={
   scene(o){gland();o.sum=0;const was=[buildSel,mouse.x,mouse.y];buildSel='Power plant';mouse.x=goal.x+140;mouse.y=goal.y-56;placeBuild();[buildSel,mouse.x,mouse.y]=was;o.fuel=0;gscan(0,-116,240,2,i=>{if(T[i]===I.UOX)o.fuel++;});},
   tick(o){o.sum+=(o.last===undefined?0:Math.max(0,watts-o.last))+0;o.last=watts;if(o.t===1800){gscan(0,-116,240,2,i=>{if(T[i]===I.SWCH)L[i]=0;});say('The pump has failed');msgT=240;}if(o.t%30===0){let n=0;gscan(0,-116,240,2,i=>{if(T[i]===I.UOX&&F[i]===1)n++;});if(n<o.fuel*.97)return[0,'The core is melting.'];}
    if(o.t>=7200){const s=o.sum>=o.g.need[2]?3:o.sum>=o.g.need[1]?2:o.sum>=o.g.need[0]?1:0;return[s,`${Math.round(o.sum).toLocaleString('en')} units of electricity.`];}},
-  need:[40000,54000,70000],show:o=>`Electricity so far: ${Math.round(o.sum).toLocaleString('en')}. Stars at ${o.g.need.map(v=>v.toLocaleString('en')).join(', ')}. ${Math.max(0,Math.ceil((7200-o.t)/60))} s left`},
+  need:[100000,250000,450000],show:o=>`Electricity so far: ${Math.round(o.sum).toLocaleString('en')}. Stars at ${o.g.need.map(v=>v.toLocaleString('en')).join(', ')}. ${Math.max(0,Math.ceil((7200-o.t)/60))} s left`},
  'Chemistry':{about:'Make what is ordered from the elements given.',live:true,tools:['spark','hot','cold'],budget:1000,zone:[60,-100,180,0],
   how:'Pour, mix, heat, cool or spark. Everything reacts as it does anywhere else in the game. The more of the product you have at once, the more stars.',
   scene(o){gland();const q=o.order=ORDERS[(goalDone.order=((goalDone.order??-1)+1)%ORDERS.length)];o.mats=q.mats;o.most=0;gset(76,-60,80,0,'GLASS',1);gset(160,-60,164,0,'GLASS',1);gset(76,-4,164,0,'GLASS',1);},

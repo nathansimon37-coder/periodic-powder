@@ -30,9 +30,9 @@ const blade=(i,x,y,q)=>{const a=x+DX[q],b=y+DY[q];if(a<0||b<0||a>=W||b>=Hh)retur
   if(T[j]===TURB){const m=(L[i]+L[j])*.5;L[i]=L[j]=m;}
   else if(gassy(j)||steamy(j)){const p1=PT[CI[j]],e=p1>atm*.05?through(i,TURB,i-j):-1;
     if(e>=0&&gassy(e)){const p2=Math.max(.03,PT[CI[e]]);if(p1>p2*1.03&&R()<(p1-p2)/p1*1.5){const s=drawn(j,DX[q],DY[q]),o=s<0?-1:jet(e,-DX[q],-DY[q]);if(o>=0){
-      const w=Math.min(40,38*Math.log(p1/p2)),got=Math.min(w,Math.max(0,K[s]-330)*.6);K[s]-=got;L[i]+=got;watts+=got;swap(s,o);wake(s);wake(o);warm(o);
+      const w=Math.min(40,38*Math.log(p1/p2)),got=Math.min(w,Math.max(0,K[s]-330)*.6);K[s]=gain(WATER,K[s],-got*HCV[WATER],CI[s]);L[i]+=got;/* steam that turns wet in the wheel gives up its hidden heat as well */watts+=got;swap(s,o);wake(s);wake(o);warm(o);
       const v=Math.min(1.5,(p1-p2)*.2);AP[CI[j]]-=v;AP[CI[e]]+=v;}}}} // what leaves makes room, so more is drawn after it, and it blows out on the far side
-  else if(L[i]>JOLT&&FED[T[j]]&&!C[j]&&feed(i,j)){C[j]=4;L[i]-=JOLT;}
+  else if(L[i]>JOLT&&FED[T[j]]&&!C[j]&&T[j]!==I.STEEL&&T[j]!==I.STAIN/* the casing is insulated: current in the wall of a boiler would split its water into hydrogen and oxygen */&&feed(i,j)){C[j]=4;L[i]-=JOLT;}
   };
 spec('TURB',(i,x,y)=>{wake(i);for(let q=0;q<4;q++)blade(i,x,y,q);L[i]*=.9995;if(K[i]>1750)put(i,I.STEEL,K[i]);return true;});
 /* A radiator stands for the cooling tower outside: it gives its heat to the open air */

@@ -49,6 +49,18 @@ pub const SEED: usize = VARS + 2048;
 #[inline(always)] pub fn coAt(t: i32, k: f64, c: i32, air: f64) -> f64 { if t != 0 { if t == vWATER() as i32 && k > 374.0 && k > boilAt(t, LP.g(c)) + WB.g(t) { 0.015 } else { CO.g(t) } } else if SHUT.g(c) != 0 { air * 0.02 } else { air } }
 #[inline(always)] pub fn capAt(t: i32, k: f64, c: i32) -> f64 { let mut q = HCV.g(t); if PH.g(t) != 0 { return q; } let a = k - ML.g(t); let w = WM.g(t); if a > -w && a < w { q += LF.g(t); }
   let e = k - boilAt(t, LP.g(c)); let z = WB.g(t); if e > -z && e < z { q += LV.g(t); } q }
+// the marks where the heat a grain takes per degree changes: where it starts and ends melting, and where it starts and ends boiling
+fn marks(t: i32, c: i32) -> [f64; 4] { let (m, w, b, z) = (ML.g(t), WM.g(t), boilAt(t, LP.g(c)), WB.g(t)); [m - w, m + w, b - z, b + z] }
+fn between(t: i32, k: f64, c: i32) -> (f64, f64) { if t == 0 || PH.g(t) != 0 { return (-1e30, 1e30); } let (mut lo, mut hi) = (-1e30, 1e30); /* most are nowhere near boiling, and need no division to know */ let q = SB.g(t) * LP.g(c); if (k + WB.g(t) + 50.0) * (1.0 - if q > 0.41 { 0.41 } else { q }) <= BL.g(t) { let (m, w) = (ML.g(t), WM.g(t)); hi = k + 50.0; for e in [m - w, m + w] { if e <= k && e > lo { lo = e; } if e >= k && e < hi { hi = e; } } return (lo, hi); }
+  for e in marks(t, c) { if e <= k && e > lo { lo = e; } if e >= k && e < hi { hi = e; } } (lo, hi) }
+// give a grain an amount of heat, or take it away (q below zero), and say how hot that leaves it. Melting and boiling are paid for in full, however big the jump
+pub fn gain(t: i32, k: f64, q: f64, c: i32) -> f64 { if t == 0 { return k + q / 0.25; } let h = HCV.g(t); if PH.g(t) != 0 { return k + q / h; } let e = marks(t, c); let up = q > 0.0; let (mut k, mut q) = (k, q);
+  for _ in 0..5 { let within = |a: f64, b: f64| if up { k >= a && k < b } else { k > a && k <= b }; let cap = h + if within(e[0], e[1]) { LF.g(t) } else { 0.0 } + if within(e[2], e[3]) { LV.g(t) } else { 0.0 };
+    let mut to = if up { 1e30 } else { -1e30 }; for v in e { if up { if v > k && v < to { to = v; } } else if v < k && v > to { to = v; } } let d = q / cap; if (if up { k + d <= to } else { k + d >= to }) { return k + d; } q -= cap * (to - k); k = to; } k + q / h }
+// Two grains trade an amount of heat where at least one passes a mark. A grain that just finishes boiling takes far less per degree from there on, so the amount is cut down
+// until neither ends up on the far side of the other: heat never makes anything hotter than what it came from
+#[allow(clippy::too_many_arguments)] fn trade(t: i32, k: f64, c: i32, u: i32, kj: f64, e: i32, f0: f64, own: f64) -> (f64, f64) { let mut f = f0;
+  for _ in 0..12 { let a = gain(t, k, -f * own, c); let b = gain(u, kj, f, e); if (if k > kj { a >= b } else { a <= b }) { return (a, b); } f *= 0.5; } (k, kj) }
 #[inline(always)] pub fn wake(i: i32) { let t = CT.g(CI.g(i)); AW.s(t, 30); if WETT.g(T.g(i)) != 0 { LQ.s(t, 1); } }
 #[inline(always)] pub fn warm(i: i32) { HA.s(CT.g(CI.g(i)), 12); }
 // only for what the callers here need: smoke and the like
@@ -61,13 +73,22 @@ pub fn put(i: i32, t: i32, k: f64) { if WETT.g(t) != 0 { LQ.s(CT.g(CI.g(i)), 1);
     run.s(t, if v { 1 } else if (k + t * 5) % 8 == 0 { 2 } else { 0 }); t += 1; } }
   for t in 0..tw * th { if on.g(t) != 0 { on.s(t, on.g(t) - 1); } } }
 
-#[no_mangle] pub extern "C" fn heat() { let airC = if AIRM() != 0.0 { 0.045 } else { 0.0 }; let AQ = 0.25; let (w, h, tw) = (W(), H(), TW()); let flowing = vflowing() != 0.0; let FIRE = vFIRE() as i32; let (gr, tk) = (grav(), tick() as i32);
+// The boiling point follows the pressure. When that moves, a grain keeps the heat it has: let the pressure off a boiler and only as much of the hot water flashes into steam as it has heat to spare
+// for, some tenth of it, and the rest cools down to the new boiling point. LPO is the pressure each block had when this was last looked at
+fn repress() { let n = PW() * PH2(); let calm = tick() < NUMV(133); let (w, h, pw) = (W(), H(), PW()); let refr = vREFR() as i32;
+  for c in 0..n { let (o, p) = (LPO.g(c), LP.g(c)); if (p - o).abs() < 0.01 { continue; } LPO.s(c, p); if calm { continue; } let (a, b) = (c % pw, c / pw);
+    for y in b * 4..h.min(b * 4 + 4) { for x in a * 4..w.min(a * 4 + 4) { let i = y * w + x; let t = T.g(i); if t == 0 || t == refr || PH.g(t) != 0 { continue; } let v = LV.g(t); if v == 0.0 { continue; } let (k, z, q) = (K.g(i), WB.g(t), HCV.g(t)); let ql = SB.g(t) * o.min(p); if (k + z) * (1.0 - if ql > 0.41 { 0.41 } else { ql }) <= BL.g(t) { continue; } let (bo, bn) = (boilAt(t, o), boilAt(t, p));
+      if k <= bo.min(bn) - z || k >= bo.max(bn) + z { continue; } let mut r;
+      if bo - bn > 3.0 && k <= bo - z { let part = q * (k - bn + z) / ((q + v) * 2.0 * z); r = if R() < part { bn + z } else { bn - z }; }
+      else { let e = q * k + v * (k - bo + z).max(0.0).min(2.0 * z); let e0 = q * (bn - z); let e1 = e0 + (q + v) * 2.0 * z; r = if e <= e0 { e / q } else if e >= e1 { (e - v * 2.0 * z) / q } else { bn - z + (e - e0) / (q + v) }; }
+      if r > 15000.0 { r = 15000.0; } if r < 1.0 { r = 1.0; } K.s(i, r); wake(i); warm(i); } } } }
+#[no_mangle] pub extern "C" fn heat() { repress(); let airC = if AIRM() != 0.0 { 0.045 } else { 0.0 }; let AQ = 0.25; let (w, h, tw) = (W(), H(), TW()); let flowing = vflowing() != 0.0; let FIRE = vFIRE() as i32; let (gr, tk) = (grav(), tick() as i32);
   for y in 0..h { let row = (y >> 4) * tw; let up = y > 15 && (y & 15) == 0; for a in 0..tw { let t0 = row + a; if !(HRUN.g(t0) != 0 || a > 0 && HRUN.g(t0 - 1) != 0 || up && HRUN.g(t0 - tw) != 0) { continue; }
-    let e = w.min((a << 4) + 16) + y * w; for i in y * w + (a << 4)..e { let t = T.g(i); QH.s(i, if t != 0 { capAt(t, K.g(i), CI.g(i)) } else { AQ }); } } }
+    let e = w.min((a << 4) + 16) + y * w; for i in y * w + (a << 4)..e { let t = T.g(i); QH.s(i, if t != 0 { capAt(t, K.g(i), CI.g(i)) } else { AQ }); let (lo, hi) = between(t, K.g(i), CI.g(i)); QLO.s(i, lo); QHI.s(i, hi); } } }
   for y in 0..h { let row = (y >> 4) * tw; let amb = AMB.g(y); let last = y == h - 1; for a in 0..tw { let tl = row + a; if HRUN.g(tl) == 0 { continue; } let mut m = 0.0f64; let x1 = w.min((a << 4) + 16);
     for x in a << 4..x1 { let i = y * w + x; let t = T.g(i); let c = coAt(t, K.g(i), CI.g(i), airC); let mut k = K.g(i); let k0 = k; let qa = QH.g(i);
       if c != 0.0 { for (ok, j) in [(x < w - 1, i + 1), (!last, i + w)] { if ok { let d = k - K.g(j); if d != 0.0 { let u = T.g(j); let e = coAt(u, K.g(j), CI.g(j), airC); if e != 0.0 { let qb = QH.g(j); let lim = 0.35 * if qa < qb { qa } else { qb };
-        let mut f = (if c < e { c } else { e }) * 0.9; if c == 0.015 && e > c || e == 0.015 && c > e { let kj = K.g(j); if (if k < kj { k } else { kj }) < boilAt(vWATER() as i32, LP.g(CI.g(i))) - WB.g(vWATER() as i32) { let o = if c > e { c } else { e }; f = (if o < 0.3 { o } else { 0.3 }) * 0.9; } } if f > lim { f = lim; } f *= d; k -= f / qa; K.add(j, f / qb); } } } } }
+        let mut f = (if c < e { c } else { e }) * 0.9; if c == 0.015 && e > c || e == 0.015 && c > e { let kj = K.g(j); if (if k < kj { k } else { kj }) < boilAt(vWATER() as i32, LP.g(CI.g(i))) - WB.g(vWATER() as i32) { let o = if c > e { c } else { e }; f = (if o < 0.3 { o } else { 0.3 }) * 0.9; } } if f > lim { f = lim; } f *= d; let o = K.g(j); let (v, z) = (k - f / qa, o + f / qb); if v > QLO.g(i) && v < QHI.g(i) && z > QLO.g(j) && z < QHI.g(j) { k = v; K.s(j, z); } else { let (v, z) = trade(t, k, CI.g(i), u, o, CI.g(j), f, 1.0); k = v; K.s(j, z); } } } } } }
       if t != 0 && !last && gr != 0.0 && (x + y + tk) & 1 != 0 && T.g(i + w) == t { let j = i + w; let d = (K.g(j) as f64 - k) * gr; if d > 0.5 && stateOf(t, k, i) == 2 && stateOf(t, K.g(j), j) == 2 && runny(t, k) > 0.5 { let v = K.g(j); K.s(j, k); k = v; } }
       if t == 0 && !last && gr != 0.0 && (x + y + tk) & 1 != 0 && T.g(i + w) == 0 && SHUT.g(CI.g(i)) != 0 { let j = i + w; if (K.g(j) as f64 - k) * gr > 1.0 { let v = K.g(j); K.s(j, k); k = v; } }
       if t == 0 { if SHUT.g(CI.g(i)) == 0 { k += (amb + (if flowing { TF.g(CI.g(i)) } else { 0.0 }) - k) * 0.06; } } else if flowing && PH.g(t) == 3 && t != FIRE { let h = TF.g(CI.g(i)); if h > 2.0 || h < -2.0 { k += (amb + h - k) * 0.05; } }
@@ -79,7 +100,7 @@ pub fn put(i: i32, t: i32, k: f64) { if WETT.g(t) != 0 { LQ.s(CT.g(CI.g(i)), 1);
 #[no_mangle] pub extern "C" fn radiate(rk: f64) { let (w, hh, tw, tk) = (W(), H(), TW(), tick() as i32); let (FIRE, PLAS, SMOK, GLASS, DIAM) = (vFIRE() as i32, vPLAS() as i32, vSMOK() as i32, vGLASS() as i32, vDIAM() as i32);
   for y in 0..hh { let row = (y >> 4) * tw; for a in 0..tw { let tl = row + a; if HRUN.g(tl) == 0 { continue; } let x1 = w.min((a << 4) + 16); for x in a << 4..x1 { let i = y * w + x; let k = K.g(i); if k < 480.0 { continue; } let t = T.g(i); if t == 0 || !(EMI.g(t) > 0.0) { continue; }
     let mut h = (i as u32).wrapping_mul(374761393).wrapping_add((tk as u32).wrapping_mul(668265263)); h = (h ^ (h >> 13)).wrapping_mul(1274126177); h ^= h >> 16; if (h >> 13) & 1 != 0 { continue; } if t != FIRE && t != PLAS && stateOf(t, k, i) == 3 { continue; }
-    let q0 = (h & 63) as i32 * 2; let (mut dx, mut dy, mut px, mut py) = (RAYD.g(q0), RAYD.g(q0 + 1), x as f64 + 0.5, y as f64 + 0.5); let (mut cx, mut cy, mut j, mut out) = (x, y, -1, false); let e = EMI.g(t) * rk * 2.0;
+    let q0 = (h & 63) as i32 * 2; let (mut dx, mut dy, mut px, mut py) = (RAYD.g(q0), RAYD.g(q0 + 1), x as f64 + 0.5, y as f64 + 0.5); let (mut cx, mut cy, mut j, mut out) = (x, y, -1, false); let e = (if t == FIRE && SOOTY.g(A.g(i)) != 0.0 { SOOTY.g(A.g(i)) } else { EMI.g(t) }) * rk * 2.0;
     for _ in 0..200 { px += dx; py += dy; let (x2, y2) = (px.floor() as i32, py.floor() as i32); if x2 < 0 || y2 < 0 || x2 >= w || y2 >= hh { out = true; break; } if x2 == cx && y2 == cy { continue; } let q = y2 * w + x2; let u = T.g(q);
       if u == 0 || clear(q) { if u == SMOK { h = (h ^ (h >> 15)).wrapping_mul(1597334677); if ((h >> 8) & 255) < 10 { j = q; break; } } cx = x2; cy = y2; continue; }
       if cx == x && cy == y { break; }
@@ -87,4 +108,5 @@ pub fn put(i: i32, t: i32, k: f64) { if WETT.g(t) != 0 { LQ.s(CT.g(CI.g(i)), 1);
       if luck < EMI.g(u) * 256.0 { j = q; break; }
       let sx = x2 != cx && !clear(cy * w + x2); let sy = y2 != cy && !clear(y2 * w + cx); if sx || !sy { dx = -dx; } if sy || !sx { dy = -dy; } px = cx as f64 + 0.5; py = cy as f64 + 0.5; }
     if j < 0 && !out { continue; } let kj = if j < 0 { AMB.g(y) } else { K.g(j) }; if kj >= k { continue; } let qa = capAt(t, k, CI.g(i)); let qb = if j < 0 { qa } else { capAt(T.g(j), kj, CI.g(j)) }; let mut f = e * (k * k * k * k - kj * kj * kj * kj); let lim = 0.12 * (k - kj) * if qa < qb { qa } else { qb }; if f > lim { f = lim; } if j >= 0 && f > 60.0 * qb { f = 60.0 * qb; }
-    if t == PLAS { f = f.min(0.024 * k * qa); } else { K.s(i, k - f / qa); } if j >= 0 { K.s(j, kj + f / qb); if f / qb > 0.02 { HA.s(CT.g(CI.g(j)), 10); } } if f / qa > 0.02 && HA.g(tl) < 10 { HA.s(tl, 10); } } } } }
+    if t == PLAS { f = f.min(0.024 * k * qa); } let own = if t == PLAS { 0.0 } else if t == FIRE && SOOTY.g(A.g(i)) != 0.0 { EMI.g(t) / SOOTY.g(A.g(i)) } else { 1.0 };
+    if j < 0 { if own != 0.0 { K.s(i, gain(t, k, -f * own, CI.g(i)).max(kj)); } } else { let (v, z) = trade(t, k, CI.g(i), T.g(j), kj, CI.g(j), f, own); if own != 0.0 { K.s(i, v); } K.s(j, z); if f / qb > 0.02 { HA.s(CT.g(CI.g(j)), 10); } } if f / qa > 0.02 && HA.g(tl) < 10 { HA.s(tl, 10); } } } } }

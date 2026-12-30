@@ -9,7 +9,6 @@ let hwired=new Map();const onWire=i=>{let r=hwired.get(i);if(r&&tick-r.at<10&&ti
 spec('HBLK',(i,x,y)=>{if(A[i])A[i]--;wake(i);if(!A[i]&&onWire(i))return true;const v=L[i]||SET[HBLK];if(abs(K[i]-v)>.5){K[i]=v;warm(i);}return true;});
 /* Refrigerant, the real R-134a. Its boiling point follows the pressure, and turning to gas takes a lot of heat. When the pressure drops, that heat can only come out of the refrigerant itself, so it gets cold; squeeze it back to a liquid and the heat comes out again.
    L keeps the boiling point the grain had, so that when that moves, the energy in it stays the same. The gas alone cools a little as it spreads, too */
-LV[REFR]=Math.min(250,LV[REFR]*4);
 const enth=(k,b)=>{const z=WB[REFR];return HCV[REFR]*k+LV[REFR]*Math.max(0,Math.min(2*z,k-b+z));},unenth=(h,b)=>{const q=HCV[REFR],v=LV[REFR],z=WB[REFR],h0=q*(b-z),h1=(q+v)*2*z+h0;return h<=h0?h/q:h>=h1?(h-v*2*z)/q:b-z+(h-h0)/(q+v);};
 spec('REFR',i=>{const b=boilAt(REFR,LP[CI[i]]),o=L[i];if(!o){L[i]=b;return;}if(abs(b-o)<.3)return;K[i]=Math.max(20,unenth(enth(K[i],o),b)*(stateOf(REFR,K[i],i)===3?1+(b-o)/b*.15:1));L[i]=b;wake(i);warm(i);});
 /* Gas from a cloner under a liquid lifts the liquid above it by one grain, which is what a bubble does */
