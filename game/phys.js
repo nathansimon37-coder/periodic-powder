@@ -443,7 +443,7 @@ function solve(b,l,share=1){const soft=bed(b,l);b.dug=0; // push the contacts ap
   for(const p of l)if(p.soft&&p.jn>0){const v=(b.vx-b.om*p.ry)*p.nx+(b.vy+b.om*p.rx)*p.ny;if(v>-1)continue;const d=v-(VX[p.j]*p.nx+VY[p.j]*p.ny),t=Math.max(d,-p.jn/Math.min(25,DN[T[p.j]]));if(t<0){VX[p.j]+=p.nx*t;VY[p.j]+=p.ny*t;wake(p.j);}}
   // a piece whose net is alive feels each push where it lands, not as a whole
   for(const p of l){const o=p.w;if(!o||!o.sim||!(p.jn||p.jt))continue;const x=p.nx*p.jn-p.ny*p.jt,y=p.ny*p.jn+p.nx*p.jt;if(Math.hypot(x,y)>o.m*.5)owe(o,x/o.m,y/o.m,(p.sx*y-p.sy*x)/o.I);else{o.vx+=x/o.m;o.vy+=y/o.m;o.om+=(p.sx*y-p.sy*x)/o.I;}o.sim.hits.push(p.j,-x,-y);}
-  if(hitV>.9){let by=null;for(const p of l){const o=p.w;if(!o||o.sim||p.j<0||!(p.jn>0)||tick-(o.prop??-99)<12&&abs(p.nx)<.7)continue;/* what stands on something passes a blow from above on to it, one from the side it has to take itself */const q=(by||(by=new Map())).get(o)||[];q.push([p.j,-p.nx*p.jn+p.ny*p.jt,-p.ny*p.jn-p.nx*p.jt,p.px,p.py]);by.set(o,q);}if(by)for(const [o,q] of by)whip(o,q,share||1);}
+  if(hitV>.9){let by=null;for(const p of l){const o=p.w;if(!o||o.sim||p.j<0||!(p.jn>0)||tick-(o.prop??-99)<12&&abs(p.nx)<.7&&!spans(o,p.px))continue;/* what stands on something passes a blow from above on to it, one from the side it has to take itself */const q=(by||(by=new Map())).get(o)||[];q.push([p.j,-p.nx*p.jn+p.ny*p.jt,-p.ny*p.jn-p.nx*p.jt,p.px,p.py]);by.set(o,q);}if(by)for(const [o,q] of by)whip(o,q,share||1);}
   for(const p of l)if(p.y&&p.jn>p.top*.97){p.gave=true;b.gives=1;}
   return hitV;}
 
@@ -453,6 +453,8 @@ const LINE=new Float64Array(4096);
 // A piece that nothing holds up is bent by a blow as well: where it is hit it moves off at once, and its ends lag behind by their own weight. A bar hit in the middle has to carry
 // an eighth of the push times its length there. When that is more than it can bear, its net takes the blow just where it landed, and it bends or breaks as it will.
 // A piece whose net is alive is told where each push landed and works out its own speed from that. Until its turn comes, what hits it still has to see it give way, or it would be like running into a cliff
+// does it bridge a gap where this lands, or stick out over one? Then the blow bends it on its way to what it stands on
+function spans(b,x){const s=b.stands;if(!s||!s.length)return false;const t=b.live/Math.max(b.w,b.h);let l=-1e9,r=1e9;for(const q of s){if(q<=x&&q>l)l=q;if(q>=x&&q<r)r=q;}return Math.min(r-l,2*Math.min(x-l,r-x)+t*2.5)>t*4;}
 const SHOVED=new Map(),owe=(o,x,y,w)=>{const e=SHOVED.get(o);if(e){e[0]+=x;e[1]+=y;e[2]+=w;}else SHOVED.set(o,[x,y,w]);},owed=()=>{if(SHOVED.size){for(const [o,e] of SHOVED){o.vx+=e[0];o.vy+=e[1];o.om+=e[2];}SHOVED.clear();}};
 function whip(b,l,share){ /* share: how much of a step the push lasted */if(b.sim||b.live<24||isGel(b)||lattice(b)||stiffCore(b))return false;let J=0,X=0,Y=0,px=0,py=0;for(const [,x,y,u,v] of l){const w=Math.hypot(x,y);J+=w;X+=x;Y+=y;px+=u*w;py+=v*w;}const j=Math.hypot(X,Y);if(!J||j<J*.5||j<b.m*.05)return false;px/=J;py/=J;const nx=X/j,ny=Y/j,c=Math.cos(b.th),s=Math.sin(b.th);
   let a0=1e9,a1=-1e9,st=0,cnt=0;for(let i=0;i<b.n;i+=2)if(b.on[i]){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,a=-(c*u-s*v)*ny+(s*u+c*v)*nx;if(a<a0)a0=a;if(a>a1)a1=a;st+=strength(b.t[i],b.k[i],1);cnt++;}
@@ -460,7 +462,7 @@ function whip(b,l,share){ /* share: how much of a step the push lasted */if(b.si
   let Q=0;for(const [k,x,y,u,v] of l){Q+=(u-b.x)*y-(v-b.y)*x;b.sim.hits.push(k,x,y);}
   b.vx-=X/b.m;b.vy-=Y/b.m;b.om-=Q/b.I;const m=b.sim,o=b.net;m.v0=[b.vx,b.vy,b.om];for(let i=0;i<o.n;i++){m.vx[i]=b.vx-b.om*(m.py[i]-b.y);m.vy[i]=b.vy+b.om*(m.px[i]-b.x);}if(Math.hypot(X,Y)>b.m*.5||Math.abs(Q)*b.rad>b.I*.5){b.vx+=X/b.m;b.vy+=Y/b.m;b.om+=Q/b.I;owe(b,-X/b.m,-Y/b.m,-Q/b.I);} /* a blow, not a weight at rest on it */return true;}
 function stress(b,l,kick){
-  const sup=l.filter(p=>p.ny*grav<-.35);if(!sup.length||b.live<24)return false;b.prop=tick;
+  const sup=l.filter(p=>p.ny*grav<-.35);if(!sup.length||b.live<24)return false;b.prop=tick;b.stands=sup.map(p=>p.px);
   const c=Math.cos(b.th),s=Math.sin(b.th),n=b.n,X=new Int16Array(n),Y=new Int16Array(n);let x0=1e4,x1=-1e4,y0=1e4,y1=-1e4;
   for(let i=0;i<n;i++)if(b.on[i]){const u=b.lx[i]-b.cx,v=b.ly[i]-b.cy,x=X[i]=Math.round(b.x+c*u-s*v),y=Y[i]=Math.round(b.y+s*u+c*v)*grav;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
   const nr=y1-y0+1,nc=x1-x0+1,mk=q=>({n:new Float32Array(q),s:new Float64Array(q),ss:new Float64Array(q),lo:new Float32Array(q).fill(1e4),hi:new Float32Array(q).fill(-1e4),sc:new Float64Array(q),st:new Float64Array(q),w:new Float64Array(q),wx:new Float64Array(q),p:new Float64Array(q),u:new Float32Array(q),m:new Float32Array(q),mn:new Float32Array(q).fill(1e9)}),r=mk(nr),q=mk(nc),g=1+kick;

@@ -45,7 +45,8 @@ function torn(b,i,j){let p=nearPt(b,i),q=nearPt(b,j);if(p===q)return false;if(p>
 function hardOf(b,i){const o=b.net,q=((b.ty[i]/o.s|0)*o.nw+(b.tx[i]/o.s|0))*4;return Math.min(1,Math.max(o.pl[q],o.pl[q+1],o.pl[q+2],o.pl[q+3])*3);}
 
 // a lattice of struts one or two cells thick is too fine for a net: it stays stiff and snaps where it is loaded most, unless heat softens it
-const lattice=b=>{if(b.net||b.live<=60||6*b.live/(b.edge.length||1)>=3.2)return false;for(let i=0;i<b.n;i+=3)if(b.on[i]&&b.k[i]>600)return false;return true;};
+const limber=b=>{let n=0,c=0;for(let i=0;i<b.n;i+=3)if(b.on[i]){c++;if(METALLIC[b.t[i]]&&stretchOf(b.t[i],b.k[i])>.12)n++;}return n>c*.9&&(Math.ceil(b.w/2)+1)*(Math.ceil(b.h/2)+1)<=1800;}; // steel, copper, lead: thin or not, it folds before it breaks
+const lattice=b=>{if(b.net||b.live<=60||6*b.live/(b.edge.length||1)>=3.2)return false;if(limber(b)){b.fine=1;return false;}for(let i=0;i<b.n;i+=3)if(b.on[i]&&b.k[i]>600)return false;return true;};
 // what is mostly made of something that nothing can bend stays stiff, whatever it is wrapped in: the wrapping gives where it is touched
 const UNBENT=1e8,stiffCore=b=>{let n=0,c=0;for(let i=0;i<b.n;i+=3)if(b.on[i]){c++;if(STR[b.t[i]]&&STR[b.t[i]][1]>=UNBENT)n++;}return n>c*.5;};
 function goSoft(b){if(b.sim)return true;if(softN>5000||lattice(b)||stiffCore(b))return false;if(!b.net){b.net=net(b);b.bent=true;}netFit(b);const o=b.net,n=o.n,m={px:new Float64Array(n),py:new Float64Array(n),vx:new Float64Array(n),vy:new Float64Array(n),kept:0,la:new Float64Array(n),ag:new Float64Array(n*6),gx:new Float64Array(n),gy:new Float64Array(n),lam:new Float64Array(n*4),cj:new Float64Array(b.n),im:new Float64Array(n),hits:[],v0:null,age:0,calm:0,give:0};b.sim=m;softN+=o.links.length>>2;
