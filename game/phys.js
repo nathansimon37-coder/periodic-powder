@@ -50,8 +50,8 @@ function move(i,x,y,t,k,s){
   if(F[i])return;
   const pc=(y>>2)*PW+(x>>2);
   if(s===3){ // gas: carried by the air, otherwise buoyancy plus random wandering
-    let u=AU[pc],w=AV[pc];if(blowy(pc)){const d=1.1;if(t===SMOK){u*=.15;w*=.15;}if(drift(i,x,y,u*1.5+FXN[pc]+(R()-.5)*d+(BLK[pc]?0:wind*(1.4-y/Hh)),w*1.5+FYN[pc]+(R()-.5)*d))return;}if(wind&&!BLK[pc]){u+=wind*(1.4-y/Hh);if(abs(u)+abs(w)<=.25&&R()<abs(u)){let a=x+sgn(u);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]){swap(i,j);return;}}}if(magnetic&&t===PLAS){u+=GXM[pc]*3;w+=GYM[pc]*3;}const m=abs(u)+abs(w);
-    if(m>.25&&R()<m){const n=Math.min(4,1+(m*1.5|0));let c=i,a=x,b=y;for(let q=0;q<n;q++){const p=a+(R()*m<abs(u)?sgn(u):0),r=b+(R()*m<abs(w)?sgn(w):0),j=r*W+p;if(p<0||r<0||p>=W||r>=Hh||T[j])break;if(j!==c){swap(c,j);c=j;a=p;b=r;}}return;}
+    const mix=IG[t]>0?.4:1;let u=AU[pc]*mix,w=AV[pc]*mix;if(blowy(pc)){const d=1.1;if(t===SMOK){u*=.15;w*=.15;}if(drift(i,x,y,u*1.5+FXN[pc]+(R()-.5)*d+(BLK[pc]?0:wind*(1.4-y/Hh)),w*1.5+FYN[pc]+(R()-.5)*d))return;}if(wind&&!BLK[pc]){u+=wind*(1.4-y/Hh);if(abs(u)+abs(w)<=.25&&R()<abs(u)){let a=x+sgn(u);if(a<0)a=W-1;else if(a>=W)a=0;const j=y*W+a;if(!T[j]){swap(i,j);return;}}}if(magnetic&&t===PLAS){u+=GXM[pc]*3;w+=GYM[pc]*3;}const m=abs(u)+abs(w);
+    if(m>.25&&R()<m){const n=Math.min(24,1+(m*1.5|0));let c=i,a=x,b=y;for(let q=0;q<n;q++){const p=a+(R()*m<abs(u)?sgn(u):0),r=b+(R()*m<abs(w)?sgn(w):0),j=r*W+p;if(p<0||r<0||p>=W||r>=Hh||T[j])break;if(j!==c){swap(c,j);c=j;a=p;b=r;}}return;}
     if(pullOn){fieldAt(x,y);const gx=fldX,gy=fldY,m=Math.sqrt(gx*gx+gy*gy);if(m>1e-6){const d=density(t,k,3),a=AIRM?density(0,AMB[y],3):0,q=1-a/d;if(R()<Math.min(.55,m*MS[t]/k*(t===PLAS?1200:6)*abs(q))) /* a star's plasma is packed denser than lead, which a grain of it here cannot be, so it feels the pull that much more */{pullWay();const f=q<0?-1:1,p=x+wayX*f,r=y+wayY*f;if(p<0||r<0||p>=W||r>=Hh)return;const j=r*W+p,o=T[j];if(!o)swap(i,j);else if(!F[j]&&!FIX[o]){const us=stateOf(o,K[j],j);if(us===3&&o!==t&&R()<.5||us===2&&f<0&&R()<.7)swap(i,j);}return;}}}
     let g=0;if(grav&&R()<.55){const d=density(t,k,3),a=AIRM?density(0,AMB[y],3):0;g=d<a*.93?-grav:d>a*1.07?grav:0;}
     let nx=x,ny=y;if(g){ny+=g;nx+=(R()*3|0)-1;}else{nx+=(R()*3|0)-1;ny+=(R()*3|0)-1;}
@@ -175,19 +175,24 @@ function packAir(lab){if(!regions){sqLab=null;sqR=[];return;}const n=PW*PH2,r=[]
   for(const q of r)if(q)q.per=PMP[q.c[0]];/* what a cell held when the piece slid over it goes back to the rest of the room */
   sqLab=lab.slice();sqR=r;}
 function air(){if(rust){tell();RS.air();pumped=NUM[17]>0;regions=NUM[18];}else airJs();if(tick%4===1&&AIRM)packAir(rust?new Int32Array(MEMO.buffer,MAP.at.LAB,PW*PH2):vesLab);}
+// see waves() in air.rs: the wave itself is in APW, AUW, AVW, what things feel of it over the step in AP, AU, AV
+function wavesJs(n){const suck=[],f=Math.fround,low=f(-atm/20);let x0=PW,x1=-1,y0=PH2,y1=-1,felt=false;for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){const v=AP[c],o=APO[c];if(v||o)felt=true;if(v!==o){let d=v-o;if(v*o<0){APW[c]=0;d=v;}else if(abs(v)<abs(o)){APW[c]*=v/o;d=0;}if(d<0&&suck.length<4096){suck.push([c,f(d/20)]);if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;y1=b;}else APW[c]+=d;}const q=APW[c];if(q>.01||q<-.01){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;y1=b;}}
+  if(felt){AP.fill(0);AU.fill(0);AV.fill(0);}if(x1<0){if(felt){APW.fill(0);AUW.fill(0);AVW.fill(0);APO.fill(0);}return;}
+  for(let c=0;c<n;c++){AMU[c]=c%PW<PW-1&&!BLK[c]&&!BLK[c+1]?THK[c]||THK[c+1]?.1:.985:0;AMV[c]=c<n-PW&&!BLK[c]&&!BLK[c+PW]?THK[c]||THK[c+PW]?.1:.985:0;}
+  for(let z=0;z<20;z++){x0=Math.max(0,x0-3);x1=Math.min(PW-1,x1+3);y0=Math.max(0,y0-3);y1=Math.min(PH2-1,y1+3);for(const [c,d] of suck)APW[c]+=d;
+    for(let s=0;s<2;s++){
+      for(let b=y0;b<=y1;b++)for(let a=x0;a<=x1;a++){const c=b*PW+a,q=APW[c];AUW[c]=AMU[c]?f(f(AUW[c]+f(f(q-APW[c+1])*.5))*AMU[c]):0;AVW[c]=AMV[c]?f(f(AVW[c]+f(f(q-APW[c+PW])*.5))*AMV[c]):0;}
+      for(let b=y0;b<=y1;b++)for(let a=x0;a<=x1;a++){const c=b*PW+a;APW[c]=f(f(APW[c]-f(.5*f(f(f(AUW[c]-(a?AUW[c-1]:0))+AVW[c])-(b?AVW[c-PW]:0))))*f(.982));}
+      if(edges){if(edges&1&&!y0)for(let a=x0;a<=x1;a++)APW[a]*=.5;if(edges&4&&y1===PH2-1)for(let a=x0;a<=x1;a++)APW[n-PW+a]*=.5;if(edges&8&&!x0)for(let b=y0;b<=y1;b++)APW[b*PW]*=.5;if(edges&2&&x1===PW-1)for(let b=y0;b<=y1;b++)APW[b*PW+PW-1]*=.5;}}
+    for(let b=y0;b<=y1;b++)for(let a=x0;a<=x1;a++)RP0[b*PW+a]=APW[b*PW+a];
+    for(let b=y0;b<=y1;b++)for(let a=x0;a<=x1;a++){const c=b*PW+a,k=RP0[c];let q=0;if(a>x0&&AMU[c-1]>.5)q=f(q+f(RP0[c-1]-k));if(a<x1&&AMU[c]>.5)q=f(q+f(RP0[c+1]-k));if(b>y0&&AMV[c-PW]>.5)q=f(q+f(RP0[c-PW]-k));if(b<y1&&AMV[c]>.5)q=f(q+f(RP0[c+PW]-k));const v=f(k+f(q*f(.1)));APW[c]=v;AP[c]+=v<low?low:v;AU[c]+=AUW[c];AV[c]+=AVW[c];SWRL[c]+=f(f(abs(AUW[c])+abs(AVW[c]))*f(.1));}}
+  APO.set(AP);}
 function airJs(){
   const n=PW*PH2;for(let t=0;t<NT;t++)if(RUN[t]||HRUN[t])SEEN[t]=1;
-  if(!AIRM){AP.fill(0);AU.fill(0);AV.fill(0);RP.fill(0);field();return;}
-  if(tick%4===1){for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){if(!SEEN[CT[b*PW+a]])continue;let c=0,v=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x;if(F[i]){c++;if(T[i]===VIB)v++;}}BLK[b*PW+a]=c>=4?1:0;}}
+  if(!AIRM){for(const a of [AP,AU,AV,RP,APW,AUW,AVW,APO,SWRL])a.fill(0);field();return;}
+  let puff=tick%4===1;for(let c=0;c<n&&!puff;c++)puff=abs(AP[c]-APO[c])>1;if(puff){for(let b=0;b<PH2;b++)for(let a=0;a<PW;a++){if(!SEEN[CT[b*PW+a]])continue;let c=0,z=0;for(let y=b*4;y<Math.min(Hh,b*4+4);y++)for(let x=a*4;x<Math.min(W,a*4+4);x++){const i=y*W+x,t=T[i];if(F[i]){c++;z++;}else if(t&&PH[t]!==3&&stateOf(t,K[i],i)!==3)z++;}BLK[b*PW+a]=c>=4?1:0;THK[b*PW+a]=z>=10?1:0;}}
   if(tick%4===1){vessels();SEEN.fill(0);}
-  let any=false;for(let c=0;c<n;c++)if(AP[c]>.01||AP[c]<-.01){any=true;break;}if(!any){AU.fill(0);AV.fill(0);field();return;}
-  for(let sub=0;sub<2;sub++){
-    for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){
-      AU[c]=a<PW-1&&!BLK[c]&&!BLK[c+1]?(AU[c]+(AP[c]-AP[c+1])*.5)*.985:0;
-      AV[c]=b<PH2-1&&!BLK[c]&&!BLK[c+PW]?(AV[c]+(AP[c]-AP[c+PW])*.5)*.985:0;}
-    for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){AP[c]=(AP[c]-.5*(AU[c]-(a?AU[c-1]:0)+AV[c]-(b?AV[c-PW]:0)))*.982;if(edges){if(edges&1&&!b)AP[c]*=.5;if(edges&4&&b===PH2-1)AP[c]*=.5;if(edges&8&&!a)AP[c]*=.5;if(edges&2&&a===PW-1)AP[c]*=.5;}/* a wave walks out of an open side at its own speed, so none of it comes back */}
-  }
-  const o=AP.slice();for(let b=0,c=0;b<PH2;b++)for(let a=0;a<PW;a++,c++){if(BLK[c])continue;let q=0;if(a&&!BLK[c-1])q+=o[c-1]-o[c];if(a<PW-1&&!BLK[c+1])q+=o[c+1]-o[c];if(b&&!BLK[c-PW])q+=o[c-PW]-o[c];if(b<PH2-1&&!BLK[c+PW])q+=o[c+PW]-o[c];AP[c]=o[c]+q*.1;}
+  for(let c=0;c<n;c++){const v=SWRL[c];if(v)SWRL[c]=v<.001?0:v*.9;}wavesJs(n);
   field();
 }
 

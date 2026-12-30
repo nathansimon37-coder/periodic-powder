@@ -50,7 +50,7 @@ function glide(p,free){const n=Math.ceil(Math.max(abs(p.vx),abs(p.vy)))||1;for(l
 const swims=(x,y)=>wetAt(x,y)&&wetAt(x,y-1);
 function fishOn(p){let x=Math.round(p.x),y=Math.round(p.y);if(x<2||x>W-3){p.x=x=Math.max(2,Math.min(W-3,x));p.gx=x<9?1:-1;}
   if(!wetAt(x,y-1)){let ok=false;for(let d=1;d<5&&!ok;d++)for(const e of [0,1,-1,2,-2])if(!ok&&swims(x+e,y+d)){p.y=y=y+d*.3;p.x=x+e*.3;p.vy=Math.max(p.vy,.1)+G;ok=true;}if(!ok){goLimp(p);return;}}
-  const i=Math.max(0,Math.min(Hh-1,y-1))*W+x,c=CI[i],gu=AU[c]*.09,gv=AV[c]*.09;if(Math.hypot(gu,gv)>.5){p.vx+=gu*3;p.vy+=gv*3;goLimp(p);if(p.rag)return;}
+  const i=Math.max(0,Math.min(Hh-1,y-1))*W+x,c=CI[i],gu=AU[c]*.09,gv=AV[c]*.09;const gl=Math.hypot(gu,gv);if(gl>.5){const k=Math.max(1,Math.min(3,1.5/gl));p.vx+=gu*k;p.vy+=gv*k;goLimp(p);if(p.rag)return;}
   const mine=p.id===rideId;if((tick+p.id)%6===0){const d=near2(p,'dog',14)||near2(p,undefined,10);if(d&&!p.fear){p.fear=60;p.fx=d.x;}}
   if(p.fear>0){p.fear--;if(p.fear%20===0)p.gx=p.x>=p.fx?1:-1;}
   if(!mine&&(tick+p.id)%5===0){let n=0,ax=0,ay=0,mx=0,my=0,sx=0,sy=0;for(const q of folk)if(q!==p&&q.kind==='fish'&&!q.rag&&!q.dead){const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d>34)continue;n++;ax+=q.vx;ay+=q.vy;mx+=dx;my+=dy;if(d<5){sx-=dx/(d+.4);sy-=dy/(d+.4);}}

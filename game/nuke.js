@@ -42,7 +42,8 @@ function flyEmbers(){for(const e of embers){if(--e.l<0&&setDown(e,Math.max(0,Mat
 function drawEmbers(c,z){const f=mpPart();for(const p of embers){const e=f?{...p,x:p.x+p.vx*f,y:p.y+p.vy*f}:p;const q=e.k<800?colOf(e.t,e.a||0):HOTC[Math.min(127,Math.max(12,e.k/60|0))],s=Math.max(1,z);c.strokeStyle=`rgba(${q[0]|0},${q[1]|0},${q[2]|0},.35)`;c.lineWidth=s;c.beginPath();const tr=e.k<800?.5:2.2;c.moveTo((e.x-e.vx*tr)*z,(e.y-e.vy*tr)*z);c.lineTo(e.x*z,e.y*z);c.stroke();c.fillStyle=`rgb(${q[0]|0},${q[1]|0},${q[2]|0})`;c.fillRect((e.x-.5)*z,(e.y-.5)*z,s,s);}}
 function shockOut(x,y,r){const n=Math.min(2200,Math.ceil(r*5*6.283/1.5));fronts.push({x:x+.5,y:y+.5,r,d:r*.8,n,e:new Float32Array(n).fill(1),gone:new Uint8Array(n),gr:new Uint8Array(n),hit:new Set()});if(fronts.length>4)fronts.shift();}
 const waveAt=(r,d)=>26*Math.pow(r/Math.max(d,r*.7),1.45);
-function shockOn(){for(const w of fronts){const d0=w.d,d1=w.d+11;w.d=d1;for(let q=0;q<w.n;q++){let e=w.e[q];if(w.gone[q]||e<.03)continue;const a=q/w.n*6.283,u=Math.cos(a),v=Math.sin(a);
+// a strong shock outruns sound, by the root of 1 + 6/7 of its pressure in atmospheres, and slows down to it as it weakens; sound covers 81 squares a step
+function shockOn(){for(const w of fronts)for(let left=81*Math.sqrt(1+waveAt(w.r,w.d)*6/7);left>0&&w.d<w.r*8;left-=11){const d0=w.d,d1=w.d+11;w.d=d1;for(let q=0;q<w.n;q++){let e=w.e[q];if(w.gone[q]||e<.03)continue;const a=q/w.n*6.283,u=Math.cos(a),v=Math.sin(a);
       for(let d=d0;d<d1&&e>.03;d++){const X=w.x+u*d|0,Y=w.y+v*d|0;if(X<0||X>=W||Y>=Hh){e=0;w.gone[q]=1;break;}if(Y<0)continue;const j=Y*W+X,t=T[j],p=waveAt(w.r,d)*e;if((X&3)===1&&(Y&3)===1&&(!t||PH[t]===3)){const c=CI[j];if(!BLK[c])AP[c]=Math.max(AP[c],Math.min(16,p*2.4));}
         if(!t)continue;if(t===VIB){L[j]=Math.min(3000,L[j]+p*40);e=0;break;}if(t===FSHD){e=0;break;}wake(j);
         if(PH[t]===3||stateOf(t,K[j],j)===3){VX[j]=clampV(VX[j]+u*p*.3);VY[j]=clampV(VY[j]+v*p*.3);continue;}
