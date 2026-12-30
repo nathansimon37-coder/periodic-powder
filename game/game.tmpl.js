@@ -748,19 +748,22 @@ function heat(){NUM[133]=calmTill;if(rust){tell();RS.heat();return;} // energy f
    soot or stone does; what it does not take in bounces off. Window glass lets the light of something white-hot through, but stops the warmth of what only glows red. */
 const KTOP=1e7;/* only a guard for the arithmetic: what holds heat down is glow, see glowDown */const EMI=new Float32Array(N),SOOTY=new Float32Array(N)/* flames of oil and wax are full of glowing soot and send out far more heat than a clean gas flame */,RADK=3.5e-11,seeThru=j=>T[j]===0||stateOf(T[j],K[j],j)===3;
 function emits(){for(const m of M)if(m){const t=m.id;EMI[t]=t===I.HSW?0:t===I.MIRR||t===I.BESK?.02:t===47||t===79?.04:t===13?.08:t===29?.1:t===FIRE?.12:t===PLAS?.05:METAL[t]?.45:.92;DOUS[t]=[WATER,I.BRINE,I.FIZZ,I.DWAT,I.SOPW].includes(t)?2:t===VAPR||t===CLOUD?4:IG[t]&&!METAL[t]&&!EX[t]&&t!==FIRE&&PH[t]!==3?1:0;SOOTY[t]=t===I.OIL?.45:VB[t]&&!/thanol/i.test(m.name||'')||METAL[t]&&IG[t]?.3:0;/* burning metal glows with white-hot oxide */}const d=new Float64Array(MEMO.buffer,MAP.at.RAYD,128);for(let q=0;q<64;q++){const a=(q+.5)/64*6.283185307179586;d[q*2]=Math.cos(a);d[q*2+1]=Math.sin(a);}}
-function radiate(){if(rust){RS.radiate(RADK);return;}const D=new Float64Array(MEMO.buffer,MAP.at.RAYD,128);
-  for(let y=0;y<Hh;y++){const row=(y>>4)*TW;for(let a=0;a<TW;a++){const tl=row+a;if(!HRUN[tl])continue;const x1=Math.min(W,(a<<4)+16);for(let x=a<<4,i=y*W+x;x<x1;x++,i++){const k=K[i];if(k<480)continue;const t=T[i];if(!t||!(EMI[t]>0))continue;
-    let h=Math.imul(i,374761393)+Math.imul(tick,668265263)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;if(h>>>13&1)continue;if(t!==FIRE&&t!==PLAS&&stateOf(t,k,i)===3)continue;
+let charSet=false;function radiate(){if(rust){if(!charSet){charSet=true;for(let t=1;t<N;t++)if(SCORCH[t])RS.charred(t);}RS.radiate(RADK,DEUT,TRIT);return;}const D=new Float64Array(MEMO.buffer,MAP.at.RAYD,128);
+  for(let y=0;y<Hh;y++){const row=(y>>4)*TW;for(let a=0;a<TW;a++){const tl=row+a;if(!HRUN[tl])continue;const x1=Math.min(W,(a<<4)+16);for(let x=a<<4,i=y*W+x;x<x1;x++,i++){const k=K[i];if(k<480)continue;const t=T[i],fierce=k>GLOW0&&t!==PLAS&&(!t||t===FIRE||stateOf(t,k,i)===3);if(!fierce&&(!t||!(EMI[t]>0)))continue;
+    let h=Math.imul(i,374761393)+Math.imul(tick,668265263)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;if(h>>>13&1)continue;if(!fierce&&t!==FIRE&&t!==PLAS&&stateOf(t,k,i)===3)continue;
+    /* Any gas hotter than GLOW0 gives off as much light as glowDown takes from it, twice that here as each grain has its turn every other step, spread over as many rays as it takes */
+    const lit=fierce||t===PLAS;let give=0,rays=1;if(lit){const qc=t?capAt(t,k,CI[i]):.25;if(fierce){const kn=k/Math.cbrt(1+.072*((k/GLOW0)**3-1));give=(k-kn)*qc;K[i]=kn;HA[tl]=10;}else give=(k-glowDown(k,A[i],glowOff(i,x,y)))*2*qc;if(give<=0)continue;rays=Math.min(80,(give/2000|0)+1);give/=rays;}
+    for(let ray=0;ray<rays;ray++){if(ray){h=Math.imul(h^h>>>15,1597334677)+Math.imul(ray,40503)|0;h^=h>>>13;}
     let dx=D[(h&63)*2],dy=D[(h&63)*2+1],px=x+.5,py=y+.5,X=x,Y=y,j=-1,out=false,e=(t===FIRE&&SOOTY[A[i]]||EMI[t])*RADK*2;
-    for(let n=0;n<200;n++){px+=dx;py+=dy;const X2=Math.floor(px),Y2=Math.floor(py);if(X2<0||Y2<0||X2>=W||Y2>=Hh){out=true;break;}if(X2===X&&Y2===Y)continue;const q=Y2*W+X2,u=T[q];
+    for(let n=0,m=lit&&give>20?1600:200;n<m;n++){px+=dx;py+=dy;const X2=Math.floor(px),Y2=Math.floor(py);if(X2<0||Y2<0||X2>=W||Y2>=Hh){out=true;break;}if(X2===X&&Y2===Y)continue;const q=Y2*W+X2,u=T[q];
       if(u===0||seeThru(q)){if(u===I.SMOK){h=Math.imul(h^h>>>15,1597334677);if((h>>>8&255)<10){j=q;break;}}X=X2;Y=Y2;continue;}
       if(X===x&&Y===y)break; /* no way out on this side */
       h=Math.imul(h^h>>>15,1597334677);const luck=h>>>8&255;if(u===I.GLASS||u===I.DIAM){if(luck<(k-700)*.11){X=X2;Y=Y2;continue;}j=q;break;}
       if(luck<EMI[u]*256){j=q;break;}
       const sx=X2!==X&&!seeThru(Y*W+X2),sy=Y2!==Y&&!seeThru(Y2*W+X);if(sx||!sy)dx=-dx;if(sy||!sx)dy=-dy;px=X+.5;py=Y+.5;}
-    if(j<0&&!out)continue;const kj=j<0?AMB[y]:K[j];if(kj>=k)continue;const qa=capAt(t,k,CI[i]),qb=j<0?qa:capAt(T[j],kj,CI[j]);let f=e*(k*k*k*k-kj*kj*kj*kj);const lim=.12*(k-kj)*(qa<qb?qa:qb);if(f>lim)f=lim;if(j>=0&&f>60*qb)f=60*qb;/* no single ray may set a grain alight */
-    if(t===PLAS)f=Math.min(f,.024*k*qa);/* plasma cools by its glow already, see its own rule: this is where that heat goes. A grain of flame holds only a few hundredths of what its fuel gives off, so the glow of its soot comes out of the rest */
-    const own=t===PLAS?0:t===FIRE&&SOOTY[A[i]]?EMI[t]/SOOTY[A[i]]:1;if(j<0){if(own)K[i]=Math.max(kj,gain(t,k,-f*own,CI[i]));}else{trade(t,k,CI[i],T[j],kj,CI[j],f,own);if(own)K[i]=soldK;K[j]=gotK;if(f/qb>.02)HA[CT[CI[j]]]=10;}if(f/qa>.02&&HA[tl]<10)HA[tl]=10;}}}}
+    if(j<0&&!out)continue;const kj=j<0?AMB[y]:K[j];if(kj>=k)continue;const qa=t?capAt(t,k,CI[i]):.25,qb=j<0?qa:capAt(T[j],kj,CI[j]);let f=lit?give:e*(k*k*k*k-kj*kj*kj*kj);const lim=.12*(k-kj)*(qa<qb?qa:qb);if(!lit){if(f>lim)f=lim;if(j>=0&&f>60*qb)f=60*qb;}/* no single ray may set a grain alight */
+    /* plasma cools by its glow already, see its own rule: this is where that heat goes. A grain of flame holds only a few hundredths of what its fuel gives off, so the glow of its soot comes out of the rest */
+    const own=lit?0:t===FIRE&&SOOTY[A[i]]?EMI[t]/SOOTY[A[i]]:1;if(j<0){if(own)K[i]=Math.max(kj,gain(t,k,-f*own,CI[i]));}else{trade(t,k,CI[i],T[j],kj,CI[j],f,own);if(own)K[i]=soldK;else if(give>100&&!A[j]&&SCORCH[T[j]]&&gotK>500&&(h>>>17&255)*5<give)A[j]=6;K[j]=gotK;if(f/qb>.02)HA[CT[CI[j]]]=10;}if(f/qa>.02&&HA[tl]<10)HA[tl]=10;}}}}}
 const isRay=k=>k===1||k===2||k===10||k===11;
 function particles(){
   const out=[];
@@ -817,13 +820,11 @@ function step(){mpFinish();if(goal)goalTick();
 }
 // a blast of a given reach. It grows with the cube root of the energy, so eight times the energy reaches twice as far
 function nukeAt(ax,ay,r,n){r=Math.max(5,Math.min(260,Math.min(W,Hh)*.55,r));const x=Math.max(1,Math.min(W-2,Math.round(ax))),y=Math.max(1,Math.min(Hh-2,Math.round(ay)));
-    if(fields.length)shieldNuke(x,y,r);scald(x,y,r); // light comes first, before anything is in the air to cast a shadow
+    if(fields.length)shieldNuke(x,y,r);
     const before=thrown.splice(0);for(let q=0;q<4;q++){booms=0;boom(Math.round(y-q*2)*W+x,q?r*.6:r,9000);}booms=0;thrown.length=0;thrown.push(...before);/* the ground is thrown once, by dig */dig(x,y,r);if(folk.length)flashBurn(x,y,r);heard('nuke',x,y,r);emp(x,y,r/3);flash=1.6;shake=9;plumes=[];blastMark(x,y,r);if(AIRM){// ground and bomb turned to vapour; as it rises and cools it condenses into the soot and dust the cloud is made of
       if(!SOOT)SOOT=spot('SOOTM',Float32Array,TF.length);for(let c=0;c<TF.length;c++){const d=Math.hypot(c%PW*4+2-x,(c/PW|0)*4+2-y)/r;if(d<.6&&!BLK[c])SOOT[c]+=1.9*(1-d*d*1.6);}
       for(let b=Math.max(0,y-r*1.1|0);b<Math.min(Hh,y+r*1.1);b++)for(let a=Math.max(0,x-r*1.1|0);a<Math.min(W,x+r*1.1);a++){const i=b*W+a;if(T[i])continue;const d=Math.hypot(a-x,b-y)/r/.5,v=Math.exp(-d*d*d);K[i]=AMB[b]+(8500-AMB[b])*v;warm(i);} // the hot core is half as wide as the reach of the blast
       
-      // the flash itself sets fire to anything in plain sight
-      for(let b=Math.max(0,y-r|0);b<Math.min(Hh,y+r);b++)for(let a=Math.max(0,x-r|0);a<Math.min(W,x+r);a++){const j=b*W+a,t=T[j];if(!t||PH[t]===3||Math.hypot(a-x,b-y)>r)continue;if(IG[t]&&!METAL[t]||SOFT[t]&&t!==I.SAND&&t!==I.GLASS&&t!==SOIL||t===WATER&&Math.hypot(a-x,b-y)<r*.3){if(t===WATER)K[j]=Math.max(K[j],3200);else put(j,FIRE,4000);warm(j);}}
       shockOut(x,y,r);
       // and the burst of radiation itself: neutrons, gamma rays and electrons
       for(let q=0;q<800;q++){const k=q%8<3?0:q%8<7?1:4,a=R()*6.283,n=parts.length;const o=r*.35*Math.sqrt(R());launch(x+Math.cos(a)*o,y+Math.sin(a)*o,k,a+R()-.5);if(parts.length>n){const p=parts[n],z=k===1?1:.45+R()*.8;p.vx*=z;p.vy*=z;p.l=k===4?p.l:420;if(k===1){p.vx*=1.8;p.vy*=1.8;}}}
