@@ -594,6 +594,7 @@ function canEnter(j,den,s){ // may something of this density sink into cell j?
 //SOFT
 //MELEE
 //GEL
+//EXPAND
 //WILD
 //WEATHER
 //WIRES
@@ -1113,23 +1114,23 @@ function reactions(t){
   if(EX[t])l.push(SEC[t]?['Goes off','only from the shock of another blast; lit, it burns']:['Goes off at',cel(EX[t][0])]);if(!EX[t]&&IG[t]&&IG[t]<8000)l.push([M[t].tab==='sf'?'Catches fire at':'Burns in air above',cel(IG[t])]);
   if(!l.length&&t!==FIRE)l.push(['Reacts with',M[t].tab==='sf'?'see above':'nothing in this game']);
   return meets[t]=l;}
-// six properties of a material as a web, over those of another one to compare it with. The figures are the ones the game itself runs on.
+// seven properties of a material as a web, over those of another one to compare it with. The figures are the ones the game itself runs on.
 // Low values would vanish next to the highest ones, so a point sits at the square root of its share; the rings say which share they stand for
-let versus=26;const WEB=[['Melts at','4,000 °C',4273,m=>!PH[m.id]&&m.ml<8e9?[m.ml,cel(m.ml)]:0],['Heat to melt','2,000 J/g',2000,m=>{if(PH[m.id]||!(m.ml<8e9))return 0;const v=LF[m.id]*2*WM[m.id]/Math.max(.05,Math.min(25,m.den));return [v,`${Math.round(v)} J/g`];}],
-  ['Conducts heat','500 W/m·K',500,m=>[TC[m.id],`${+TC[m.id].toPrecision(3)} W/m·K`]],['Density','23 g/cm³',23,m=>[m.den,`${+m.den.toPrecision(3)} g/cm³`]],['Strength','2 × steel',2,m=>{const v=firm(m);return v===null?0:[v/STR[I.STEEL][0],firmText(v,m)];}],['Heat capacity','4.2 J/g·K',4.2,m=>[CP[m.id],`${+CP[m.id].toPrecision(3)} J/g·K`]]];
+const expands=t=>PH[t]!==3&&PH[t]!==2&&t!==FIRE&&!HARD[t]&&M[t].tab!=='sf'&&(PH[t]===1?firm(M[t])!==null:M[t].ml>airK());let versus=26;const WEB=[['Melts at','4,000 °C',4273,m=>!PH[m.id]&&m.ml<8e9?[m.ml,cel(m.ml)]:0],['Heat to melt','2,000 J/g',2000,m=>{if(PH[m.id]||!(m.ml<8e9))return 0;const v=LF[m.id]*2*WM[m.id]/Math.max(.05,Math.min(25,m.den));return [v,`${Math.round(v)} J/g`];}],
+  ['Conducts heat','500 W/m·K',500,m=>[TC[m.id],`${+TC[m.id].toPrecision(3)} W/m·K`]],['Expands','100 µm/m·K',100,m=>expands(m.id)?[GROW[m.id],`${+GROW[m.id].toPrecision(3)} µm/m·K`]:0],['Density','23 g/cm³',23,m=>[m.den,`${+m.den.toPrecision(3)} g/cm³`]],['Strength','2 × steel',2,m=>{const v=firm(m);return v===null?0:[v/STR[I.STEEL][0],firmText(v,m)];}],['Heat capacity','4.2 J/g·K',4.2,m=>[CP[m.id],`${+CP[m.id].toPrecision(3)} J/g·K`]]];
 const webOf=t=>{const m=M[t];return m&&t!==FIRE&&!m.parts&&!HARD[t]&&m.tab!=='sf'&&m.den>0&&m.den<100?WEB.map(a=>a[3](m)):null;};
 function web(t){const box=$('web'),v=webOf(t);box.hidden=!v;$('cmpb').hidden=!v||!!isMade(t);if(!v)return;$('cmpb').textContent=t===versus?'Comparing':'Compare';$('cmpb').setAttribute('aria-pressed',t===versus);$('cmpb').onclick=()=>{versus=t===versus&&t!==26?26:t;web(t);};
-  box.innerHTML='<svg></svg>';const NS=box.firstChild.namespaceURI,el=(n,a,txt)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;},X=165,Y=96,Q=62,at=(q,r)=>[X+Q*r*Math.sin(q*Math.PI/3),Y-Q*r*Math.cos(q*Math.PI/3)],ring=f=>f.map((r,q)=>at(q,r).map(z=>z.toFixed(1)).join()).join(' ');
+  box.innerHTML='<svg></svg>';const NS=box.firstChild.namespaceURI,el=(n,a,txt)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;},X=165,Y=96,Q=62,NW=WEB.length,at=(q,r)=>[X+Q*r*Math.sin(q*2*Math.PI/NW),Y-Q*r*Math.cos(q*2*Math.PI/NW)],ring=f=>f.map((r,q)=>at(q,r).map(z=>z.toFixed(1)).join()).join(' ');
   const other=versus!==t&&M[versus]?webOf(versus):null,far=(a,q)=>a[q]?Math.min(1,Math.sqrt(a[q][0]/WEB[q][2])):0,svg=el('svg',{viewBox:'0 0 330 208',role:'img'}),nm=M[t].name;
   svg.setAttribute('aria-label',nm+': '+WEB.map((a,q)=>a[0]+' '+(v[q]?v[q][1]:'none')).join(', '));
-  for(const r of [.05,.25,.5,.75,1])svg.append(el('polygon',{points:ring(Array(6).fill(Math.sqrt(r))),class:r===1?'rim':'ring'}));for(let q=0;q<6;q++){const [a,b]=at(q,1);svg.append(el('line',{x1:X,y1:Y,x2:a,y2:b,class:'ring'}));}
-  const shape=(a,c)=>{svg.append(el('polygon',{points:ring(WEB.map((_,q)=>far(a,q))),class:'area '+c}));for(let q=0;q<6;q++)if(a[q]){const [x,y]=at(q,far(a,q));svg.append(el('circle',{cx:x,cy:y,r:c==='this'?4:3,class:'dot '+c}));}};
+  for(const r of [.05,.25,.5,.75,1])svg.append(el('polygon',{points:ring(Array(NW).fill(Math.sqrt(r))),class:r===1?'rim':'ring'}));for(let q=0;q<NW;q++){const [a,b]=at(q,1);svg.append(el('line',{x1:X,y1:Y,x2:a,y2:b,class:'ring'}));}
+  const shape=(a,c)=>{svg.append(el('polygon',{points:ring(WEB.map((_,q)=>far(a,q))),class:'area '+c}));for(let q=0;q<NW;q++)if(a[q]){const [x,y]=at(q,far(a,q));svg.append(el('circle',{cx:x,cy:y,r:c==='this'?4:3,class:'dot '+c}));}};
   if(other)shape(other,'that');shape(v,'this');for(const r of [.25,.5])svg.append(el('text',{x:X+3,y:Y-Q*Math.sqrt(r)*.985+3,class:'tick'},r*100+'%'));
   const key=el('g',{}),say=q=>{key.replaceChildren();if(q>=0){key.append(el('text',{x:X,y:202,'text-anchor':'middle',class:'key'},`${WEB[q][0]}: ${v[q]?v[q][1]:'none'}${other?`, ${lower(M[versus].name)} ${other[q]?other[q][1]:'none'}`:''}`));return;}
     if(!other){key.append(el('text',{x:X,y:202,'text-anchor':'middle',class:'key'},'Others are compared to this one'));return;}const short=n=>n.length>18?n.slice(0,17)+'…':n;
     key.append(el('circle',{cx:X-129,cy:198,r:4,class:'dot this'}),el('text',{x:X-121,y:202,class:'key'},short(nm)),el('circle',{cx:X+19,cy:198,r:4,class:'dot that'}),el('text',{x:X+27,y:202,class:'key'},short(M[versus].name)));};
-  WEB.forEach((a,q)=>{const [x,y]=at(q,1),s=q%3===0?'middle':q<3?'start':'end',dx=q%3===0?0:q<3?8:-8,ty=q===0?y-17:q===3?y+13:y-2;svg.append(el('text',{x:x+dx,y:ty,'text-anchor':s,class:'name'},a[0]),el('text',{x:x+dx,y:ty+12,'text-anchor':s,class:'max'},a[1]));
-    const [hx,hy]=at(q,.82),h=el('circle',{cx:hx,cy:hy,r:26,class:'hit'});h.addEventListener('pointerenter',()=>say(q));h.addEventListener('pointerleave',()=>say(-1));svg.append(h);});
+  WEB.forEach((a,q)=>{const [x,y]=at(q,1),s=q===0?'middle':x>X?'start':'end',dx=q===0?0:x>X?8:-8,ty=q===0?y-17:y>Y+Q*.8?y+4:y-2;svg.append(el('text',{x:x+dx,y:ty,'text-anchor':s,class:'name'},a[0]),el('text',{x:x+dx,y:ty+12,'text-anchor':s,class:'max'},a[1]));
+    const [hx,hy]=at(q,.82),h=el('circle',{cx:hx,cy:hy,r:23,class:'hit'});h.addEventListener('pointerenter',()=>say(q));h.addEventListener('pointerleave',()=>say(-1));svg.append(h);});
   say(-1);svg.append(key);box.replaceChildren(svg);}
 function starShow(){$('starb').hidden=tool||isMade(sel)||sel>=N;$('starb').textContent=favs.includes(M[sel]?.key)?'★ Favorite':'☆ Favorite';$('starb').setAttribute('aria-pressed',favs.includes(M[sel]?.key));}
 function info(){starShow();$('web').hidden=$('cmpb').hidden=true;
@@ -1148,7 +1149,7 @@ function info(){starShow();$('web').hidden=$('cmpb').hidden=true;
   $('st').textContent=bits.filter(Boolean).join(' · ');$('meets').replaceChildren(...reactions(sel).flatMap(([a,b],n)=>{const x=document.createElement('b');x.textContent=a+' ';return [n?'   ':'',x,b+'.'];}));$('fx').textContent=m.fact;
   const t=sel,l=[];if(m.den>0&&m.den<100)l.push(['Density',`${+m.den.toPrecision(3)} g/cm³`]);if(t!==FIRE&&!HARD[t]&&m.tab!=='sf'){l.push(['Specific heat',`${m.made?'about ':''}${+CP[t].toPrecision(3)} J/g·K`],['Conducts heat',`${m.made?'about ':''}${+TC[t].toPrecision(3)} W/m·K`]);}
   if(STR[t]&&m.phase!==3&&m.phase!==2&&!FIX[t]&&!(m.ml<150))l.push([m.ml<airK()&&m.ml>0?'Strength when frozen':'Strength',STR[t][0]>1e8?'unbreakable':(STR[t][0]>=120000?'very high':STR[t][0]>=60000?'high':STR[t][0]>=18000?'medium':STR[t][0]>=3000?'low':'very low')+(t===I.STEEL?'':`, ${firmText(STR[t][0],m)}`)],['When overloaded',STR[t][0]>1e8?'holds':METALLIC[t]&&DUC[t]>=8&&STR[t][0]*5<SOFTY?'squashes and moulds':DUC[t]>=35?'bends a lot':DUC[t]>=12?'bends, then breaks':DUC[t]>=3?'bends slightly':'snaps']);
-  if(firm(m)!==null||t===WATER){const v=slickOf(t,t===WATER?268:airK());l.push([t===WATER?'Grip as ice':'Grip',`${v<.15?'slippery':v<.35?'low':v<.7?'medium':'high'}, ${+v.toPrecision(2)} on steel`]);}
+  if(firm(m)!==null||t===WATER){if(t!==WATER&&expands(t))l.push(['Expands',`${m.made?'about ':''}${+GROW[t].toPrecision(3)} µm/m per °C`]);const v=slickOf(t,t===WATER?268:airK());l.push([t===WATER?'Grip as ice':'Grip',`${v<.15?'slippery':v<.35?'low':v<.7?'medium':'high'}, ${+v.toPrecision(2)} on steel`]);}
   if(t!==FIRE&&!m.phase&&!(m.den>100)){const s=stateOf(t,airK());if(s!==3){const g=Math.min(.9,DN[t]/(t===82?5:26)),n=FIS[t]?'splits':ABS[t]>=.4?'absorbs well':[WATER,I.STONE,I.WOOD,I.PLANT,I.SOIL,I.BRINE,I.OIL].includes(t)?'slows and absorbs':t===82||t===83||t===74||t===26?'bounces':'mostly passes';l.push(['Gamma rays',g>.6?'blocks':g>.25?'weakens':'mostly passes'],['Neutrons',n]);}}
   if(!PH[t]||PH[t]===2){if(m.ml<8e9&&m.bl>m.ml||PH[t]===2){const k=Math.max(ML[t],airK()),v=viscAt(t,k);l.push(['Viscosity'+(k>airK()+5?' when melted':''),`${VSE[t]?'about ':''}${v>=1000?Math.round(+v.toPrecision(2)).toLocaleString('en'):+v.toPrecision(2)} mPa·s`]);}}
   if(ECD[t]>=.01)l.push(['Conducts electricity',`${ECE[t]?'about ':''}${+ECD[t].toPrecision(3)} MS/m`]);else if(!PH[t]||PH[t]===1)l.push(['Conducts electricity',t===WATER?'barely':t===I.BRINE?'a little':t===14||t===32?'when warm':CD[t]&&!NOBLE[t]?'yes':'no']);

@@ -216,7 +216,7 @@ let MK=new Int32Array(0),mkN=0,SV=new Float32Array(0);
 // a body keeps its own upright copy of its cells; the grid only shows that copy at the current position and angle
 function build(cells,id){let a=W,b=Hh,c=0,d=0;for(const g of cells){const x=g%W,y=g/W|0;a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);d=Math.max(d,y);}
   const n=cells.length,o={id,w:c-a+1,h:d-b+1,n,tx:new Int32Array(n),ty:new Int32Array(n),t:new Uint16Array(n),a:new Uint16Array(n),k:new Float32Array(n),l:new Float32Array(n),c:new Uint8Array(n),on:new Uint8Array(n).fill(1),offX:new Float32Array(d-b+1),offY:new Float32Array(c-a+1),sX:new Float32Array(d-b+1),sY:new Float32Array(c-a+1),bent:false,lx:null,ly:null,draw:Int32Array.from(cells),di:Int32Array.from(cells,(_,i)=>i),x:0,y:0,th:0,vx:0,vy:0,om:0,m:0,I:0,cx:0,cy:0,load:[],next:[],cool:0,still:0,age:0};
-  cells.forEach((g,i)=>{o.tx[i]=g%W-a;o.ty[i]=(g/W|0)-b;});pull2(o);geom(o);props(o);o.x=a+o.cx;o.y=b+o.cy;bod.set(id,o);return o;}
+  cells.forEach((g,i)=>{o.tx[i]=g%W-a;o.ty[i]=(g/W|0)-b;});pull2(o);o.kr=o.k.slice();geom(o);props(o);o.x=a+o.cx;o.y=b+o.cy;bod.set(id,o);return o;}
 function geom(b){const n=b.n;b.lx=new Float32Array(n);b.ly=new Float32Array(n);if(b.net){netGeom(b);return;}for(let i=0;i<n;i++){b.lx[i]=b.tx[i]+b.offX[b.ty[i]];b.ly[i]=b.ty[i]+b.offY[b.tx[i]];}}
 function pull2(b){for(let q=0;q<b.draw.length;q++){const g=b.draw[q],i=b.di[q];if(!b.on[i]||!T[g]||B[g]!==b.id&&(ELAS[b.t[i]]||F[g]===2))continue;/* another piece is drawn over it: that is not what it is made of */b.t[i]=T[g];b.a[i]=A[g];b.k[i]=K[g];b.l[i]=L[g];b.c[i]=C[g];}}
 function props(b){ // mass, centre, inertia and outline
@@ -231,8 +231,8 @@ function props(b){ // mass, centre, inertia and outline
   b.I=Math.max(J,b.m*.3);b.rad=Math.sqrt(rad)+1;b.still=0;}
 function part(b,list){ // split some cells of b off as a new body in the same pose
   const id=freshB(),n=list.length,map=new Int32Array(b.n).fill(-1),o={...b,id,n,on:new Uint8Array(n).fill(1),draw:[],di:[],load:[],next:[],cool:4,still:0,age:0};
-  for(const f of ['offX','offY','sX','sY'])o[f]=b[f].slice();for(const f of ['tx','ty','t','a','k','l','c'])o[f]=new b[f].constructor(n);
-  list.forEach((i,q)=>{map[i]=q;for(const f of ['tx','ty','t','a','k','l','c'])o[f][q]=b[f][i];});
+  for(const f of ['offX','offY','sX','sY'])o[f]=b[f].slice();for(const f of ['tx','ty','t','a','k','kr','l','c'])o[f]=new b[f].constructor(n);
+  list.forEach((i,q)=>{map[i]=q;for(const f of ['tx','ty','t','a','k','kr','l','c'])o[f][q]=b[f][i];});
   for(let q=0;q<b.draw.length;q++){const z=map[b.di[q]];if(z>=0){o.draw.push(b.draw[q]);o.di.push(z);B[b.draw[q]]=id;}}
   o.draw=Int32Array.from(o.draw);o.di=Int32Array.from(o.di);bod.set(id,o);if(b.net)netPart(b,o);geom(o);props(o);if(o.net)netFit(o);if(o.sim){for(let i=0;i<o.net.n;i++)o.sim.im[i]=o.net.m[i]>0?1/Math.max(.4,o.net.m[i]):0;netPose(o);}return o;}
 function crumble(b){if(!b.net&&!shed(b))return;const seen=new Uint8Array(b.n),mine=[],twice=[];for(let q=0;q<b.draw.length;q++){const g=b.draw[q];if(F[g]!==2||B[g]!==b.id)continue;if(seen[b.di[q]])twice.push(g);else{seen[b.di[q]]=1;mine.push(g);}}
@@ -295,7 +295,7 @@ function bake(b){const c=Math.cos(b.th),s=Math.sin(b.th);let x0=1e9,y0=1e9,x1=-1
   x0=Math.floor(x0)-4;y0=Math.floor(y0)-4;const w=Math.ceil(x1)-x0+5,h=Math.ceil(y1)-y0+5,G2=new Int32Array(w*h).fill(-1),wait=[];
   for(let i=0;i<b.n;i++)if(b.on[i]){const x=Math.round(b.lx[i])-x0,y=Math.round(b.ly[i])-y0,j=y*w+x;if(G2[j]<0){G2[j]=i;b.tx[i]=x;b.ty[i]=y;}else wait.push(i,x,y);}
   for(let q=0;q<wait.length;q+=3){const i=wait[q],x=wait[q+1],y=wait[q+2];let r=1,ok=false;for(;r<60&&!ok;r++){let bd=1e9,bx=0,by=0;for(let v=-r;v<=r;v++)for(let u=-r;u<=r;u+=abs(v)===r?1:2*r){const p=x+u,z=y+v;if(p<1||z<1||p>=w-1||z>=h-1||G2[z*w+p]>=0)continue;const d=u*u+v*v;if(d<bd){bd=d;bx=p;by=z;}}if(bd<1e9){G2[by*w+bx]=i;b.tx[i]=bx;b.ty[i]=by;ok=true;}}if(!ok)b.on[i]=0;}
-  b.w=w;b.h=h;b.G=G2;b.offX=new Float32Array(h);b.offY=new Float32Array(w);b.sX=new Float32Array(h);b.sY=new Float32Array(w);b.bent=false;b.net=b.sim=null;b.cx-=x0;b.cy-=y0;geom(b);props(b);}
+  b.w=w;b.h=h;b.G=G2;b.offX=new Float32Array(h);b.offY=new Float32Array(w);b.sX=new Float32Array(h);b.sY=new Float32Array(w);b.bent=false;b.net=b.sim=null;b.kr=b.k.slice();b.hw=null;b.cx-=x0;b.cy-=y0;geom(b);props(b);}
 // after a move: find what overlaps and let the softer side give
 function mould(b,l){
   const c=Math.cos(b.th),s=Math.sin(b.th),own=[],other=new Map();let nx=0,ny=0;for(const p of l)if(p.gave||!b.gives){nx+=p.nx*(p.jn+1e-6);ny+=p.ny*(p.jn+1e-6);}const m=Math.hypot(nx,ny);if(!m)return;nx/=m;ny/=m;
@@ -637,7 +637,7 @@ function chunks(){tell();
   if(lit.size)launchShots(); // before anything moves, and after what the blast broke off is gone
   softN=0;for(const b of bod.values())if(b.sim)softN+=b.net.links.length>>2;gels=[];offGel(1);
   for(const b of [...bod.values()]){owed();
-    if(!bod.has(b.id))continue;b.age++;if(b.nap&&b.still>24&&!b.sim)continue;b.load=[];if(b.car)for(const [k,e] of b.car)if(tick-e.t>7||!bod.has(k))b.car.delete(k);else if(b.sim&&!asleep(bod.get(k)))continue;else for(const q of e.l)b.load.push(q); /* pieces at rest are looked at every sixth step, each in its own turn */if(b.cool)b.cool--;
+    if(!bod.has(b.id))continue;b.age++;if((tick+b.id)%6===0&&heatMoves(b))continue;if(b.nap&&b.still>24&&!b.sim)continue;b.load=[];if(b.car)for(const [k,e] of b.car)if(tick-e.t>7||!bod.has(k))b.car.delete(k);else if(b.sim&&!asleep(bod.get(k)))continue;else for(const q of e.l)b.load.push(q); /* pieces at rest are looked at every sixth step, each in its own turn */if(b.cool)b.cool--;
     // water holding it up, air pushing it, loose material piled on it
     const rows=new Map();let pu=0,pv=0,pt=0,mu=0,mv=0,mt=0,side=0,fuel=false,vib=-1,lo=W,hi=0;const heavy=(tick+b.id)%6===0,tops=heavy?[]:null;
     const core=rust&&b.draw.length<=MAP.maxc>>1;let got=null;if(core){DSK.draw.set(b.draw);RS.feel(b.draw.length,b.id,b.x,b.y,VIB,I.FUEL,MAGN,pressing?1:0,heavy?1:0,b.vx,b.vy);got=NUM.slice(64,79);side=got[14];[pu,pv,pt,mu,mv,mt,lo,hi,vib]=got;fuel=got[9]>0;if(heavy)for(let q=0;q<got[13];q++)tops.push([DTOP[q*3],DTOP[q*3+1],DTOP[q*3+2]]);}
@@ -665,7 +665,7 @@ function chunks(){tell();
     if(!mpHit(b,b.vx,b.vy,1)&&splatter(b))continue;
     if(b.sim){if(b.pile)b.load.push(...b.pile);const e0=kinE(b),r=softStep(b);{const v=Math.max(r.hit,r.dug);if(v>1.2&&r.worst.length)crater(b,r.worst,e0-kinE(b),v);}redraw(b);if(!bod.has(b.id))continue;if(b.sim.broke){b.sim.broke=false;pull2(b);const l2=separate(b);if(l2.length!==1||l2[0]!==b){heard('snap',b.x,b.y,Math.sqrt(b.live),b.t[0]);shake=Math.min(6,shake+Math.sqrt(b.m)*.02);continue;}}
       if(b.sim&&b.sim.age%8===0&&renet(b)){redraw(b);const l2=separate(b);if(l2.length!==1||l2[0]!==b||!b.sim)continue;}
-      if(b.sim&&(b.sim.calm>18||b.live<40&&b.sim.age>20&&b.sim.calm>4))goStiff(b);const w=Math.max(r.hit,r.dug),v=w-(b.felt||0);b.felt=Math.max(w,(b.felt||0)*.97);if(v>.5&&r.l.length){const p=r.l.find(p=>p.jn>0)||r.l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});shake=Math.min(6,shake+Math.sqrt(b.m)*v*.01);const q=Math.min(1,.25+b.m/900)*Math.min(1,2/Math.sqrt(r.l.length));for(const p of r.l)if(p.jn>0){ripHit(p.px|0,p.py|0,v,q*.5);if(p.j>=0)ripHit(p.gx,p.gy,v,q);if(p.j>=0&&T[p.j]===VIB)L[p.j]=Math.min(3000,L[p.j]+b.m*v*v/r.l.length*.5);}}continue;}
+      if(b.sim&&!(b.sim.age<b.sim.least)&&(b.sim.calm>18||b.live<40&&b.sim.age>20&&b.sim.calm>4))goStiff(b);const w=Math.max(r.hit,r.dug),v=w-(b.felt||0);b.felt=Math.max(w,(b.felt||0)*.97);if(v>.5&&r.l.length){const p=r.l.find(p=>p.jn>0)||r.l[0];heard('knock',b.x,b.y,b.m*v*v,{id:b.id,t:b.t[b.on.indexOf(1)],u:p.j>=0?T[p.j]:I.STONE,w:b.w,h:b.h,n:b.live,m:b.m});shake=Math.min(6,shake+Math.sqrt(b.m)*v*.01);const q=Math.min(1,.25+b.m/900)*Math.min(1,2/Math.sqrt(r.l.length));for(const p of r.l)if(p.jn>0){ripHit(p.px|0,p.py|0,v,q*.5);if(p.j>=0)ripHit(p.gx,p.gy,v,q);if(p.j>=0&&T[p.j]===VIB)L[p.j]=Math.min(3000,L[p.j]+b.m*v*v/r.l.length*.5);}}continue;}
     const pre=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad,legs=Math.ceil(Math.min(VTOP*1.5,pre)/9)||1,parts2=pre<.3?1:1/((Math.min(12*legs,Math.ceil(pre/.8)||1))+1);b.gives=0;b.thud=0;let l=touches(b);if(grind(b,l))l=touches(b);l=goesIn(b,l);const e1=pre>1.2?kinE(b):0;let hitV=solve(b,l,parts2),soft=false,dug=b.dug;if(e1){const v=Math.max(hitV,b.thud,b.dug);if(v>1.2)crater(b,l,e1-kinE(b),v);}
     {const q=Math.hypot(b.vx,b.vy);if(q>VTOP){b.vx*=VTOP/q;b.vy*=VTOP/q;}}b.om=Math.max(-4/b.rad,Math.min(4/b.rad,b.om));
     const sp=Math.hypot(b.vx,b.vy)+abs(b.om)*b.rad;
