@@ -1,0 +1,15 @@
+// creep: hot metal sags slowly under a load, faster when hotter, and stops when it cools. node n64.js part
+const {chromium}=require('playwright'),path=require('path');const part=+(process.argv[2]||0);let bad=0;const ok=(n,c,v)=>{console.log((c?'ok   ':'FAIL ')+n+' '+(v===undefined?'':JSON.stringify(v)));if(!c)bad++;};
+(async()=>{const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});await p.goto('file://'+path.join(__dirname,'../game/index.html')+'?size=60000');await p.waitForFunction('window.game');
+await p.evaluate(()=>{const g=game,s=g.s,W=s.W,H=s.H,I=g.I,Y=H-20,X=W>>1;g.pause(true);const box=window.box=(k,a,b,c,d,f,K=293,id=0)=>{for(let y=b;y<d;y++)for(let x=a;x<c;x++){const i=y*W+x;g.put(i,I[k],K);s.F[i]=f;if(id)s.B[i]=id;}};window.X=X;window.Y=Y;window.W=W;
+window.count=m=>{let n=0;for(let j=0;j<W*H;j++)if(s.T[j]===I[m])n++;for(const c of g.bod.values())n+=c.live-c.draw.length;return n+g.OWED[I[m]];};
+window.beam=(m,K,h)=>{g.wipe();g.OWED.fill(0);box('WALL',0,Y,W,H,1);box('WALL',X-70,Y-60,X-60,Y,1);box('WALL',X+60,Y-60,X+70,Y,1);box(m,X-68,Y-66,X+68,Y-60,2,K,901);if(h)box('W',X-12,Y-67-h,X+12,Y-67,2,293,902);};
+window.sag=m=>{let y=0;for(let j=0;j<W*H;j++)if(s.T[j]===I[m]&&Math.abs(j%W-X)<8)y=Math.max(y,j/W|0);return y-(Y-61);};
+window.run=(m,n,K)=>{for(let i=0;i<n;i++){if(K)for(let j=0;j<W*H;j++)if(s.T[j]===I[m])s.K[j]=K;g.step();}return sag(m);};});
+if(part===0){const r=await p.evaluate(()=>{const o={};beam('STEEL',293,8);o.cold=run('STEEL',400,293);beam('STEEL',800,8);o.warm=run('STEEL',400,800);const n0=count('STEEL');beam('STEEL',1000,0);o.hot=[];for(let i=0;i<6;i++)o.hot.push(run('STEEL',100,1000));o.lost=count('STEEL')-n0;return o;});
+ ok('steel holds when cold and at 800 K',r.cold===0&&r.warm===0,[r.cold,r.warm]);ok('at 1000 K it sags under its own weight, little by little',r.hot[0]>0&&r.hot[0]<15&&r.hot[5]>r.hot[0]&&r.hot[5]<40&&r.hot.every((v,i)=>!i||v>=r.hot[i-1]-1),r.hot);ok('no steel lost or made',Math.abs(r.lost)<4,r.lost);}
+if(part===1){const r=await p.evaluate(()=>{beam('STEEL',1000,0);const a=run('STEEL',300,1000);const c=run('STEEL',60,293),d=run('STEEL',400,293);let sim=0;for(const q of game.bod.values())if(q.sim)sim++;return{a,c,d,sim};});ok('cooled, it stops and stays bent',r.a>3&&Math.abs(r.d-r.c)<=1&&r.c>=r.a-2,r);ok('and comes to rest',r.sim===0,r.sim);}
+if(part===2){const r=await p.evaluate(()=>{const o={};for(const K of [950,1100]){beam('STEEL',K,8);let i=0;while(i<600&&sag('STEEL')<8){run('STEEL',10,K);i+=10;}o[K]=i;}
+ // lying flat on the ground nothing pulls at it
+ g=game;g.wipe();box('WALL',0,Y,W,g.s.H,1);box('STEEL',X-20,Y-20,X+20,Y,2,1100,903);const w=()=>{let a=1e9,c=0,t=1e9;for(let j=0;j<W*g.s.H;j++)if(g.s.T[j]===g.I.STEEL){a=Math.min(a,j%W);c=Math.max(c,j%W);t=Math.min(t,j/W|0);}return[c-a+1,Y-t];};run('STEEL',300,1100);o.block=w();return o;});ok('hotter gives sooner',r[1100]<r[950]&&r[1100]<200,r);ok('a hot block on the ground keeps its shape',Math.abs(r.block[0]-40)<=1&&Math.abs(r.block[1]-20)<=1,r.block);}
+await b.close();process.exit(bad?1:0);})();
