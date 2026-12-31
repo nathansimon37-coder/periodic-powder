@@ -23,10 +23,10 @@ function flyEmbers(){for(const e of embers){if(--e.l<0&&setDown(e,Math.max(0,Mat
   embers=embers.filter(e=>!e.off);}
 function drawEmbers(c,z){const f=mpPart();for(const p of embers){const e=f?{...p,x:p.x+p.vx*f,y:p.y+p.vy*f}:p;const q=e.k<800?colOf(e.t,e.a||0):HOTC[Math.min(127,Math.max(12,e.k/60|0))],s=Math.max(1,z);c.strokeStyle=`rgba(${q[0]|0},${q[1]|0},${q[2]|0},.35)`;c.lineWidth=s;c.beginPath();const tr=e.k<800?.5:2.2;c.moveTo((e.x-e.vx*tr)*z,(e.y-e.vy*tr)*z);c.lineTo(e.x*z,e.y*z);c.stroke();c.fillStyle=`rgb(${q[0]|0},${q[1]|0},${q[2]|0})`;c.fillRect((e.x-.5)*z,(e.y-.5)*z,s,s);}}
 const shockRays=r=>Math.min(2200,Math.ceil(r*5*6.283/1.5));
-function shockOut(x,y,r){const n=shockRays(r);fronts.push({x:x+.5,y:y+.5,r,d:r*.8,n,e:new Float32Array(n).fill(1),gone:new Uint8Array(n),gr:new Uint8Array(n),hit:new Set()});if(fronts.length>4)fronts.shift();}
+function shockOut(x,y,r){const n=shockRays(r);fronts.push({x:x+.5,y:y+.5,r,d:r*.8,n,e:new Float32Array(n).fill(1),gone:new Uint8Array(n),gr:new Uint8Array(n),hit:new Set(),left:0,part:0,rays:[]});if(fronts.length>4)fronts.shift();}
 const waveAt=(r,d)=>26*Math.pow(r/Math.max(d,r*.7),1.45);
 // a strong shock outruns sound, by the root of 1 + 6/7 of its pressure in atmospheres, and slows down to it as it weakens; sound covers 81 squares a step
-function shockOn(){for(const w of fronts)for(let left=81*Math.sqrt(1+waveAt(w.r,w.d)*6/7);left>0&&w.d<w.r*8;left-=11){const d0=w.d,d1=w.d+11;w.d=d1;for(let q=0;q<w.n;q++){let e=w.e[q];if(w.gone[q]||e<.03)continue;const a=q/w.n*6.283,u=Math.cos(a),v=Math.sin(a);
+function shockOn(dt){for(const w of fronts)for(w.left+=dt;w.left>0&&w.d<w.r*8;w.left-=11/(81*Math.sqrt(1+waveAt(w.r,w.d)*6/7))){const d0=w.d,d1=w.d+11;w.d=d1;if(w.rays.length)rideOn(w);if(w.push){const o=w.push<d0?-1:d0;/* the push of the air comes with it */for(let c=0;c<AP.length;c++){const q=Math.hypot(c%PW*4+2-w.x,(c/PW|0)*4+2-w.y);if(q<d1&&q>=o&&q<w.r*2.6)AP[c]+=60*Math.exp(-q*q/w.r/w.r);}w.push=d0<w.r*2.6?1e9:0;}for(let q=0;q<w.n;q++){let e=w.e[q];if(w.gone[q]||e<.03)continue;const a=q/w.n*6.283,u=Math.cos(a),v=Math.sin(a);
       for(let d=d0;d<d1&&e>.03;d++){const X=w.x+u*d|0,Y=w.y+v*d|0;if(X<0||X>=W||Y>=Hh){e=0;w.gone[q]=1;break;}if(Y<0)continue;const j=Y*W+X,t=T[j],p=waveAt(w.r,d)*e;if((X&3)===1&&(Y&3)===1&&(!t||PH[t]===3)){const c=CI[j];if(!BLK[c])AP[c]=Math.max(AP[c],Math.min(16,p*2.4));}
         if(!t)continue;if(t===VIB){L[j]=Math.min(3000,L[j]+p*40);e=0;break;}if(t===FSHD){e=0;break;}wake(j);
         if(PH[t]===3||stateOf(t,K[j],j)===3){VX[j]=clampV(VX[j]+u*p*.3);VY[j]=clampV(VY[j]+v*p*.3);continue;}
@@ -39,4 +39,14 @@ function shockOn(){for(const w of fronts)for(let left=81*Math.sqrt(1+waveAt(w.r,
     // a wave bends round what stands in its way: a shadow behind a building fills up again from the sides
     {const h=14,n=w.n,o=w.e.slice();let s=0,c=0;const add=(q,k)=>{q=(q+n)%n;if(!w.gone[q]){s+=o[q]*k;c+=k;}};for(let q=-h;q<=h;q++)add(q,1);for(let q=0;q<n;q++){if(!w.gone[q]&&c>0&&s/c>o[q])w.e[q]=o[q]+(s/c-o[q])*.4;add(q+h+1,1);add(q-h,-1);}}
     for(const o of folk){if(w.hit.has(o.id))continue;const [a,b]=bodyOf(o),d=Math.hypot(a-w.x,b-w.y);if(d>w.d)continue;w.hit.add(o.id);const q=((Math.atan2(b-w.y,a-w.x)+6.2832)/6.283*w.n|0)%w.n;let e=0;for(let z=-3;z<=3;z++)e=Math.max(e,w.e[(q+z+w.n)%w.n]);const p=waveAt(w.r,d)*e;if(p>.25){hurt(o,p*42-8,w.by?'by '+w.by:'the shock wave');goLimp(o,(a-w.x)/d*Math.min(4,p*1.6),-Math.min(2,p*.5));}}}
-  fronts=fronts.filter(w=>w.d<w.r*8&&w.e.some(e=>e>.03));}
+  fronts=fronts.filter(w=>w.d<w.r*8&&(w.rays.length||w.e.some(e=>e>.03)));}
+
+/* The neutrons and gamma rays of the bomb go out with its shock wave, the last of them a little behind it. A real bomb's are faster still, but at this scale both cross the picture within a few steps.
+   Each goes through what it meets, is stopped, splits an atom, or is slowed down and wanders on like any other */
+function rideOn(w){const l=[];for(const p of w.rays){const v=Math.hypot(p.vx,p.vy)||1,u=p.vx/v*1.6,s=p.vy/v*1.6,x0=p.x,y0=p.y;let live=true;p.vx=u;p.vy=s;while(p.s<w.d-p.lag){p.s+=1.6;p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.y<0||p.x>=W||p.y>=Hh||!meetOne(p,true)){live=false;break;}if(p.th){p.l=160;parts.push(p);live=false;break;}}
+    for(const o of folk){const [a,b]=bodyOf(o),dx=p.x-x0,dy=p.y-y0,m=dx*dx+dy*dy,f=m?Math.max(0,Math.min(1,((a-x0)*dx+(b-y0)*dy)/m)):0;if(abs(x0+dx*f-a)<2.5&&abs(y0+dy*f-b)<4.5)o.dose+=p.k===0?7:2;}
+    if(live)l.push(p);}w.rays=l;}
+function raysOut(w,x,y,r){for(let q=0;q<700;q++){const a=R()*6.283;w.rays.push({x:x+.5,y:y+.5,vx:Math.cos(a),vy:Math.sin(a),k:q%7<3?0:1,l:9,s:0,lag:R()*r*.2});}
+  for(let q=0;q<100;q++){const a=R()*6.283,n=parts.length;launch(x,y,4,a);if(parts.length>n){const p=parts[n],v=4+R()*5;p.vx=Math.cos(a)*v;p.vy=Math.sin(a)*v;p.l=4+R()*3;}}} // electrons get a few metres through air
+// a part of a step, for what is too fast to be seen a whole step at a time
+function fastPart(f){const z=blastOn;if(z){const d=f-z.part;if(f>=1||d>.04){z.part=f>=1?0:f;blowOn(d);}}if(fronts.length){const w=fronts[0],d=f-fastPart.at;if(f>=1||d>.01){fastPart.at=f>=1?0:f;shockOn(d);}}else fastPart.at=0;}fastPart.at=0;

@@ -5,16 +5,16 @@ use crate::*;
 const G0: usize = 2400; const SOFT: f64 = 6e4; const GAM: f64 = 0.4; const AIR: f64 = 0.05; const STIFF: f64 = 0.3; const FRIC: f64 = 0.6; const CRUSH: f64 = 1.5;
 const NN: usize = 4900; type A = [f64; NN];
 #[repr(C)] struct Work { m: A, mu: A, mw: A, nu: A, nv: A, du: A, dv: A, vr: A, ec: A, mc: A, pg: A, pt: A, pr: A, rt: A, dd: A, dx: A, dy: A, sx: A, sy: A, ea: A, eb: A, g: [[f64; 5]; G0] }
-#[no_mangle] pub extern "C" fn burst_run(r2: f64, n: f64, h: f64, gx: f64, gy: f64, gr: f64, e0: f64, gm: f64, gv: f64, time: f64) -> f64 {
+#[no_mangle] pub extern "C" fn burst_run(r2: f64, n: f64, h: f64, gx: f64, gy: f64, gr: f64, e0: f64, gm: f64, gv: f64, time: f64, from: f64, till: f64) -> f64 {
   let (r2, n) = (r2 as usize, n as usize); let n1 = n + 1; if n1 * n1 > NN || r2 > 18000 { return 0.; }
   let w: &mut Work = unsafe { &mut *(BXWK.0 as *mut Work) }; let ps: &mut [[f64; 14]] = unsafe { std::slice::from_raw_parts_mut(BXPB.0 as *mut [f64; 14], r2) }; let wall: &[u8] = unsafe { std::slice::from_raw_parts(BXWL.0 as *const u8, n1 * n1) };
-  let (area, lim, far, cells, nodes) = (h * h, n as f64 - 1.001, n as f64 * h, n * n, n1 * n1); w.dx.fill(0.); w.dy.fill(0.);
-  for q in 0..G0 { let (a, d) = (q as f64 * 2.39996, gr * ((q as f64 + 0.5) / G0 as f64).sqrt()); w.g[q] = [gx + a.cos() * d, gy + a.sin() * d, 0., 0., e0 / G0 as f64]; }
+  let (area, lim, far, cells, nodes) = (h * h, n as f64 - 1.001, n as f64 * h, n * n, n1 * n1); 
+  if from == 0. { w.dx.fill(0.); w.dy.fill(0.); for q in 0..G0 { let (a, d) = (q as f64 * 2.39996, gr * ((q as f64 + 0.5) / G0 as f64).sqrt()); w.g[q] = [gx + a.cos() * d, gy + a.sin() * d, 0., 0., e0 / G0 as f64]; } }
   let out = |x: f64, y: f64| !(x >= 0. && y >= 0. && x < far && y < far);
   let spot = |x: f64, y: f64| -> (usize, [f64; 4]) { let (a, c) = (x / h, y / h); let (i, j) = (a as usize, c as usize); let (f, g) = (a - i as f64, c - j as f64); (j * n1 + i, [(1. - f) * (1. - g), f * (1. - g), (1. - f) * g, f * g]) };
   let get = |a: &A, k: usize, z: &[f64; 4]| a[k] * z[0] + a[k + 1] * z[1] + a[k + n1] * z[2] + a[k + n1 + 1] * z[3];
-  let (mut t, mut steps) = (0f64, 0);
-  while t < time && steps < 900 { steps += 1; let soft = if t < time / 6. { SOFT } else { (SOFT * (-(t - time / 6.) * 3.).exp()).max(4000.) };
+  let (mut t, mut steps) = (from, 0);
+  while t < till && steps < 900 { steps += 1; let soft = if t < time / 6. { SOFT } else { (SOFT * (-(t - time / 6.) * 3.).exp()).max(4000.) };
     w.m.fill(AIR * area); w.mc.fill(AIR * area); for a in [&mut w.mu, &mut w.mw, &mut w.vr, &mut w.ec, &mut w.pr, &mut w.ea, &mut w.eb] { a.fill(0.); }
     for p in ps.iter() { if out(p[0], p[1]) { continue; } let (k, z) = spot(p[0], p[1]); let m = p[4];
       for (o, s) in [k, k + 1, k + n1, k + n1 + 1].into_iter().zip(z) { let q = s * m; w.m[o] += q; w.mu[o] += q * p[2]; w.mw[o] += q * p[3]; }
@@ -27,7 +27,7 @@ const NN: usize = 4900; type A = [f64; NN];
     let mut cm = 0f64; for c in 0..cells { let pg = GAM * w.ec[c] / (area - w.vr[c]).max(area * 0.12); let p = pg + w.pr[c] / area; w.pg[c] = pg; w.pt[c] = p;
       cm = cm.max((1.5 * p.abs() + if w.vr[c] > area * 0.7 { soft * w.mc[c] / area } else { 0. }) / (w.mc[c] / area)); }
     let mut vm = 0f64; for k in 0..nodes { let (u, v) = (w.mu[k] / w.m[k], w.mw[k] / w.m[k]); vm = vm.max(u * u + v * v); w.du[k] = u; w.dv[k] = v; }
-    let dt = (time - t + 1e-6).min(0.4 * h / (cm.sqrt() + vm.sqrt())); t += dt;
+    let dt = (till - t + 1e-6).min(0.4 * h / (cm.sqrt() + vm.sqrt())); t += dt;
     for c in 0..cells { let (a, b) = (w.dx[c], w.dy[c]); let d = (a * a + b * b).sqrt(); let q = if w.vr[c] > area * 0.3 && d > 1e-9 { (FRIC * (w.pr[c] / area).max(0.) / d).min(0.12 * w.mc[c] / area * area / dt) } else { 0. };
       w.sx[c] = q * a + w.ea[c] / area; w.sy[c] = q * b + w.eb[c] / area; }
     for j in 0..n1 { for i in 0..n1 { let k = j * n1 + i; let (u0, v0) = (w.du[k], w.dv[k]); if wall[k] != 0 { w.nu[k] = 0.; w.nv[k] = 0.; w.du[k] = -u0; w.dv[k] = -v0; continue; }
