@@ -2,6 +2,7 @@
    A made material is a short note: {f: atoms, n: name, c: colour, k: real | est | alloy, and measured or estimated figures}. fit it into one of the places at the end of the
    material table with makeUp(), which works out everything the simulation needs. Mixtures need no place of their own: the brush pours their parts in proportion. */
 const U0=243,PV=255,isMade=t=>t>=U0&&t<=PV,UD=[],SEC=new Uint8Array(N),OXI=new Uint8Array(N),UB=[],UA=new Uint8Array(N),UL=new Uint8Array(N),SO4=200;UD[I.LIME]=[1100,[[I.ASH,20],[I.CO2]]];
+const CHARS=new Uint8Array(N);for(const k of ['WOOD','PLANT','SAWD','VINE','SEED','WICK'])if(I[k])CHARS[I[k]]=1; // what grew falls apart when it gets hot enough
 const fkey=a=>Object.keys(a).map(Number).sort((x,y)=>x-y).map(z=>a[z]>1?z+':'+a[z]:''+z).join('.'),unkey=s=>{const a={};s.split('.').forEach(q=>{const [z,n]=q.split(':');a[z]=+n||1;});return a;};
 let book=null;const BOOKN=[];
 const lookup=()=>{if(book)return book;book=new Map();for(const l of COMPOUNDS.split('\n')){const [f,n,ml,bl,d,h,ig,lo,hi]=l.split('|'),r={f,n,ml:+ml||0,bl:+bl||0,den:+(d||'').replace('~','')||0,dg:(d||'')[0]==='~'||!d,h:h===''||h===undefined?null:+h,ig:+ig||0,lo:+lo||0,hi:+hi||0};BOOKN.push(r);if(book.has(f))book.get(f).push(r);else book.set(f,[r]);}return book;};

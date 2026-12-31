@@ -34,9 +34,18 @@ function hurt(p,n,why){if(p.dead||!(n>0))return;if(p.pw){if(!((n=armour(p,n,why)
 // someone close to a blast hears it and runs from it
 function fright(x,y,r){if(r<3)return;for(const p of folk)if(!p.dead&&Math.hypot(p.x-x,p.y-y)<60+r*8){p.fear=Math.max(p.fear,300+r*4);p.fx=x;}}
 
-// the light of a nuclear blast burns whoever it can see; anything solid but glass is shade
-function flashBurn(x,y,r){for(const p of folk){const px=p.x,py=p.y-5,d=Math.hypot(px-x,py-y),n=d|0;if(d>r*3.6)continue;let seen=true;for(let q=Math.min(n,r*.6|0);q<n-2&&seen;q++){const a=x+(px-x)*q/n|0,b=y+(py-y)*q/n|0;if(a<0||b<0||a>=W||b>=Hh)continue;const t=T[b*W+a];if(t!==I.GLASS&&solidAt(a,b))seen=false;}
-    p.fear=900;p.fx=x;if(d<r*.5)p.gone=2;else if(seen){hurt(p,130*Math.exp(-Math.max(0,d-r*.9)/(r*1.3)),'the flash');if(d<r*2.2&&!p.suit)p.burn=140;}}}
+/* ---- light on skin ----
+   Rays of light and heat, from a bomb as much as from a camp fire or lava, end at a body they meet: whatever stands in between is shade, and so are other people. bodyMarks tells the rays where everybody is.
+   What they bring warms the skin, which loses it again to the blood within a second or so. Skin above some 45 degrees is hurt, the more the hotter, and cloth catches fire at some 400. */
+const BODYM=spot('BODYM',Uint8Array,MAP.maxc),DOSEP=spot('DOSEP',Float64Array,256),DUSTQ=spot('DUSTQ',Float32Array,MAP.maxc),SKIN=1/280 /* so that ten squares from a camp fire is warm and no more */;
+function bodyMarks(on){let n=0;
+  /* what flies through the air catches the light too, and is shade for what is behind it */
+  if(on)for(const e of embers){if(e.x>=0&&e.y>=0&&e.x<W&&e.y<Hh){const j=(e.y|0)*W+(e.x|0);BODYM[j]=255;DUSTQ[j]=0;}}
+  else{const hit=new Map();for(const e of embers)if(e.x>=0&&e.y>=0&&e.x<W&&e.y<Hh){const j=(e.y|0)*W+(e.x|0);BODYM[j]=0;if(DUSTQ[j]>0)hit.set(j,(hit.get(j)||0)+1+(e.more?e.more.length:0));}
+    if(hit.size)for(const e of embers)if(e.x>=0&&e.y>=0&&e.x<W&&e.y<Hh){const j=(e.y|0)*W+(e.x|0),m=hit.get(j);if(m)e.k=gain(e.t,e.k,DUSTQ[j]/m,CI[j]);}}
+  for(const p of folk){const m=++n>254?0:n;if(!m)break;const [a,b]=bodyOf(p),lie=p.rag||p.kind,h=lie?2:5,w=lie?3:1;for(let y=Math.max(0,b-h|0);y<=b+h&&y<Hh;y++)for(let x=Math.max(0,a-w|0);x<=a+w&&x<W;x++)BODYM[y*W+x]=on?m:0;if(on)DOSEP[m]=0;else p.lightOn=(p.lightOn||0)+DOSEP[m];}return n+embers.length;}
+function sunburn(p,wet){const d=p.lightOn||0;p.lightOn=0;p.scald1=((p.scald1||0)*.95+d*SKIN*(p.suit?.1:1))*(wet?.8:1);if(p.scald1<.05){p.scald1=0;return;}if(p.dead){if(p.scald1>50)p.char=(p.char||0)+.2;return;}
+  const o=p.scald1-10;if(o>0)hurt(p,o*o*.004,'burns');if(p.scald1>50&&!wet&&!p.suit&&AIRM&&env.ox)p.burn=Math.max(p.burn,140);}
 
 /* ---- what the world does to a body: returns the push of the air ---- */
 function suffer(p,cx,cy,box){
@@ -134,7 +143,7 @@ function walkIt(p){let x=Math.round(p.x),y=Math.round(p.y);
 function people(){if(rideId||shots.length||beams.length||foes.length||folk.some(p=>p.pw))heroes();if(!folk.length)return;
   for(const p of folk){if(p.hit)p.hit--;TALL=tallOf(p);if(p.rag){tumble(p);if(p.kind==='fish'&&p.rag)flop(p);}else if(p.kind==='bird')birdOn(p);else if(p.kind==='fish')fishOn(p);else{walkOn(p);if(p.pw&&has(p,'fast'))for(let q=0;q<2&&!p.rag&&!p.gone;q++)walkOn(p);}TALL=8;if(p.gone)continue;
     const g=p.rag,x=Math.round(p.x),y=Math.round(p.y),box=g?[Math.min(...g.map(q=>q[0]))|0,Math.min(...g.map(q=>q[1]))|0,Math.max(...g.map(q=>q[0]))|0,Math.max(...g.map(q=>q[1]))|0]:p.kind?beastBox(p):[x-1,y-PH8,x+1,y-1],cx=g?g[1][0]|0:x,cy=g?g[1][1]|0:y-(p.kind?Math.min(3,tallOf(p)>>1):5);
-    if((tick+p.id&1)===0||p.burn)suffer(p,cx,cy,box);if(p.gone)continue;if(g)breathe(p,g[0][0]|0,g[0][1]|0);else breathe(p,x,y-(p.kind?p.kind==='dog'?4:1:7));
+    if((tick+p.id&1)===0||p.burn)suffer(p,cx,cy,box);if(p.gone)continue;if(p.lightOn||p.scald1)sunburn(p,wetAt(cx,cy));if(p.gone)continue;if(g)breathe(p,g[0][0]|0,g[0][1]|0);else breathe(p,x,y-(p.kind?p.kind==='dog'?4:1:7));
     if(p.sick)ail(p);if(!p.dead){if(p.hp<100&&!p.hit)p.hp=Math.min(100,p.hp+.012);if(p.dose>250){hurt(p,(p.dose-250)*.0006,'radiation');}}else p.dead++;}
   // rays that cross a body
   if(parts.length&&tick%2===0){const hot=parts.filter(q=>q.k<5&&q.k!==3);if(hot.length)for(const p of folk){const x=p.x,y=p.y-4;for(const q of hot)if(abs(q.x-x)<2.5&&abs(q.y-y)<4.5){p.dose+=q.k===0?3:1.5;if(q.k===2&&p.pw&&p.pw.includes(WEAK))p.weak=360;}}}

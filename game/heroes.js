@@ -29,7 +29,7 @@ function addHero(d,x,y){const p=addPerson(x,y);if(!p)return null;p.n=d.n||(d.sid
 function armour(p,n,why){if(p.weak>0)return n*1.3;const by=why.startsWith('by ');
   if((has(p,'heat')||has(p,'fire'))&&(why==='heat'||why==='burns')||has(p,'frost')&&why==='cold'||has(p,'bolt')&&why==='electric shock')return 0;
   const blow=by||why==='pressure'||why==='flying debris'||why==='a falling piece'||why==='a fall or a blow'||why==='being crushed';
-  if(p.brace>0&&blow&&!by)return 0;let m=has(p,'tough')?by?.3:.1:1;if(has(p,'shield')&&!p.away&&blow)m*=.35;return n*m;}
+  if(p.brace>0&&blow&&!by||p.glowSafe>tick&&(why==='burns'||why==='heat'))return 0;/* who makes the heat of a nova can stand it */let m=has(p,'tough')?by?.3:.1:1;if(has(p,'shield')&&!p.away&&blow)m*=.35;return n*m;}
 
 /* ---- rays, shots ---- */
 // the first thing on a straight line: a person, a cell, or nothing
