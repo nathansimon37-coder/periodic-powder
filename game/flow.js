@@ -36,7 +36,7 @@ function flow(){
   for(let b=y0;b<y1;b++){const wd=env.sky?wind*(1.4-b/Q):0,hi=Math.max(0,Math.min(1,(.56-b/Q)*3.2)),lapse=.8+34*hi*hi,cold=-.2*AMB[Math.min(Hh-1,b*4+2)];for(let a=x0,c=b*P+x0;a<x1;a++,c++){if(SOL[c]){F1[c]=F2[c]=F3[c]=0;continue;}const l=a?FU[c-1]:0,u=b?FV[c-P]:0,ur=b&&a<P-1?FV[c-P+1]:u,vr=a<P-1?FV[c+1]:FV[c],dl=a&&b<Q-1?FU[c+P-1]:l,dn=b<Q-1?FU[c+P]:FU[c];
     F1[c]=at4(FU,a-(FU[c]+wd)*s,b-(FV[c]+vr+u+ur)*.25*s);
     F2[c]=at4(FV,a-((FU[c]+l+dn+dl)*.25+wd)*s,b-FV[c]*s);
-    const h=at4(TF,a-((FU[c]+l)*.5+wd)*s,b-(FV[c]+u)*.5*s),z=h/6000;F3[c]=h*(1-dt*(.0025+(z>0?.05*z*z*z:0)));if(F3[c]<60&&F3[c]>-60)F3[c]*=.985;const up=(FV[c]+u)*.5*dt*lapse;if(up<0)F3[c]=Math.max(Math.min(F3[c],cold),F3[c]+up);else if(F3[c]<0)F3[c]=Math.min(0,F3[c]+up);}} // white-hot gas loses its heat fast by radiating it, cooler gas slowly
+    const h=at4(TF,a-((FU[c]+l)*.5+wd)*s,b-(FV[c]+u)*.5*s),z=h/6000;F3[c]=h*(1-dt*(.0025+(z>0?.05*z*z*z:0)));if(F3[c]<60&&F3[c]>-60)F3[c]*=F3[c]>0?.997:.985;const up=(FV[c]+u)*.5*dt*lapse;if(up<0)F3[c]=Math.max(Math.min(F3[c],cold),F3[c]+up);else if(F3[c]<0)F3[c]=Math.min(0,F3[c]+up);}} // white-hot gas loses its heat fast by radiating it, cooler gas slowly
   for(let b=y0;b<y1;b++)for(let a=x0,c=b*P+x0;a<x1;a++,c++){TF[c]=F3[c];const dr=(abs(F3[c])<40?.982:.996)/(1+.007*Math.sqrt(F1[c]*F1[c]+F2[c]*F2[c])*dt);FU[c]=F1[c]*dr;FV[c]=F2[c]*dr;} // eddies too small to see eat up speed
   // weight: a parcel of air at temperature T among air at Ta is pushed by g (T - Ta) / (T + Ta)
   for(let b=y0;b<y1-1;b++){const am=AMB[Math.min(Hh-1,b*4+4)];for(let a=x0,c=b*P+x0;a<x1;a++,c++){const h=(TF[c]+TF[c+P])*.5;if(h>1||h<-1)FV[c]-=grav*G*dt*h/(2*am+h);}}

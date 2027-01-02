@@ -6,7 +6,7 @@ Shift + drag draws a straight line, Ctrl + drag a filled box, Ctrl + Shift + cli
 Tab changes the brush shape. Shift + scroll changes only its width, Ctrl + scroll only its height. [ and ] also change the size.
 + and - zoom, or hold Z and scroll. Drag with the middle button or use the arrow keys to move around while zoomed in.
 Powder pours grains. Chunk makes a solid piece that falls, tips and can break; strokes that touch join up. Fixed never moves.
-Space pause, . step, Ctrl + Z undo, E erase, H heat, pressure, stress and magnetism views, Q opens the menu, M sound on or off, F11 fullscreen.
+Space pause, . step, Ctrl + Z undo, E erase, H heat, pressure, stress and magnetism views, Q opens the menu, K opens your builds, M sound on or off, F11 fullscreen.
 Sound is worked out from the material, size, speed and surroundings. It echoes in a closed steel box, is muffled under water, and there is none in a vacuum. Volume is in the View menu.
 Heavy things dig into soil and sand and push it up at the sides.
 Pressure slider sets the air pressure of the whole chamber. Sealed containers build up their own pressure when heated and can burst.
